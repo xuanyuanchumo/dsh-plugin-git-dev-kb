@@ -1,0 +1,28 @@
+---
+name: git-dev-kb
+description: 团队 Git/GitHub 工程规范检索与前置校验。涉及 commit、分支、PR、评审、workflow、发布回滚时加载。
+whenToUse: 写 commit、开 PR、配 workflow、问某个流程怎么走、或提交前自检时
+---
+
+# Git 工程规范知识库
+
+知识库根目录：`{{KB_ROOT}}`
+
+## 固定执行序（不可跳步）
+
+1. `gitkb_repo_scan` —— 识别当前仓库 flow 与目标分支；识别失败返回 unknown，先向用户确认，禁止猜测。
+2. `gitkb_search` —— 按 flow/stage 过滤检索规范，拿到带 `[kb:id@version]` 的条目。
+3. （如需生成）按模板产出 commit / PR / workflow 候选。
+4. `gitkb_check` —— 对候选做前置校验。
+5. 输出结论，每条规范后标注 `[kb:id@version]`。
+
+## 硬约束
+
+- error 级违规：禁止直接输出不合规内容，必须给修正方案或明示无法满足。
+- 校验失败最多复校验 2 轮；仍失败则列出冲突项与可选路径（改需求 / 申请例外 / 手动确认），不伪造合规。
+- 默认只读；任何写操作由外部工具执行且经用户确认。
+- 工具不可用时，直接读 `{{KB_ROOT}}/meta/topics.md` 导航到条目文件兜底作答。
+
+## 引用格式
+
+统一 `[kb:domain/id@version]`，例如 `[kb:commits/message-format@1.0.0]`。

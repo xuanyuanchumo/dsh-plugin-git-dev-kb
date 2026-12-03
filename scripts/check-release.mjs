@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+/**
+ * 发布闭包校验（借鉴 dsh-ops check-release）：
+ * manifest↔package↔files↔索引互校、无安装期执行、只读权限、版本一致。
+ * 通过则生成 SHA256SUMS（发布权威清单）。零第三方依赖。
+ */
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { tools } from '../lib/tools.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+const manifest = JSON.parse(readFileSync(path.join(ROOT, 'dsh-plugin.json'), 'utf8'))
+const errors = []
+
+if (pkg.version !== manifest.version) errors.push('版本不一致')
+if (pkg.scripts?.postinstall || pkg.scripts?.preinstall || pkg.scripts?.install) errors.push('存在安装期执行脚本')
+
+for (const rel of pkg.files ?? []) {
+  if (!existsSync(path.join(ROOT, rel))) errors.push(`files 白名单项不存在: ${rel}`)
+}
+for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE']) {
+  if (!existsSync(path.join(ROOT, rel))) errors.push(`缺少发布必需文件: ${rel}`)
+}
+
+const indexPath = path.join(ROOT, 'kb', 'meta', 'search-index.json')
+const sourcePath = path.join(ROOT, 'kb', 'meta', 'source.json')
+if (!existsSync(indexPath)) errors.push('缺少 kb/meta/search-index.json（先跑 rebuild-index）')
+else if (existsSync(sourcePath)) {
+  const idx = JSON.parse(readFileSync(indexPath, 'utf8'))
+  const src = JSON.parse(readFileSync(sourcePath, 'utf8'))
+  if ((idx.entries ?? []).length !== src.entryCount) errors.push(`索引条目 ${idx.entries.length} ≠ source.entryCount ${src.entryCount}`)
+}
+
+const declared = (manifest.contributes?.['x-tool-namespaces'] ?? []).flatMap((n) => (n.tools ?? []).map((t) => n.publicPrefix + t))
+if (JSON.stringify([...declared].sort()) !== JSON.stringify(tools.map((t) => t.name).sort())) errors.push('清单工具集与运行时不一致')
+
+if (errors.length) {
+  console.error('check-release 失败:\n' + errors.map((e) => '  - ' + e).join('\n'))
+  process.exit(1)
+}
+
+// 生成 SHA256SUMS（顶层权威产物）
+const sums = []
+for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/meta/search-index.json', 'kb/meta/rules.json', 'kb/meta/source.json']) {
+  const p = path.join(ROOT, rel)
+  if (existsSync(p)) sums.push(`${createHash('sha256').update(readFileSync(p)).digest('hex')}  ${rel}`)
+}
+writeFileSync(path.join(ROOT, 'SHA256SUMS'), sums.join('\n') + '\n')
+console.log(`check-release: 发布闭包 OK，SHA256SUMS 已生成（${sums.length} 项）。`)

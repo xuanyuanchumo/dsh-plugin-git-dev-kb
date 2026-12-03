@@ -1,0 +1,14 @@
+node_modules/
+coverage/
+*.tgz
+*.log
+.DS_Store
+Thumbs.db
+
+# 本地沙箱与临时产物（不入库）
+.dsh-sandbox/
+.tmp/
+tests/fixtures/.generated/
+
+# 构建期生成物随包发布，但本地重建产物不强制入库差异
+# kb/meta/search-index.json 与 rules.json 为发布产物，保留在库中作为可复算基线

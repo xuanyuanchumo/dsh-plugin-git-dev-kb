@@ -1,0 +1,4 @@
+# 每个路径至少一个 Owner；PR 须获对应 Owner 评审。
+*       @your-org/devops-team
+/.github/   @your-org/platform
+/docs/      @your-org/devops-team

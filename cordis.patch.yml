@@ -1,0 +1,23 @@
+# 单包 bundle 挂载层。行 id 与包名一致，DSH Desktop 插件管理页据此渲染配置。
+# 后层按相同 id 整行覆盖 config（不做深合并）；未知键告警但不阻塞。
+- insert:
+    - id: dsh-plugin-git-dev-kb
+      name: dsh-plugin-git-dev-kb
+      config:
+        # 检索与校验：默认开启，只读、离线。
+        search:
+          enabled: true
+          topK: 5
+        check:
+          enabled: true
+        # 提交门禁：默认关闭，团队显式开启后 error 级 ask（无审批能力转 deny）。
+        gate:
+          enabled: false
+          failMode: open        # open | closed
+          timeoutMs: 80
+        # 系统提示硬规则摘要：默认开启，≤400 token，可关。
+        prompt:
+          enabled: true
+        # 斜杠命令：默认开启，不产生模型轮次。
+        commands:
+          enabled: true

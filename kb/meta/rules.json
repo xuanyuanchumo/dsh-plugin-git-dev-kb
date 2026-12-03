@@ -1,0 +1,38 @@
+{
+  "commit": {
+    "types": [
+      "feat",
+      "fix",
+      "docs",
+      "style",
+      "refactor",
+      "perf",
+      "test",
+      "build",
+      "ci",
+      "chore",
+      "revert"
+    ],
+    "subjectMax": 72,
+    "scopeRequired": false
+  },
+  "branch": {
+    "flow": "gitflow",
+    "patterns": {
+      "feature": "^feature/([A-Z]+-\\d+)-[a-z0-9-]{3,40}$",
+      "release": "^release/\\d+\\.\\d+(\\.\\d+)?$",
+      "hotfix": "^hotfix/([A-Z]+-\\d+)-[a-z0-9-]{3,40}$",
+      "bugfix": "^bugfix/([A-Z]+-\\d+)-[a-z0-9-]{3,40}$"
+    }
+  },
+  "pr": {
+    "requiredSections": [
+      "测试说明",
+      "影响面"
+    ],
+    "filesWarn": 30
+  },
+  "secret": {
+    "enabled": true
+  }
+}

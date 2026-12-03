@@ -1,0 +1,222 @@
+{
+  "builtAt": "2026-12-03T06:22:54.352Z",
+  "entries": [
+    {
+      "id": "anti-patterns/direct-push-main",
+      "title": "反模式：直接向主干推送",
+      "type": "anti-pattern",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "branch",
+        "merge"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-11-20",
+      "owner": "devops-team",
+      "tags": [
+        "反模式",
+        "主干",
+        "保护分支"
+      ],
+      "rule_refs": [
+        "BR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "试图直接在 main/master/develop 上提交或推送时",
+      "layer": "builtin",
+      "relPath": "builtin/anti-patterns/direct-push-main.md",
+      "body": "\n## 规则\n\n禁止直接在受保护分支（main/master/develop）上开发或推送。所有变更须经 feature 分支 + PR + CI。\n\n## 正例\n\n```\ngit switch -c feature/ABC-123-login-refresh\n# 开发、提交、推送、开 PR\n```\n\n## 反例\n\n```\ngit checkout main\ngit commit -am \"hotfix\"\ngit push origin main\n```\n\n绕过评审与 CI，污染主干历史。\n\n## 判定方法\n\n`gitkb_check target=branch` 对 main/develop 报 BR-004 error；开启门禁后 `git push origin main` 会被拦截。\n",
+      "sha256": "fc0612e96f306734c1a8e469663d516d3f9e57dd149945a3090e0d8baba51503"
+    },
+    {
+      "id": "ci/actions-permissions",
+      "title": "GitHub Actions 最小权限与可靠性规范",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "ci"
+      ],
+      "tool": [
+        "github"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-11-20",
+      "owner": "devops-team",
+      "tags": [
+        "actions",
+        "ci",
+        "权限",
+        "安全"
+      ],
+      "rule_refs": [
+        "WF-001",
+        "WF-002",
+        "WF-003",
+        "WF-004",
+        "WF-005"
+      ],
+      "deprecated_by": null,
+      "applies_when": "编写或评审 .github/workflows 时",
+      "layer": "builtin",
+      "relPath": "builtin/ci/actions-permissions.md",
+      "body": "\n## 规则\n\n必须显式声明 permissions 且非 write-all。第三方 action 固定到 40 位 commit SHA。配置 concurrency 防重复运行。密钥走 secrets，禁止明文。每个 job 设 timeout-minutes。\n\n## 正例\n\n```\npermissions:\n  contents: read\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  build:\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n```\n\n## 反例\n\n```\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo \"token=ghp_xxxxxxxxxxxxxxxxxxxx\"\n```\n\n无 permissions、未固定 SHA、明文密钥。\n\n## 判定方法\n\n运行 `gitkb_check target=workflow`。WF-001 权限、WF-002 SHA、WF-003 concurrency、WF-004 密钥、WF-005 超时。\n",
+      "sha256": "dcea7f81ced7a79d95e7c8b9a480cf050ba4a733ba991a39df05c69986e1b8ae"
+    },
+    {
+      "id": "commits/message-format",
+      "title": "Conventional Commits 提交信息格式",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-11-20",
+      "owner": "devops-team",
+      "tags": [
+        "commit",
+        "conventional-commits",
+        "格式"
+      ],
+      "rule_refs": [
+        "CC-001",
+        "CC-002",
+        "CC-003"
+      ],
+      "deprecated_by": null,
+      "applies_when": "编写任何 git commit message 时",
+      "layer": "builtin",
+      "relPath": "builtin/commits/message-format.md",
+      "body": "\n## 规则\n\n提交信息首行必须为 `type(scope): subject`。type 取白名单：feat/fix/docs/style/refactor/perf/test/build/ci/chore/revert。subject ≤ 72 字符、不以句号结尾。subject 与 body 之间空一行，body 每行 ≤ 100 字符。\n\n## 正例\n\n```\nfix(auth): 修复 token 过期后未刷新\n\n登录态在 token 过期后未触发刷新逻辑，导致请求 401。\n增加过期前 5 分钟主动刷新。\n\nCloses #123\n```\n\n## 反例\n\n```\n更新了代码。\n```\n\n缺少 type、subject 含句号、无具体描述。\n\n## 判定方法\n\n运行 `gitkb_check target=commit`。CC-001 校验 type 白名单与格式，CC-002 校验长度与句末标点，CC-003 校验 body 行宽。\n",
+      "sha256": "0f8531dcac1a87e160fd2b4bcba9431a3ed3611098dbf820de4a1223be8a92b9"
+    },
+    {
+      "id": "flows/gitflow",
+      "title": "GitFlow 分支模型与命名规范",
+      "type": "rule",
+      "flow": [
+        "gitflow"
+      ],
+      "stage": [
+        "branch",
+        "merge",
+        "release"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-11-20",
+      "owner": "devops-team",
+      "tags": [
+        "gitflow",
+        "分支模型",
+        "命名"
+      ],
+      "rule_refs": [
+        "BR-001",
+        "BR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "团队采用 GitFlow（含 develop/release/hotfix）时",
+      "layer": "builtin",
+      "relPath": "builtin/flows/gitflow.md",
+      "body": "\n## 规则\n\n长期分支 main 与 develop。功能分支 `feature/<ISSUE>-<slug>`，发布分支 `release/<x.y>`，热修 `hotfix/<ISSUE>-<slug>`。slug 仅小写字母、数字、连字符，长度 3–40。禁止直接在 main/develop 上开发。\n\n## 正例\n\n```\nfeature/ABC-123-login-refresh\nrelease/1.4\nhotfix/ABC-201-payment-timeout\n```\n\n## 反例\n\n```\nFeature/Login_Test\nmy-branch\n```\n\n大小写混用、下划线、无 issue 号、无前缀。\n\n## 判定方法\n\n运行 `gitkb_check target=branch`。BR-001 校验前缀与正则，BR-004 拦截受保护分支直推。\n",
+      "sha256": "70c94e43e291fdf11a1e7814242deca1ba1e3880e48a630d0c4c95101b8f0ac8"
+    },
+    {
+      "id": "flows/github-flow",
+      "title": "GitHub Flow 轻量分支模型",
+      "type": "rule",
+      "flow": [
+        "github-flow"
+      ],
+      "stage": [
+        "branch",
+        "merge"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-11-20",
+      "owner": "devops-team",
+      "tags": [
+        "github-flow",
+        "分支模型",
+        "trunk"
+      ],
+      "rule_refs": [
+        "BR-001"
+      ],
+      "deprecated_by": null,
+      "applies_when": "团队采用单主干加短生命周期 feature 分支时",
+      "layer": "builtin",
+      "relPath": "builtin/flows/github-flow.md",
+      "body": "\n## 规则\n\n仅一条长期分支 main（始终可部署）。所有变更走 `feature/<ISSUE>-<slug>` 短分支，经 PR 评审与 CI 后合入 main，合入即删除分支。无 develop/release 长期分支。\n\n## 正例\n\n```\nfeature/ABC-123-login-refresh\n```\n\n## 反例\n\n```\ndevelop\nrelease/1.4\n```\n\nGitHub Flow 不保留这些长期分支。\n\n## 判定方法\n\n运行 `gitkb_repo_scan` 确认 flow=github-flow，再 `gitkb_check target=branch`。\n",
+      "sha256": "f6c40f76e7dd6f8feb1e69d08cefd1dd64a3ae101fac437277b26098b0dea6dd"
+    },
+    {
+      "id": "pr/pr-template",
+      "title": "PR 标题与描述必填规范",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "pr",
+        "review"
+      ],
+      "tool": [
+        "git",
+        "github"
+      ],
+      "ci_platform": [],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-11-20",
+      "owner": "devops-team",
+      "tags": [
+        "pr",
+        "评审",
+        "模板"
+      ],
+      "rule_refs": [
+        "PR-001",
+        "PR-002",
+        "PR-003",
+        "PR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "创建或评审 Pull Request 时",
+      "layer": "builtin",
+      "relPath": "builtin/pr/pr-template.md",
+      "body": "\n## 规则\n\nPR 标题须含 type 前缀（同 commit）。描述必须含「测试说明」与「影响面」两段。须关联 issue（Closes #123）或显式标注 no-issue。变更文件数 > 30 提示拆分。\n\n## 正例\n\n```\nfeat(auth): 支持刷新令牌\n\n## 变更摘要\n新增 token 过期前主动刷新。\n\n## 测试说明\n单测覆盖过期/未过期两路径；手动验证登录态。\n\n## 影响面\n仅 auth 模块，无接口破坏。\n\nCloses #123\n```\n\n## 反例\n\n```\n更新\n\n改了一些东西。\n```\n\n无 type、缺必填段、无 issue。\n\n## 判定方法\n\n运行 `gitkb_check target=pr`。PR-001 标题、PR-002 必填段、PR-003 关联、PR-004 规模。\n",
+      "sha256": "ffccba501b36502bb502fde476fd1675d8a0a3513fbe0a3b8ac36437e593ba52"
+    }
+  ]
+}

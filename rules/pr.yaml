@@ -1,0 +1,3 @@
+# PR 规则（编译为 rules.json 的 pr 段）
+requiredSections: [测试说明, 影响面]
+filesWarn: 30

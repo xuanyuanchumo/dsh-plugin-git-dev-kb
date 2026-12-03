@@ -1,0 +1,83 @@
+{
+  "manifestVersion": "0.15",
+  "id": "dsh-plugin-git-dev-kb",
+  "name": "dsh-plugin-git-dev-kb",
+  "version": "0.1.1",
+  "license": "MIT",
+  "facets": {
+    "host": {
+      "entry": "lib/index.js",
+      "apiVersion": "v1alpha1"
+    }
+  },
+  "requires": {
+    "contracts": [
+      {
+        "apiVersion": "tools.dsh/v1alpha1",
+        "kind": "Tool"
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "name": "git-dev-kb.fs.read",
+      "scope": "filesystem-read",
+      "reason": "只读读取 .git 元数据、.github/workflows 与模板文件，用于上下文识别与规范校验；不写任何文件。"
+    }
+  ],
+  "contributes": {
+    "x-display": [
+      {
+        "title": "dsh-plugin-git-dev-kb",
+        "description": "团队 Git/GitHub 工程规范知识库与只读前置校验；可选提交门禁。离线、零运行时依赖、可溯源。",
+        "locales": [
+          "locale/zh.json",
+          "locale/en.json"
+        ]
+      }
+    ],
+    "x-prompt-sections": [
+      {
+        "name": "git-dev-kb:hard-rules",
+        "order": 3300,
+        "summary": "注入 ≤400 token 的团队硬规则摘要（commit type 白名单、subject 上限、分支前缀）；可在设置中关闭，关闭后该段不发布。"
+      }
+    ],
+    "x-tool-namespaces": [
+      {
+        "serverName": "dsh-plugin-git-dev-kb",
+        "transport": "in-process",
+        "source": "零依赖本地知识库检索与规则判定核心",
+        "publicPrefix": "gitkb_",
+        "tools": [
+          "repo_scan",
+          "search",
+          "check",
+          "template"
+        ],
+        "shellPermission": "只读；git/gh 调用经宿主 subprocess 与每调用沙箱策略，不写仓库、不联网。"
+      }
+    ],
+    "x-components": [
+      {
+        "id": "dsh-plugin-git-dev-kb",
+        "entry": "dsh-plugin-git-dev-kb",
+        "defaultEnabled": true,
+        "platforms": [
+          "win32",
+          "linux",
+          "darwin"
+        ],
+        "presentation": "单行配置：检索/校验/门禁/提示注入各带开关；门禁默认关闭，团队显式开启。",
+        "tools": [
+          "gitkb_repo_scan",
+          "gitkb_search",
+          "gitkb_check",
+          "gitkb_template"
+        ],
+        "notes": "单包单组件；关闭某能力即不挂载对应 effect。清单描述可能的能力与权限，不真正注册工具。"
+      }
+    ]
+  },
+  "subscriptions": []
+}

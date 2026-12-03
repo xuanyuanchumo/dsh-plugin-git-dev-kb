@@ -1,0 +1,100 @@
+{
+  "name": "dsh-plugin-git-dev-kb",
+  "version": "0.1.1",
+  "description": "DSH 插件：团队 Git/GitHub 工程规范知识库 + 只读前置校验 + 可选提交门禁。离线、零运行时依赖、可溯源。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "git",
+    "conventional-commits",
+    "knowledge-base"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./check": {
+      "default": "./lib/check/index.js"
+    },
+    "./kb-search": {
+      "default": "./lib/kb-search.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib",
+    "skills",
+    "kb",
+    "rules",
+    "templates",
+    "prompts",
+    "locale",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "docs/PROVENANCE.md",
+    "docs/内部架构.md",
+    "docs/发布流程.md",
+    "docs/贡献指南.md",
+    "docs/设计决策-20261203-门禁默认策略.md",
+    "docs/设计决策-20261203-门禁审批委托.md",
+    "docs/schema-baseline.json"
+  ],
+  "scripts": {
+    "selfcheck": "node scripts/selfcheck.mjs",
+    "lint:kb": "node scripts/lint-kb.mjs",
+    "rebuild-index": "node scripts/rebuild-index.mjs",
+    "measure-schemas": "node scripts/measure-schemas.mjs",
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "verify:eol": "node scripts/verify-eol.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "verify": "node scripts/rebuild-index.mjs && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/verify-eol.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/measure-schemas.mjs",
+    "prepack": "node scripts/prepack.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0 || 4.2.0-alpha.1",
+    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2",
+    "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": "^22.19 || >=24",
+    "dsh": ">=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git"
+  },
+  "homepage": "https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb#readme",
+  "bugs": {
+    "url": "https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

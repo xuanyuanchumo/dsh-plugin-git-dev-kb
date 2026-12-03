@@ -1,0 +1,16 @@
+dsh-plugin-git-dev-kb
+Copyright (c) 2026 dsh-plugin-git-dev-kb contributors
+
+This product includes no bundled third-party runtime code (zero runtime dependencies).
+
+Engineering patterns (declarative manifest, release-closure checks, schema/token
+budgets, prepack guard, dated ADRs) were informed by the publicly available
+implementations of:
+
+- dsh-ops 0.5.7
+- dsh-plugin-dev-kb 1.8.6
+
+No copyright-protected source text from those projects is copied into this plugin.
+Knowledge-base entries are original team-convention write-ups referencing public
+standards (Conventional Commits, GitFlow, GitHub Flow, GitHub Actions security
+best practices).

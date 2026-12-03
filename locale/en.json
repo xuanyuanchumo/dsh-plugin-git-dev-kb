@@ -1,0 +1,4 @@
+{
+  "title": "Git Engineering Knowledge Base",
+  "description": "Team Git/GitHub convention retrieval and read-only pre-checks; optional commit gate. Offline, zero runtime deps, traceable."
+}

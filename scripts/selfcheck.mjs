@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+/**
+ * 结构自检：包元数据 + 清单 + 关键文件齐备。零第三方依赖。
+ * 不 import lib/index.js（避免依赖宿主），仅静态检查。
+ */
+import { readFileSync, existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const errors = []
+const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+
+for (const field of ['type', 'main', 'license']) {
+  if (!pkg[field]) errors.push(`package.json 缺少 ${field}`)
+}
+if (pkg.type !== 'module') errors.push('package.json.type 必须为 module')
+if (!pkg.dsh?.bundle?.patch) errors.push('package.json 缺少 dsh.bundle.patch')
+if (!pkg.engines?.dsh) errors.push('package.json 缺少 engines.dsh')
+if (!pkg.engines?.node) errors.push('package.json 缺少 engines.node')
+if ((pkg.keywords ?? []).length < 3) errors.push('keywords 至少 3 个')
+for (const kw of ['dsh', 'dsh-plugin', 'deepseek-harness']) {
+  if (!(pkg.keywords ?? []).includes(kw)) errors.push(`keywords 缺少 ${kw}`)
+}
+if (!pkg.repository?.url) errors.push('package.json 缺少 repository.url')
+if (pkg.scripts?.postinstall) errors.push('禁止 postinstall 脚本')
+
+const mustExist = [
+  'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig',
+  'lib/index.js', 'lib/tools.js', 'skills/git-dev-kb.md',
+  'kb/meta/source.json', 'kb/meta/topics.md', 'prompts/hard-rules.md',
+  'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
+]
+for (const rel of mustExist) {
+  if (!existsSync(path.join(ROOT, rel))) errors.push(`缺少文件 ${rel}`)
+}
+
+if (errors.length) {
+  console.error('selfcheck 失败:\n' + errors.map((e) => '  - ' + e).join('\n'))
+  process.exit(1)
+}
+console.log('selfcheck: 结构与元数据 OK。')

@@ -1,0 +1,32 @@
+{
+  "frozenAt": "2026-12-03T06:08:44.961Z",
+  "rows": [
+    {
+      "name": "gitkb_search",
+      "bytes": 527,
+      "tokens": 132
+    },
+    {
+      "name": "gitkb_check",
+      "bytes": 454,
+      "tokens": 114
+    },
+    {
+      "name": "gitkb_repo_scan",
+      "bytes": 230,
+      "tokens": 58
+    },
+    {
+      "name": "gitkb_template",
+      "bytes": 265,
+      "tokens": 67
+    }
+  ],
+  "toolsTokens": 371,
+  "promptTokens": 165,
+  "budget": {
+    "toolsTokens": 1200,
+    "promptTokens": 400,
+    "skillDescTokens": 250
+  }
+}
