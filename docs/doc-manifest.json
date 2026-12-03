@@ -42,6 +42,19 @@
       ]
     },
     {
+      "id": "trace",
+      "path": "01-需求/需求追溯矩阵.md",
+      "title": "需求追溯矩阵",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req",
+        "req-a",
+        "req-b",
+        "req-c"
+      ]
+    },
+    {
       "id": "hld",
       "path": "02-总体设计/总体设计.md",
       "title": "总体设计",

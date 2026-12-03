@@ -25,15 +25,22 @@ for (const kw of ['dsh', 'dsh-plugin', 'deepseek-harness']) {
 if (!pkg.repository?.url) errors.push('package.json 缺少 repository.url')
 if (pkg.scripts?.postinstall) errors.push('禁止 postinstall 脚本')
 
+// 双挂载防护：bundle patch 只能插入一个层，且 id 必须与包名一致；
+// 若 patch 另用 id，会与 bundles 已注册的组件形成重复挂载。
+const patchText = readFileSync(path.join(ROOT, 'cordis.patch.yml'), 'utf8')
+const patchIds = [...patchText.matchAll(/^\s*-\s*id:\s*([^\s#]+)/gm)].map((m) => m[1])
+if (patchIds.length !== 1) errors.push(`cordis.patch.yml 应恰好 insert 一个层，实际 ${patchIds.length} 个`)
+else if (patchIds[0] !== pkg.name) errors.push(`cordis.patch.yml 层 id "${patchIds[0]}" 与包名 "${pkg.name}" 不一致（重复挂载风险）`)
+
 const mustExist = [
   'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig',
-  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'skills/git-dev-kb.md',
+  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'lib/repo-config.js', 'skills/git-dev-kb.md',
   'kb/README.md', 'kb/INDEX.md', 'kb/meta/source.json', 'kb/meta/topics.md',
   'rules/registry.yaml', 'prompts/hard-rules.md',
   'docs/README.md', 'docs/doc-manifest.json',
   'docs/01-需求/需求分析.md', 'docs/01-需求/附录-术语与规则.md',
-  'docs/01-需求/附录-边界与合规.md', 'docs/01-需求/附录-工程与落地.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
-  'docs/05-测试/测试与验收.md',
+  'docs/01-需求/附录-边界与合规.md', 'docs/01-需求/附录-工程与落地.md', 'docs/01-需求/需求追溯矩阵.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
+  'docs/05-测试/测试与验收.md', 'scripts/check-trace.mjs',
   'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
 ]
 for (const rel of mustExist) {

@@ -42,6 +42,8 @@ for (const layer of ['builtin', 'team']) {
       for (const sec of SECTIONS) {
         if (!body.includes(sec)) errors.push(`${rel}: 缺少正文段落 ${sec}`)
       }
+      const chars = body.replace(/\s/g, '').length
+      if (chars > 3000) errors.push(`${rel}: 正文 ${chars} 字，超过 3000 字上限（应拆分条目）`)
       for (const ref of data.rule_refs ?? []) {
         if (!ruleIds.has(ref)) errors.push(`${rel}: rule_ref ${ref} 无对应规则（孤链）`)
       }

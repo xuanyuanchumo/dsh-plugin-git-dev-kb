@@ -59,9 +59,10 @@
     "version:bump": "node scripts/sync-version.mjs --bump",
     "verify:eol": "node scripts/verify-eol.mjs",
     "docs:check": "node scripts/check-docs.mjs",
+    "docs:trace": "node scripts/check-trace.mjs",
     "check:release": "node scripts/check-release.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "verify": "node scripts/rebuild-index.mjs && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/verify-eol.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/measure-schemas.mjs",
+    "verify": "node scripts/rebuild-index.mjs && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/check-trace.mjs && node scripts/verify-eol.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/measure-schemas.mjs",
     "prepack": "node scripts/prepack.mjs"
   },
   "peerDependencies": {
