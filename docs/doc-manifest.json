@@ -12,12 +12,44 @@
       "derivedFrom": []
     },
     {
+      "id": "req-a",
+      "path": "01-需求/附录-术语与规则.md",
+      "title": "附录：术语与规则",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req"
+      ]
+    },
+    {
+      "id": "req-b",
+      "path": "01-需求/附录-边界与合规.md",
+      "title": "附录：边界与合规",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req"
+      ]
+    },
+    {
+      "id": "req-c",
+      "path": "01-需求/附录-工程与落地.md",
+      "title": "附录：工程与落地",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": [
+        "req"
+      ]
+    },
+    {
       "id": "hld",
       "path": "02-总体设计/总体设计.md",
       "title": "总体设计",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["req"]
+      "derivedFrom": [
+        "req"
+      ]
     },
     {
       "id": "lld",
@@ -25,7 +57,10 @@
       "title": "详细设计",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["req", "hld"]
+      "derivedFrom": [
+        "req",
+        "hld"
+      ]
     },
     {
       "id": "arch",
@@ -33,7 +68,10 @@
       "title": "内部架构",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["hld", "lld"]
+      "derivedFrom": [
+        "hld",
+        "lld"
+      ]
     },
     {
       "id": "contrib",
@@ -41,7 +79,9 @@
       "title": "贡献指南",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["req"]
+      "derivedFrom": [
+        "req"
+      ]
     },
     {
       "id": "test",
@@ -49,7 +89,10 @@
       "title": "测试与验收",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["req", "lld"]
+      "derivedFrom": [
+        "req",
+        "lld"
+      ]
     },
     {
       "id": "release",
@@ -57,7 +100,9 @@
       "title": "发布流程",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["req"]
+      "derivedFrom": [
+        "req"
+      ]
     },
     {
       "id": "prov",
@@ -65,7 +110,9 @@
       "title": "内容溯源",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["req"]
+      "derivedFrom": [
+        "req"
+      ]
     },
     {
       "id": "adr-001",
@@ -73,7 +120,9 @@
       "title": "ADR-001 门禁默认策略",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["hld"]
+      "derivedFrom": [
+        "hld"
+      ]
     },
     {
       "id": "adr-002",
@@ -81,7 +130,9 @@
       "title": "ADR-002 门禁审批委托",
       "status": "current",
       "version": "0.2.0",
-      "derivedFrom": ["hld"]
+      "derivedFrom": [
+        "hld"
+      ]
     }
   ]
 }

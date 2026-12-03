@@ -7,31 +7,43 @@
 - 核心：`builtin/commits/message-format.md`（type 白名单、subject ≤72、空行、body 行宽）
 - 扩展：`builtin/commits/breaking-change.md`（`!` 与 `BREAKING CHANGE` 脚注）、`builtin/commits/signing.md`（签名提交）
 
-## 2. 起分支名 / 选分支模型
+## 2. 整理提交历史
+- 核心：`builtin/commits/rebase-linear.md`（交互式 rebase、`--force-with-lease`、冲突三路径）
+- 扩展：`builtin/branch/protected-baseline.md`（Require linear history）
+
+## 3. 起分支名 / 选分支模型
 - 核心：`builtin/flows/gitflow.md`、`builtin/flows/github-flow.md`
 - 扩展：`builtin/flows/trunk-based.md`（短分支 + 特性开关）、`builtin/anti-patterns/direct-push-main.md`
 
-## 3. 开 PR / 做评审
+## 4. 开 PR / 做评审
 - 核心：`builtin/pr/pr-template.md`（必填段与 issue 关联）
 - 扩展：`builtin/pr/review-checklist.md`（小步、可验证、可回滚）、`builtin/review/codeowners.md`（属主与强制评审）
 
-## 4. 配 GitHub Actions
+## 5. 合并与主干健康
+- 核心：`builtin/review/merge-queue.md`（FIFO、`merge_group`、失败移出）
+- 扩展：`builtin/branch/protected-baseline.md`（必需检查与线性历史）
+
+## 6. 配 GitHub Actions
 - 核心：`builtin/ci/actions-permissions.md`（permissions、SHA 固定、并发、超时）
 - 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）
 
-## 5. 处理密钥与供应链风险
+## 7. 密钥与供应链风险
 - 核心：`builtin/security/secret-scanning.md`
-- 扩展：`builtin/ci/actions-permissions.md`（第三方 action 的权限边界）
+- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / SBOM）、`builtin/ci/actions-permissions.md`
 
-## 6. 发布与版本号
-- 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog、签名标签）
-- 扩展：`builtin/commits/breaking-change.md`（破坏性变更如何驱动 MAJOR）
+## 8. 发布与版本号
+- 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog）
+- 扩展：`builtin/release/tags-releases.md`（附注签名标签、Release 资产）、`builtin/commits/breaking-change.md`
 
-## 7. 跨平台行尾 / 仓库卫生
+## 9. 跨平台行尾与仓库卫生
 - 核心：`builtin/hygiene/gitattributes-eol.md`（LF 默认、批处理 CRLF、二进制）
-- 扩展：`builtin/branch/protected-baseline.md`（保护规则）、整仓盘点用 `gitkb_audit`
+- 扩展：`builtin/hygiene/gitignore.md`（优先级与误用）、`builtin/hygiene/large-files.md`（LFS 与体积上限）
 
-## 8. 长期分支保护与合规
+## 10. 大文件与仓库瘦身
+- 核心：`builtin/hygiene/large-files.md`（50/100 MiB 限制、LFS、Release 分发）
+- 扩展：`builtin/hygiene/gitignore.md`（避免产物入库）
+
+## 11. 长期分支保护与合规
 - 核心：`builtin/branch/protected-baseline.md`
 - 扩展：`builtin/review/codeowners.md`、`builtin/pr/review-checklist.md`
 

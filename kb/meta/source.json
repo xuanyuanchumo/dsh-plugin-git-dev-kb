@@ -5,9 +5,9 @@
   "sourceRepo": "git+https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git",
   "sourceCommit": "scaffold",
   "builtAt": "2026-12-03T06:22:54.352Z",
-  "entryCount": 15,
+  "entryCount": 21,
   "layers": {
-    "builtin": 15,
+    "builtin": 21,
     "team": 0
   }
 }

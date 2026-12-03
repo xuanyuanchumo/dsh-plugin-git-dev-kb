@@ -31,7 +31,8 @@ const mustExist = [
   'kb/README.md', 'kb/INDEX.md', 'kb/meta/source.json', 'kb/meta/topics.md',
   'rules/registry.yaml', 'prompts/hard-rules.md',
   'docs/README.md', 'docs/doc-manifest.json',
-  'docs/01-需求/需求分析.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
+  'docs/01-需求/需求分析.md', 'docs/01-需求/附录-术语与规则.md',
+  'docs/01-需求/附录-边界与合规.md', 'docs/01-需求/附录-工程与落地.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
   'docs/05-测试/测试与验收.md',
   'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
 ]

@@ -183,6 +183,43 @@
       "sha256": "0f8531dcac1a87e160fd2b4bcba9431a3ed3611098dbf820de4a1223be8a92b9"
     },
     {
+      "id": "commits/rebase-linear",
+      "title": "整理提交历史：交互式 rebase 与安全强推",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit",
+        "review"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "rebase",
+        "线性历史",
+        "force-with-lease"
+      ],
+      "rule_refs": [
+        "BR-004",
+        "PR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "合并前整理本地提交，或团队要求线性历史时",
+      "layer": "builtin",
+      "relPath": "builtin/commits/rebase-linear.md",
+      "body": "\n## 规则\n\n只重写**尚未推送**的本地提交：`git rebase -i` 做 squash/fixup、改写 message、丢弃调试提交。已推送的共享分支不要 rebase；确需更新用 merge，或 `--force-with-lease`（绝不裸 `--force`）。冲突时 `--continue` 继续、`--abort` 完整回退、`--skip` 跳过该提交，三条路径都要明确选一条。\n\n## 正例\n\n```\ngit fetch origin\ngit rebase origin/main\ngit rebase -i origin/main   # squash 调试提交\ngit push --force-with-lease\n```\n\n## 反例\n\n```\ngit push --force            # 覆盖他人提交且无 lease 保护\n在 main 上 git rebase       # 重写公共历史\n```\n\n## 判定方法\n\n`git log --graph --oneline` 确认无多余合并提交；平台侧开启 Require linear history 后只允许 squash/rebase 合并。本插件不读提交图，历史形态由平台保护规则兜底。\n",
+      "sha256": "3fbdd82a8ee41e517f7f0a50f51a839d5838c39276bc1c37df012dbadd5a6128"
+    },
+    {
       "id": "commits/signing",
       "title": "提交签名（GPG / SSH）与验证",
       "type": "rule",
@@ -360,6 +397,73 @@
       "sha256": "0d6ae6a3206c1486381eead2366045456f4f0c004fc5d4b9265f9865e43d4966"
     },
     {
+      "id": "hygiene/gitignore",
+      "title": "忽略规则：.gitignore 的优先级与常见误用",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "gitignore",
+        "忽略规则",
+        "仓库卫生"
+      ],
+      "rule_refs": [
+        "AUD-003"
+      ],
+      "deprecated_by": null,
+      "applies_when": "新增构建产物、本地配置、编辑器临时文件时",
+      "layer": "builtin",
+      "relPath": "builtin/hygiene/gitignore.md",
+      "body": "\n## 规则\n\n团队共享的忽略规则写入仓库根 `.gitignore`；个人工作流文件放 `.git/info/exclude`；全局忽略放 `core.excludesFile`。同一层级**最后匹配的规则生效**，否定用 `!`。`.gitignore` 只影响未跟踪文件：已提交的文件必须先 `git rm --cached` 才可能被忽略。`/hello.*` 只匹配根目录，`hello.*` 匹配任意层级。\n\n## 正例\n\n```gitignore\nnode_modules/\ndist/\n.env\n*.local\n!/.env.example\n```\n\n## 反例\n\n```\n先提交 node_modules，再补 .gitignore —— 不生效\n```\n\n## 判定方法\n\n`git check-ignore -v <path>` 查看命中的具体规则与来源文件；`git status --ignored` 复核。`gitkb_audit` 的 AUD-003 检查 `.gitignore` 是否存在。\n",
+      "sha256": "ac075c24372c9569ac8ef159bbb049d3cadbd6f100046abed047a04d93807ede"
+    },
+    {
+      "id": "hygiene/large-files",
+      "title": "大文件与仓库体积：LFS、Release 与硬限制",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit",
+        "release"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "lfs",
+        "仓库体积",
+        "大文件"
+      ],
+      "rule_refs": [],
+      "deprecated_by": null,
+      "applies_when": "需要入库二进制、数据集、设计稿或发布包时",
+      "layer": "builtin",
+      "relPath": "builtin/hygiene/large-files.md",
+      "body": "\n## 规则\n\nGit 不适合存大二进制：GitHub 对超过 **50 MiB** 的文件给出警告，超过 **100 MiB** 直接拒绝；仓库建议小于 1 GB、强烈不建议超过 5 GB。确需版本化的大文件用 Git LFS（`git lfs track`，规则写入 `.gitattributes`）；对外分发的大包走 Releases（单文件 < 2 GiB、单版本 ≤ 1000 个资产），不要塞进仓库。数据库/备份不要用 Git 承载。\n\n## 正例\n\n```\ngit lfs install\ngit lfs track \"*.psd\"\ngit add .gitattributes\ngh release upload v0.2.0 dist/app.zip\n```\n\n## 反例\n\n```\ngit add demo-200mb.mp4     # 超过 100 MiB，push 被拒\n把 SQL 全量备份提交到仓库\n```\n\n## 判定方法\n\n`git count-objects -vH` 看仓库体积；`git lfs ls-files` 确认 LFS 跟踪；`du -sh .git` 辅助判断。历史里已存在的大文件需 `git filter-repo` 清理并通知协作者重新克隆。\n",
+      "sha256": "2dccf45a4d5ada73e0a320d9b3fb81029b02f74180b3f1690fbd31e6ca53ecaa"
+    },
+    {
       "id": "pr/pr-template",
       "title": "PR 标题与描述必填规范",
       "type": "rule",
@@ -473,6 +577,42 @@
       "sha256": "5da5f504c37877580e18159a4bc346ed9f0ca64edb71456a600edab6684339e1"
     },
     {
+      "id": "release/tags-releases",
+      "title": "标签与 Release：附注签名标签、发布说明与资产",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "release"
+      ],
+      "tool": [
+        "git",
+        "gh"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "tag",
+        "release",
+        "发布说明"
+      ],
+      "rule_refs": [
+        "CC-006"
+      ],
+      "deprecated_by": null,
+      "applies_when": "打版本标签、创建 GitHub Release、上传发布资产时",
+      "layer": "builtin",
+      "relPath": "builtin/release/tags-releases.md",
+      "body": "\n## 规则\n\nRelease 以 Git tag 为锚点，tag 与 release 可以不同时间创建但指向同一提交。发版用**附注并签名**的标签（`git tag -s`），说明由 CHANGELOG 生成，不手改历史标签。GitHub 会自动附带该 tag 的源码 zip/tarball；二进制资产走 Release 上传（单文件 < 2 GiB、单版本 ≤ 1000 个）。修复安全漏洞的版本应同时发布 security advisory。\n\n## 正例\n\n```\ngit tag -s v0.2.0 -m \"仓库审计与文档链\"\ngit push origin v0.2.0\ngh release create v0.2.0 --notes-file CHANGELOG.md dist/*.tgz\n```\n\n## 反例\n\n```\ngit tag v0.2.0              # 轻量标签，无签名无说明\n发版后 git tag -f v0.2.0    # 移动已发布标签\n```\n\n## 判定方法\n\n`git tag -v v0.2.0` 验签；`gh release view v0.2.0` 核对说明与资产；发布前 `npm run check:release` 确认闭包与 `SHA256SUMS`。SemVer 映射见 `release/semver-changelog`。\n",
+      "sha256": "b4af32b7a169aecbbd559863439d495f71e953c8890c66bd17512dd0de453ca7"
+    },
+    {
       "id": "review/codeowners",
       "title": "CODEOWNERS：目录属主与强制评审",
       "type": "rule",
@@ -508,6 +648,44 @@
       "relPath": "builtin/review/codeowners.md",
       "body": "\n## 规则\n\nCODEOWNERS 放在 `.github/`、根目录或 `docs/`，三者只取第一个命中的。规则**最后匹配优先**，所以通配 `*` 必须写在最前做兜底。团队属主写成 `@org/team`，且团队必须对该仓库有写权限，否则不会被请求评审。关键目录（CI、发布脚本、基础设施）应单独指派，避免「谁都能改流水线」。\n\n## 正例\n\n```\n* @org/core\n/.github/ @org/devops\n/scripts/release/ @org/release-managers\n```\n\n## 反例\n\n```\n/scripts/release/ @org/release-managers\n* @org/core\n```\n\n兜底写在最后，会把前面所有规则覆盖掉。\n\n## 判定方法\n\n`gitkb_check target=codeowners`：CO-001 校验行格式（pattern + 至少一个 owner），CO-002 检查是否存在 `*` 兜底且位于首条，CO-003 检查团队写法为 `@org/team`。\n",
       "sha256": "b9af0359acf1f0ff9bc240195e8cc69c6280894f52c81ef056716ab20841ed89"
+    },
+    {
+      "id": "review/merge-queue",
+      "title": "合并队列：FIFO 集成与 merge_group 检查",
+      "type": "rule",
+      "flow": [
+        "github-flow",
+        "trunk"
+      ],
+      "stage": [
+        "merge",
+        "ci"
+      ],
+      "tool": [
+        "git",
+        "gh"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "merge-queue",
+        "merge_group",
+        "主干健康"
+      ],
+      "rule_refs": [
+        "BR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "主干合并频繁、需要保证合并后主干始终通过检查时",
+      "layer": "builtin",
+      "relPath": "builtin/review/merge-queue.md",
+      "body": "\n## 规则\n\n开启 Require merge queue 后，PR 按**先进先出**入队；GitHub 生成 `main/pr-N` 临时分支，把「目标分支最新代码 + 队列中在它之前的改动」合成一个 `merge_group` 再跑必需检查，全部通过才落到主干。CI 必须同时监听 `merge_group` 事件，否则队列永远等不到检查。检查失败或超时的 PR 会被自动移出队列，不影响后面的 PR。build concurrency 控制并发构建数（1–100），按 CI 容量设置。\n\n## 正例\n\n```yaml\non:\n  pull_request:\n  merge_group:\n```\n\n## 反例\n\n```yaml\non: pull_request   # 只监听 PR，开了合并队列也不会触发\n```\n\n## 判定方法\n\n分支保护页确认 Require merge queue 与必需检查；`gh run list --event merge_group` 查看队列构建。合并顺序与移出原因可在 PR timeline 与队列界面核对。\n",
+      "sha256": "8332de059499a666f8cee22cc02571654b2b13f7eecc196b0684de047dbde7fd"
     },
     {
       "id": "security/secret-scanning",
@@ -547,6 +725,44 @@
       "relPath": "builtin/security/secret-scanning.md",
       "body": "\n## 规则\n\n凭据一律走 Secrets/Vault，禁止明文入库；启用 Secret scanning 与 Push protection，让平台在 push 时拦截并留痕。一旦泄漏：先吊销轮换，再清理历史（`git filter-repo`），最后排查使用记录——只删文件不等于止损。令牌按最小权限发放，优先细粒度 PAT / OIDC 短期凭证，禁止把 JSON/XML 整块塞进单个 secret（脱敏会失效）。\n\n## 正例\n\n```yaml\nenv:\n  TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n```\n\n## 反例\n\n```js\nconst token = \"ghp_XXXXXXXXXXXXXXXXXXXX\";  // 明文入库\n```\n\n## 判定方法\n\n`gitkb_check target=secret` 做静态模式匹配（SEC-001 私钥块、SEC-002 平台令牌/云 AK、SEC-003 内网地址）；平台侧另行核对 Push protection 是否开启；`git log -p -S <片段>` 排查历史残留。\n",
       "sha256": "24622e86755de9bc0c60bdf37e336409c65e64c888e8915340d0e6816f027dbe"
+    },
+    {
+      "id": "security/supply-chain",
+      "title": "构建来源证明：artifact attestations 与 SLSA",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "ci",
+        "release"
+      ],
+      "tool": [
+        "gh"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "supply-chain",
+        "attestation",
+        "slsa",
+        "sbom"
+      ],
+      "rule_refs": [
+        "SEC-002",
+        "WF-002"
+      ],
+      "deprecated_by": null,
+      "applies_when": "发布二进制、镜像或 npm 包，需要向使用方证明来源时",
+      "layer": "builtin",
+      "relPath": "builtin/security/supply-chain.md",
+      "body": "\n## 规则\n\n对**要交付给他人运行**的产物生成 artifact attestation：它是密码学签名的声明，绑定工作流、仓库、提交 SHA、触发事件与 OIDC 身份；默认达到 SLSA v1.0 Build Level 2，改用组织内 reusable workflow 隔离构建可到 Level 3。公开仓库走 Sigstore 公共实例并写入透明日志。可附带 SBOM（SPDX 或 CycloneDX）。不要给测试构建、源码、文档、图片签名——签了也要有人验证才有意义。\n\n## 正例\n\n```yaml\npermissions:\n  contents: read\n  id-token: write\n  attestations: write\nsteps:\n  - uses: actions/attest-build-provenance@<sha>\n    with:\n      subject-path: dist/app.tgz\n```\n\n```\ngh attestation verify dist/app.tgz --repo org/repo\n```\n\n## 反例\n\n```\n只发 SHA256SUMS 就宣称“可溯源”      # 校验和无签名身份，可被替换\n给每次 PR 测试构建都签名              # 噪音，且无人验证\n```\n\n## 判定方法\n\n`gh attestation verify <artifact> --repo <org/repo>` 验证签名与来源；构建日志确认 `id-token: write` 与 attestation 步骤。本插件只读，不生成证明；CI 侧用 `WF-002` 确保 action 固定到 SHA。\n",
+      "sha256": "9e5ff08a6abc8f7c4fca4b0ea091a09acb5af3d485120fdde7a8527e086c9eeb"
     }
   ]
 }

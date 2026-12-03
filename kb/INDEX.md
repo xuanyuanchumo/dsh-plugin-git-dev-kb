@@ -1,7 +1,7 @@
 # 知识条目索引
 
 > 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。
-> 共 15 条（builtin 15 / team 0），按 id 排序。
+> 共 21 条（builtin 21 / team 0），按 id 排序。
 
 | id | 标题 | 优先级 | 版本 | 路径 |
 | --- | --- | --- | --- | --- |
@@ -10,13 +10,19 @@
 | `ci/actions-permissions` | GitHub Actions 最小权限与可靠性规范 | P1 | 1.0.0 | `builtin/ci/actions-permissions.md` |
 | `commits/breaking-change` | 破坏性变更的声明（! 与 BREAKING CHANGE 脚注） | P0 | 1.0.0 | `builtin/commits/breaking-change.md` |
 | `commits/message-format` | Conventional Commits 提交信息格式 | P0 | 1.0.0 | `builtin/commits/message-format.md` |
+| `commits/rebase-linear` | 整理提交历史：交互式 rebase 与安全强推 | P1 | 1.0.0 | `builtin/commits/rebase-linear.md` |
 | `commits/signing` | 提交签名（GPG / SSH）与验证 | P1 | 1.0.0 | `builtin/commits/signing.md` |
 | `flows/gitflow` | GitFlow 分支模型与命名规范 | P0 | 1.0.0 | `builtin/flows/gitflow.md` |
 | `flows/github-flow` | GitHub Flow 轻量分支模型 | P1 | 1.0.0 | `builtin/flows/github-flow.md` |
 | `flows/trunk-based` | 主干开发（Trunk-Based Development）与短生命周期分支 | P1 | 1.0.0 | `builtin/flows/trunk-based.md` |
 | `hygiene/gitattributes-eol` | 行尾策略：用 .gitattributes 固化 LF / CRLF | P0 | 1.0.0 | `builtin/hygiene/gitattributes-eol.md` |
+| `hygiene/gitignore` | 忽略规则：.gitignore 的优先级与常见误用 | P1 | 1.0.0 | `builtin/hygiene/gitignore.md` |
+| `hygiene/large-files` | 大文件与仓库体积：LFS、Release 与硬限制 | P1 | 1.0.0 | `builtin/hygiene/large-files.md` |
 | `pr/pr-template` | PR 标题与描述必填规范 | P0 | 1.0.0 | `builtin/pr/pr-template.md` |
 | `pr/review-checklist` | PR 评审清单：小步、可验证、可回滚 | P1 | 1.0.0 | `builtin/pr/review-checklist.md` |
 | `release/semver-changelog` | 版本号与变更日志（SemVer + Keep a Changelog + 签名标签） | P1 | 1.0.0 | `builtin/release/semver-changelog.md` |
+| `release/tags-releases` | 标签与 Release：附注签名标签、发布说明与资产 | P1 | 1.0.0 | `builtin/release/tags-releases.md` |
 | `review/codeowners` | CODEOWNERS：目录属主与强制评审 | P1 | 1.0.0 | `builtin/review/codeowners.md` |
+| `review/merge-queue` | 合并队列：FIFO 集成与 merge_group 检查 | P1 | 1.0.0 | `builtin/review/merge-queue.md` |
 | `security/secret-scanning` | 凭据防泄漏：推送保护、最小权限与轮换 | P0 | 1.0.0 | `builtin/security/secret-scanning.md` |
+| `security/supply-chain` | 构建来源证明：artifact attestations 与 SLSA | P1 | 1.0.0 | `builtin/security/supply-chain.md` |

@@ -10,15 +10,15 @@ kb/
 ├── README.md              本文件：知识库总览与使用指南
 ├── INDEX.md               全部条目索引（id / 标题 / 优先级 / 路径，自动生成）
 ├── builtin/               内置条目（随插件发布，可被 team 层同 id 覆盖）
-│   ├── commits/           message-format、breaking-change、signing
+│   ├── commits/           message-format、breaking-change、signing、rebase-linear
 │   ├── flows/             gitflow、github-flow、trunk-based
 │   ├── branch/            protected-baseline
 │   ├── pr/                pr-template、review-checklist
-│   ├── review/            codeowners
+│   ├── review/            codeowners、merge-queue
 │   ├── ci/                actions-permissions
-│   ├── security/          secret-scanning
-│   ├── release/           semver-changelog
-│   ├── hygiene/           gitattributes-eol
+│   ├── security/          secret-scanning、supply-chain
+│   ├── release/           semver-changelog、tags-releases
+│   ├── hygiene/           gitattributes-eol、gitignore、large-files
 │   └── anti-patterns/     direct-push-main
 ├── team/                  团队覆盖层（同 id 覆盖 builtin，冲突可追溯）
 └── meta/

@@ -9,7 +9,7 @@
 - `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验。
 - `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位。
 - `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow 模板。
-- 15 条知识条目（提交/分支/PR/评审/CI/安全/发布/行尾）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md`。
+- 21 条知识条目（提交/历史/分支/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md`。
 - 技能 `git-dev-kb` + `/gitkb-check|search|scan|audit` 命令 + 硬规则提示段。
 - 可选提交门禁（默认关闭，fail-open）。
 
