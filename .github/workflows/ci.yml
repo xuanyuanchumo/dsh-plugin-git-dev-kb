@@ -29,7 +29,8 @@ jobs:
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts
+      # 零运行时依赖：无需 npm install（仓库无 lockfile，npm ci 会直接失败）。
+      - run: node --version
       - run: npm run verify
       - run: npm run check:release
 
@@ -44,7 +45,7 @@ jobs:
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts
+      - run: node --version
       - run: npm run verify
       - run: npm run check:release
       - run: npm pack --dry-run
