@@ -30,6 +30,9 @@ const mustExist = [
   'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'skills/git-dev-kb.md',
   'kb/README.md', 'kb/INDEX.md', 'kb/meta/source.json', 'kb/meta/topics.md',
   'rules/registry.yaml', 'prompts/hard-rules.md',
+  'docs/README.md', 'docs/doc-manifest.json',
+  'docs/01-需求/需求分析.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
+  'docs/05-测试/测试与验收.md',
   'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
 ]
 for (const rel of mustExist) {

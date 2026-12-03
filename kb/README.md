@@ -39,5 +39,5 @@ kb/
 
 - 条目 frontmatter 必填：`id/title/type/flow/priority/version/last_reviewed/owner`；正文必须有 `## 规则` `## 正例` `## 反例` `## 判定方法`（`scripts/lint-kb.mjs` 强校验）。
 - `rule_refs` 只能引用 `rules/registry.yaml` 中登记过的编号，孤链会被 lint 拒绝。
-- 官方来源依据记录在 `meta/source.json` 与 `docs/PROVENANCE.md`；升级 `verifiedAgainst` 前需重跑 `npm run verify`。
+- 官方来源依据记录在 `meta/source.json` 与 `docs/06-发布/PROVENANCE.md`；升级 `verifiedAgainst` 前需重跑 `npm run verify`。
 - 行尾统一 LF（`.gitattributes` 固化），提交前 `scripts/verify-eol.mjs` 会把关。

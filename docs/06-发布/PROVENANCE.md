@@ -1,6 +1,18 @@
+---
+title: 内容溯源
+doc_id: prov
+status: current
+version: 0.2.0
+updated: 2026-12-03
+owner: devops-team
+source_of_truth:
+  - kb/meta/source.json
+  - SHA256SUMS
+derived_from: [req]
+---
 # 内容溯源（PROVENANCE）
 
-> 需求文档 §6.10。知识库条目可溯源、可审计。
+> 需求文档 §6.10（[需求分析](../01-需求/需求分析.md)）。知识库条目可溯源、可审计。
 
 ## 来源声明
 

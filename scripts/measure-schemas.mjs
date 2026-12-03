@@ -26,10 +26,10 @@ for (const r of rows) console.log(`  ${r.name.padEnd(16)} ${String(r.bytes).padS
 console.log(`  工具合计 ${toolsTokens} tokens（预算 ${BUDGET.toolsTokens}）`)
 console.log(`  提示段 ${promptTokens} tokens（预算 ${BUDGET.promptTokens}）`)
 
-const baselinePath = path.join(ROOT, 'docs', 'schema-baseline.json')
+const baselinePath = path.join(ROOT, 'docs', '05-测试', 'schema-baseline.json')
 if (process.argv.includes('--write')) {
   writeFileSync(baselinePath, JSON.stringify({ frozenAt: new Date().toISOString(), rows, toolsTokens, promptTokens, budget: BUDGET }, null, 2) + '\n')
-  console.log('已冻结基线 → docs/schema-baseline.json')
+  console.log('已冻结基线 → docs/05-测试/schema-baseline.json')
 }
 
 const errors = []

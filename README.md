@@ -34,8 +34,9 @@ npm run check:release
 
 ## 文档
 
-- 需求分析：`docs/dsh-plugin-git-dev-kb-需求分析.md`（v1.6）
-- 内部架构 / 发布流程 / 贡献指南 / PROVENANCE / 设计决策：`docs/`
+- 文档中心（导航 + 版本矩阵 + 治理规则）：[`docs/README.md`](docs/README.md)
+- 主链：需求 → 总体设计 → 详细设计 → 开发 → 测试 → 发布 → ADR
+- 架构与流程：[内部架构](docs/04-开发/内部架构.md) / [贡献指南](docs/04-开发/贡献指南.md) / [发布流程](docs/06-发布/发布流程.md) / [PROVENANCE](docs/06-发布/PROVENANCE.md)
 
 ## 换行约定
 

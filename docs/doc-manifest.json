@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "pluginVersion": "0.2.0",
+  "updated": "2026-12-03",
+  "docs": [
+    {
+      "id": "req",
+      "path": "01-需求/需求分析.md",
+      "title": "需求分析",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": []
+    },
+    {
+      "id": "hld",
+      "path": "02-总体设计/总体设计.md",
+      "title": "总体设计",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["req"]
+    },
+    {
+      "id": "lld",
+      "path": "03-详细设计/详细设计.md",
+      "title": "详细设计",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["req", "hld"]
+    },
+    {
+      "id": "arch",
+      "path": "04-开发/内部架构.md",
+      "title": "内部架构",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["hld", "lld"]
+    },
+    {
+      "id": "contrib",
+      "path": "04-开发/贡献指南.md",
+      "title": "贡献指南",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["req"]
+    },
+    {
+      "id": "test",
+      "path": "05-测试/测试与验收.md",
+      "title": "测试与验收",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["req", "lld"]
+    },
+    {
+      "id": "release",
+      "path": "06-发布/发布流程.md",
+      "title": "发布流程",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["req"]
+    },
+    {
+      "id": "prov",
+      "path": "06-发布/PROVENANCE.md",
+      "title": "内容溯源",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["req"]
+    },
+    {
+      "id": "adr-001",
+      "path": "07-决策/ADR-001-门禁默认策略.md",
+      "title": "ADR-001 门禁默认策略",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["hld"]
+    },
+    {
+      "id": "adr-002",
+      "path": "07-决策/ADR-002-门禁审批委托.md",
+      "title": "ADR-002 门禁审批委托",
+      "status": "current",
+      "version": "0.2.0",
+      "derivedFrom": ["hld"]
+    }
+  ]
+}
