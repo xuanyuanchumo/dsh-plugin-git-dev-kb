@@ -7,8 +7,8 @@ import { tools } from '../../lib/tools.js'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
 
-test('五个工具齐备且命名前缀正确', () => {
-  assert.equal(tools.length, 5)
+test('六个工具齐备且命名前缀正确', () => {
+  assert.equal(tools.length, 6)
   for (const t of tools) {
     assert.match(t.name, /^gitkb_/)
     assert.equal(t.parameters.type, 'object')
@@ -35,6 +35,25 @@ test('gitkb_search 返回 hits 数组', async () => {
 test('gitkb_template 返回模板文本', async () => {
   const r = await byName.gitkb_template.execute({ kind: 'commit' })
   assert.ok(r.content.includes('type(scope)'))
+})
+
+test('gitkb_template 支持 release 与 dependency-update', async () => {
+  const rel = await byName.gitkb_template.execute({ kind: 'release' })
+  assert.ok(rel.content.includes('破坏性变更'))
+  const dep = await byName.gitkb_template.execute({ kind: 'dependency-update' })
+  assert.ok(dep.content.includes('锁文件'))
+})
+
+test('gitkb_feedback 无会话时降级且结构合法', async () => {
+  const r = await byName.gitkb_feedback.execute({ kind: 'outdated', entry_id: 'builtin/flows/gitflow' })
+  assert.equal(r.ok, true)
+  assert.equal(r.persisted, false)
+  assert.ok(typeof r.text === 'string')
+})
+
+test('gitkb_feedback 缺 kind 返回错误码', async () => {
+  const r = await byName.gitkb_feedback.execute({})
+  assert.ok(String(r.code).startsWith('GITKB_'))
 })
 
 test('gitkb_repo_scan 返回结构化结果（flow 或错误码）', async () => {

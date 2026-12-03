@@ -54,9 +54,10 @@
           "search",
           "check",
           "audit",
-          "template"
+          "template",
+          "feedback"
         ],
-        "shellPermission": "只读读取仓库文件；不写仓库、不联网、不启动子进程。"
+        "shellPermission": "只读读取仓库文件；不写仓库、不联网；子进程仅用于只读 git log 采样（优先宿主 subprocess 服务，缺失时降级 node:child_process）。"
       }
     ],
     "x-components": [
@@ -75,7 +76,8 @@
           "gitkb_search",
           "gitkb_check",
           "gitkb_audit",
-          "gitkb_template"
+          "gitkb_template",
+          "gitkb_feedback"
         ],
         "notes": "单包单组件；关闭某能力即不挂载对应 effect。清单描述可能的能力与权限，不真正注册工具。"
       }

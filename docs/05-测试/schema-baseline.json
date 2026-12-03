@@ -1,15 +1,15 @@
 {
-  "frozenAt": "2026-12-03T06:08:44.961Z",
+  "frozenAt": "2026-12-03T07:48:13.346Z",
   "rows": [
     {
       "name": "gitkb_search",
-      "bytes": 527,
-      "tokens": 132
+      "bytes": 552,
+      "tokens": 138
     },
     {
       "name": "gitkb_check",
-      "bytes": 454,
-      "tokens": 114
+      "bytes": 513,
+      "tokens": 129
     },
     {
       "name": "gitkb_repo_scan",
@@ -17,12 +17,22 @@
       "tokens": 58
     },
     {
+      "name": "gitkb_audit",
+      "bytes": 579,
+      "tokens": 145
+    },
+    {
       "name": "gitkb_template",
-      "bytes": 265,
-      "tokens": 67
+      "bytes": 325,
+      "tokens": 82
+    },
+    {
+      "name": "gitkb_feedback",
+      "bytes": 562,
+      "tokens": 141
     }
   ],
-  "toolsTokens": 371,
+  "toolsTokens": 693,
   "promptTokens": 165,
   "budget": {
     "toolsTokens": 1200,

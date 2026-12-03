@@ -24,6 +24,8 @@ derived_from: [req]
 
 * 工程实践（清单 / 发布闭包 / 预算 / ADR / 知识库组织）借鉴 `dsh-ops` 0.5.7 与 `dsh-plugin-dev-kb` 1.8.6 的公开实现模式（含 `kb/README.md` + `kb/INDEX.md` + `meta/topics.md` 的三层组织），未复制其受版权保护的代码与文档正文。
 
+* 宿主服务契约（jobs / subprocess / settings / session / tools / core / volatile Config）以 `dsh-plugin-dev-kb` 1.8.6 内嵌的 DSH 官方文档镜像为权威依据（`kb/site/reference/subsystems/*.md`、`kb/site/develop/cordis-tutorial/05-config.md`、`kb/site/reference/cookbook/adding-a-tool.md`）；本插件按契约独立实现，离线冒烟范式对齐其 `scripts/smoke.mjs`，未复制代码。接缝级口径见[详细设计 §14](../03-详细设计/详细设计.md)。
+
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。

@@ -34,13 +34,13 @@ else if (patchIds[0] !== pkg.name) errors.push(`cordis.patch.yml 层 id "${patch
 
 const mustExist = [
   'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig',
-  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'lib/repo-config.js', 'skills/git-dev-kb.md',
+  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'lib/repo-config.js', 'lib/live.js', 'skills/git-dev-kb.md',
   'kb/README.md', 'kb/INDEX.md', 'kb/meta/source.json', 'kb/meta/topics.md',
   'rules/registry.yaml', 'prompts/hard-rules.md',
   'docs/README.md', 'docs/doc-manifest.json',
   'docs/01-需求/需求分析.md', 'docs/01-需求/附录-术语与规则.md',
   'docs/01-需求/附录-边界与合规.md', 'docs/01-需求/附录-工程与落地.md', 'docs/01-需求/需求追溯矩阵.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
-  'docs/05-测试/测试与验收.md', 'scripts/check-trace.mjs',
+  'docs/05-测试/测试与验收.md', 'scripts/check-trace.mjs', 'scripts/smoke.mjs',
   'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
 ]
 for (const rel of mustExist) {

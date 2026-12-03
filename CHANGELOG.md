@@ -12,11 +12,19 @@
 - `AUD-*` 审计规则；`CC-006`（破坏性变更声明）、`WF-006`（`pull_request_target`）校验。
 - 知识库增至 21 条：新增 `commits/rebase-linear`、`hygiene/gitignore`、`hygiene/large-files`、`release/tags-releases`、`review/merge-queue`、`security/supply-chain`，均以 Git / GitHub 官方文档为依据。
 - `scripts/sync-version.mjs`：`--check / --set / --bump` 三种模式，一次同步 `package.json`、`dsh-plugin.json`、`kb/meta/source.json`、`doc-manifest.json` 与全部文档 frontmatter，纳入 `verify`。
+- 宿主契约落地（依据 dsh-plugin-dev-kb 1.8.6 内嵌 DSH 官方文档镜像）：`gitkb_audit background:true` 经 `ctx.jobs.start`（owner/toolCall 归因、job 自有取消信号、拒绝/缺失同步降级明示）；提交采样优先 `ctx.subprocess.spawn`（显式 argv/stdio/graceMs，缺失降级 child_process+WARN）；每会话首次扫描经 `agent.inject` 注入仓库上下文（WeakSet 幂等、`context.enabled` 可关）；Config 布尔/数值叶子 `.volatile()` + `settings.configure({auto:true})`，业务经 `lib/live.js` 取当前值。
+- `gitkb_feedback` 工具：召回不准/内容过期/规则误判持久化为 `git-dev-kb/feedback` 会话事件。
+- 会话事件改用官方 `agent.session.append(type,data)` 接缝：门禁决策 / 校验结论 / 反馈三类，只存哈希不存原文。
+- `gate.targets` 按命令类型开关（插件 Config 与仓库配置均支持）。
+- `templates/release-note.md`、`templates/dependency-update.md` 并经 `gitkb_template` 暴露（FR-KB-04 闭环）。
+- `scripts/smoke.mjs` 离线冒烟（37 项，假 harness 调 apply + 真实 execute + 门禁 waterfall + volatile 翻转），`npm run smoke` 并入 verify。
+- `tests/unit/host-contracts.test.mjs`（9 条）；错误码 `GITKB_6003`（工具挂载后被设置停用）。
 
 ### Changed
 
-- 工具集从 4 个增至 5 个，清单与 `x-components.tools` 同步；新增 `audit.enabled` 配置开关。
+- 工具集从 4 个增至 6 个，清单与 `x-components.tools` 同步；新增 `audit.enabled`、`context.enabled` 配置开关。
 - 知识条目的 `rule_refs` 全部对齐 registry，移除未落地的编号引用。
+- 追溯矩阵：97 条 FR 更新为 79 已实现 / 12 部分实现 / 5 规划中 / 1 非目标；详细设计新增 §14 宿主服务契约。
 
 ### Fixed
 

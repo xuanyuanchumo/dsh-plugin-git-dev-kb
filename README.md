@@ -4,15 +4,17 @@
 
 ## 能力
 
-- `gitkb_repo_scan`：只读识别仓库 flow 与目标分支。
+- `gitkb_repo_scan`：只读识别仓库 flow 与目标分支；每会话首次扫描后经 `agent.inject` 注入仓库上下文（可关）。
 - `gitkb_search`：三路融合检索（上下文过滤 / 离线语义组 / BM25），结果带适用条件、置信度与 `[kb:id@version]` 溯源。
-- `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验。
-- `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位。
-- `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow 模板。
+- `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验；结论落会话事件。
+- `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位；`background:true` 经宿主 `ctx.jobs` 后台执行，不可用时同步降级并明示。
+- `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow / Release / 依赖更新模板。
+- `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
 - 21 条知识条目（提交/历史/分支/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md`。
 - 技能 `git-dev-kb` + `/gitkb-check|search|scan|audit|status` 命令 + 硬规则提示段。
 - 仓库级 `.dsh/git-dev-kb.yml`：flow / type 白名单 / 分支正则 / 规则开关与 severity / 门禁参数（解析失败降级，不阻断）。
-- 可选提交门禁（默认关闭，fail-open）。
+- 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
+- 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
 - 需求追溯：`docs/01-需求/需求追溯矩阵.md`，`npm run docs:trace` 强制每条 `FR-*` 有归属。
 
 ## 安装
@@ -27,7 +29,8 @@ dsh plugin add dsh-plugin-git-dev-kb
 
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
-npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + eol + test + budget
+npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + eol + test + smoke + budget
+npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（37 项）
 npm run check:release
 ```
 
@@ -44,6 +47,7 @@ check:
     CC-003: info
 gate:
   enabled: false
+  targets: [commit, branch, pr]
 ```
 
 运行时零第三方依赖；`cordis` / `schemastery` / `dsh` 为宿主提供的 optional peer。

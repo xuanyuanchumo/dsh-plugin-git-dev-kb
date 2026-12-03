@@ -1,0 +1,186 @@
+// 离线冒烟（FR-DSH-09）：假 harness 调 apply()，真实执行全部 gitkb_* 工具与门禁 waterfall。
+// node scripts/smoke.mjs —— 零依赖、只读、纯内存，不改任何仓库文件。
+// 范式对齐官方参考插件 dsh-plugin-dev-kb 的 scripts/smoke.mjs；真实宿主挂载回路见 tests/host-compat（人工项）。
+// schemastery 是可选 peer（仅宿主挂载时需要）：离线用同步解析钩子注入链式桩，
+// 使 lib/index.js 可导入；Config 的真实形态已另行对宿主安装的 schemastery 验证。
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import { registerHooks } from 'node:module'
+
+const SCHEMA_STUB = `
+const chain = () => { const f = () => f; f.default = () => f; f.volatile = () => f; f.description = () => f; return f }
+const Schema = { object: chain, boolean: chain, number: chain, string: chain, union: chain, array: chain }
+export default Schema
+`
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === '@deepseek-ai/schemastery') {
+      return { url: 'data:text/javascript,' + encodeURIComponent(SCHEMA_STUB), shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  },
+})
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const failures = []
+let passed = 0
+const check = (ok, label) => { console.log(`${ok ? '✅' : '❌'} ${label}`); if (ok) passed++; else failures.push(label) }
+
+// ── 假 harness ─────────────────────────────────────────────────
+function makeCtx(overrides = {}) {
+  const reg = { tools: {}, skills: [], commands: [], sections: [], listeners: {}, settings: 0, warns: [] }
+  const ctx = {
+    hostVersion: '0.2.2-rc.1',
+    logger: { info: () => {}, warn: (m) => reg.warns.push(String(m)) },
+    tools: { register: (def) => { reg.tools[def.name] = def; return () => {} } },
+    skills: { register: (def) => { reg.skills.push(def); return () => {} } },
+    commands: { register: (def) => { reg.commands.push(def); return () => {} } },
+    systemPrompt: { section: (s) => { reg.sections.push(s); return () => {} } },
+    settings: { configure: () => { reg.settings++; return () => {} } },
+    on: (event, fn) => { reg.listeners[event] = fn; return () => {} },
+    effect: (fn) => fn(),
+    ...overrides,
+  }
+  return { ctx, reg }
+}
+
+const { apply } = await import('../lib/index.js')
+
+// ── 默认挂载：注册齐全 ─────────────────────────────────────────
+const { ctx, reg } = makeCtx()
+await apply(ctx, {})
+const TOOL_NAMES = ['gitkb_search', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_feedback']
+check(TOOL_NAMES.every((n) => reg.tools[n]), `六工具注册齐全（${Object.keys(reg.tools).length}）`)
+check(reg.skills.length === 1 && !reg.skills[0].content.includes('{{KB_ROOT}}'), '技能注册且 {{KB_ROOT}} 已替换')
+check(reg.commands.length === 5, `五命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
+check(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'), '硬规则提示段注册')
+check(typeof reg.listeners['tools/pre-execute'] === 'function', '门禁 waterfall 监听器挂载')
+check(reg.settings === 1, 'settings.configure 注册（volatile 表单投影）')
+
+// ── 开关独立 ───────────────────────────────────────────────────
+const off = makeCtx()
+await apply(off.ctx, { search: { enabled: false }, commands: { enabled: false }, prompt: { enabled: false } })
+check(!off.reg.tools.gitkb_search && !!off.reg.tools.gitkb_check, 'search.enabled:false → 不注册 search')
+check(off.reg.commands.length === 0, 'commands.enabled:false → 不注册命令')
+check(off.reg.sections.length === 0, 'prompt.enabled:false → 不发布提示段')
+
+// ── 真实 execute（离线，无 exec/host）─────────────────────────
+const call = (name, args, exec) => reg.tools[name].execute(args, exec)
+const s1 = await call('gitkb_search', { query: 'PR 模板' })
+check(Array.isArray(s1.hits) && s1.hits.length > 0, 'search 正常命中')
+const c1 = await call('gitkb_check', { target: 'commit', content: 'fix(auth): 修复刷新' })
+check(c1.ok === true, 'check 合规正例 ok=true')
+const c2 = await call('gitkb_check', { target: 'commit', content: '更新了代码。' })
+check(c2.ok === false && c2.violations.some((v) => v.rule_id === 'CC-001'), 'check 反例命中 CC-001')
+const c3 = await call('gitkb_check', { target: 'commit', content: '' })
+check(String(c3.code ?? '').startsWith('GITKB_'), 'check 空内容返回结构化错误码')
+const r1 = await call('gitkb_repo_scan', { cwd: root })
+check(typeof r1.flow === 'string', `repo_scan 识别 flow=${r1.flow}`)
+const a1 = await call('gitkb_audit', { repo_path: root })
+check(typeof a1.score === 'number' && Array.isArray(a1.findings), `audit 评分 ${a1.score}/100`)
+const t1 = await call('gitkb_template', { kind: 'commit' })
+check(t1.content.includes('type(scope)'), 'template commit 含 Conventional 形态')
+const t2 = await call('gitkb_template', { kind: 'release' })
+check(t2.content.includes('破坏性变更'), 'template release 可用（FR-KB-04）')
+const t3 = await call('gitkb_template', { kind: 'dependency-update' })
+check(t3.content.includes('锁文件'), 'template dependency-update 可用（FR-KB-04）')
+const f1 = await call('gitkb_feedback', { kind: 'outdated', entry_id: 'builtin/flows/gitflow' })
+check(f1.ok === true && f1.persisted === false, 'feedback 无会话时降级（persisted=false）')
+
+// ── 会话接缝：inject 幂等 + 事件持久化（FR-HOST-10/12）────────
+const events = []
+const injected = []
+const fakeAgent = {
+  id: 'session-smoke',
+  inject: (msg) => injected.push(msg),
+  session: { append: (type, data) => events.push({ type, data }) },
+}
+await call('gitkb_repo_scan', { cwd: root }, { agent: fakeAgent })
+await call('gitkb_repo_scan', { cwd: root }, { agent: fakeAgent })
+check(injected.length === 1, 'agent.inject 每会话只注入一次（WeakSet 幂等）')
+check(injected[0]?.source?.kind === 'git-dev-kb' && injected[0]?.role === 'user' && Array.isArray(injected[0]?.content), '注入消息为合法 UserMessage（source.kind 自行声明）')
+await call('gitkb_check', { target: 'commit', content: 'fix(a): ok' }, { agent: fakeAgent })
+check(events.some((e) => e.type === 'git-dev-kb/check-result'), '校验结论落会话事件')
+const f2 = await call('gitkb_feedback', { kind: 'recall-miss', note: 'n' }, { agent: fakeAgent })
+check(f2.persisted === true && events.some((e) => e.type === 'git-dev-kb/feedback'), 'feedback 有会话时持久化')
+check(!JSON.stringify(events).includes('fix(a): ok'), '会话事件只存哈希，不含原文')
+
+// ── jobs 后台审计（FR-HOST-07）────────────────────────────────
+let jobSpec = null
+const jobsOk = {
+  start: (spec) => {
+    jobSpec = spec
+    const hooks = spec.run({ append: () => {}, updateProgress: () => {} })
+    hooks.done.then((o) => { jobSpec.outcome = o })
+    return 'gitkb-audit-smoke1'
+  },
+}
+const { ctx: jctx, reg: jreg } = makeCtx({ jobs: jobsOk })
+await apply(jctx, {})
+const bg = await jreg.tools.gitkb_audit.execute({ repo_path: root, background: true }, { agent: fakeAgent, callId: 'call-1' })
+check(bg.jobId === 'gitkb-audit-smoke1' && bg.background === true, 'background=true → 返回 jobId')
+check(jobSpec?.owner === 'session-smoke' && jobSpec?.toolCall?.callId === 'call-1', 'job spec 带 owner 与 toolCall 归因')
+await new Promise((r) => setTimeout(r, 50))
+check(jobSpec?.outcome?.status === 'completed', 'job done 结算 completed')
+const jobsThrow = { start: () => { throw new Error('no attached controller') } }
+const { ctx: j2ctx, reg: j2reg } = makeCtx({ jobs: jobsThrow })
+await apply(j2ctx, {})
+const fb = await j2reg.tools.gitkb_audit.execute({ repo_path: root, background: true }, { agent: fakeAgent })
+check(typeof fb.score === 'number' && fb.text.includes('已同步执行'), 'jobs.start 拒绝 → 同步降级并明示')
+const { ctx: j3ctx, reg: j3reg } = makeCtx()
+await apply(j3ctx, {})
+const fb2 = await j3reg.tools.gitkb_audit.execute({ repo_path: root, background: true }, { agent: fakeAgent })
+check(typeof fb2.score === 'number' && fb2.text.includes('已同步执行'), 'jobs 服务缺失 → 同步降级并明示')
+
+// ── subprocess 优先（FR-HOST-08）──────────────────────────────
+let spawnSpec = null
+const fakeSubprocess = {
+  spawn: (spec) => {
+    spawnSpec = spec
+    return {
+      done: Promise.resolve({ exitCode: 0 }),
+      collected: { stdout: { readFrom: () => ({ text: 'feat(a): x\nfix(b): y\n' }) } },
+    }
+  },
+}
+const { ctx: sctx, reg: sreg } = makeCtx({ subprocess: fakeSubprocess })
+await apply(sctx, {})
+const sr = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
+check(spawnSpec?.argv?.[0] === 'git' && spawnSpec?.argv?.[1] === 'log', 'scan 经 ctx.subprocess 显式 argv（不经 shell）')
+check(Array.isArray(sr.recentCommits) && sr.recentCommits.length === 2, 'collected stdout 正确解析')
+check(spawnSpec?.stdio?.stdin === 'ignore' && typeof spawnSpec?.graceMs === 'number', 'spawn spec 带 stdin=ignore 与 graceMs')
+
+// ── 门禁 waterfall：ask 委托 + targets 开关（FR-HOST-04）──────
+const { ctx: gctx0, reg: greg0 } = makeCtx()
+await apply(gctx0, { gate: { enabled: true } })
+const gate = greg0.listeners['tools/pre-execute']
+const shell = (command, agent) => ({ name: 'shell', arguments: { command }, ...(agent ? { agent } : {}) })
+const next = async () => ({ kind: 'allow' })
+const d1 = await gate(shell('git commit -m "更新了代码。"', fakeAgent), next)
+check(d1.kind === 'ask' && /CC-001/.test(d1.reason), '违规 commit → ask 委托宿主审批')
+const d2 = await gate(shell('git commit -m "fix(a): ok"', fakeAgent), next)
+check(d2.kind === 'allow', '合规 commit → 委托默认决策')
+check(events.some((e) => e.type === 'git-dev-kb/gate-decision'), '门禁决策落会话事件（agent 接缝）')
+
+const { ctx: gctx, reg: greg } = makeCtx()
+await apply(gctx, { gate: { enabled: true, targets: ['pr'] } })
+const g2 = greg.listeners['tools/pre-execute']
+let gNext = 0
+await g2(shell('git commit -m "更新了代码。"'), async () => { gNext++; return { kind: 'allow' } })
+check(gNext === 1, 'targets=[pr] 时 commit 类型直接放行（按类型开关）')
+
+// ── volatile 引用：live() 取值（FR-HOST-11）───────────────────
+const { createGate } = await import('../lib/gate/index.js')
+let flag = true
+const vGate = createGate({ enabled: { get: () => flag }, targets: ['commit', 'branch', 'pr'] })
+let vNext = 0
+await vGate(shell('git commit -m "fix(a): ok"'), async () => { vNext++; return { kind: 'allow' } })
+flag = false
+await vGate(shell('git commit -m "更新了代码。"'), async () => { vNext++; return { kind: 'allow' } })
+check(vNext === 2, 'volatile enabled 翻转即时生效（无需重挂载）')
+
+if (failures.length) {
+  console.error(`\n${failures.length} 项失败`)
+  process.exit(1)
+}
+console.log(`\n[PASS] 冒烟全绿（${passed} 项）`)
