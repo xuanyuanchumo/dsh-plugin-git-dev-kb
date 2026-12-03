@@ -17,6 +17,34 @@ test('六个工具齐备且命名前缀正确', () => {
   }
 })
 
+// 回归（真实宿主激活实测）：DSH 工具注册校验 JSON Schema，type 必须是单一类型字符串，
+// 类型数组（如 ['string','null']）会被拒：JsonSchemaError ... type arrays are not supported，
+// 导致 "1 entry did not activate"。递归断言所有 parameters / output.schema 的 type 均为字符串。
+test('工具 schema 的 type 均为单一字符串（宿主不支持类型数组）', () => {
+  const bad = []
+  const walk = (node, where) => {
+    if (!node || typeof node !== 'object') return
+    if ('type' in node && typeof node.type !== 'string') bad.push(`${where}.type=${JSON.stringify(node.type)}`)
+    for (const [k, v] of Object.entries(node)) {
+      if (k === 'properties' && v && typeof v === 'object') {
+        for (const [pk, pv] of Object.entries(v)) walk(pv, `${where}.properties.${pk}`)
+      } else if (k === 'items') {
+        walk(v, `${where}.items`)
+      }
+    }
+  }
+  for (const t of tools) {
+    walk(t.parameters, `${t.name}.parameters`)
+    walk(t.output.schema, `${t.name}.output.schema`)
+  }
+  assert.deepEqual(bad, [], `存在非单一类型 type：\n${bad.join('\n')}`)
+})
+
+test('gitkb_search 输出 note 不为 null（符合单一类型 output.schema）', async () => {
+  const r = await byName.gitkb_search.execute({ query: 'PR 模板' })
+  assert.ok(!('note' in r) || typeof r.note === 'string', 'note 必须是字符串或缺省，不能为 null')
+})
+
 test('gitkb_check 合规返回 ok=true', async () => {
   const r = await byName.gitkb_check.execute({ target: 'commit', content: 'fix(auth): 修复刷新' })
   assert.equal(r.ok, true)

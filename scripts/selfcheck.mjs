@@ -34,7 +34,7 @@ else if (patchIds[0] !== pkg.name) errors.push(`cordis.patch.yml 层 id "${patch
 
 const mustExist = [
   'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig',
-  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'lib/repo-config.js', 'lib/live.js', 'lib/semver-mini.js', 'skills/git-dev-kb.md',
+  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'lib/repo-config.js', 'lib/live.js', 'lib/semver-mini.js', 'lib/ctx-get.js', 'skills/git-dev-kb.md',
   'kb/README.md', 'kb/INDEX.md', 'kb/meta/source.json', 'kb/meta/topics.md',
   'rules/registry.yaml', 'prompts/hard-rules.md',
   'docs/README.md', 'docs/doc-manifest.json',

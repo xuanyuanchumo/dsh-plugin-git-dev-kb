@@ -19,6 +19,9 @@
 - `templates/release-note.md`、`templates/dependency-update.md` 并经 `gitkb_template` 暴露（FR-KB-04 闭环）。
 - `scripts/smoke.mjs` 离线冒烟（37 项，假 harness 调 apply + 真实 execute + 门禁 waterfall + volatile 翻转），`npm run smoke` 并入 verify。
 - `tests/unit/host-contracts.test.mjs`（9 条）；错误码 `GITKB_6003`（工具挂载后被设置停用）。
+- 桌面安装就绪门禁 `scripts/check-install.mjs` + 零依赖 `lib/semver-mini.js`（includePrerelease 口径，并入 verify 第 8 道门）：断言 engines.dsh/peer 覆盖真实桌面宿主 0.2.3-alpha.2、bundle 单挂载、导入宿主包必声明 peer、files/README 安装段齐备；`--detect-host` 可从本机 app.asar 探测。
+- 市场收录元数据：GitHub `topics`（dsh/dsh-plugin/deepseek-harness 等）与 homepage；README/README.en 补桌面端三路径安装、配置示例、相关插件、AI 生成声明；`files` 补 `scripts`。
+- `tests/unit/ctx-get.test.mjs`（4 条，inject 守卫回归）；契约测试增至 13 条（schema 单一类型 + note 非 null）。
 
 ### Changed
 
@@ -28,6 +31,8 @@
 
 ### Fixed
 
+- 修复 GitHub/桌面安装后激活崩溃 `cannot get property "hostVersion" without inject`：未在 `inject` 声明的服务（hostVersion/subprocess/jobs/settings/logger/commands/systemPrompt）一律改经 `ctx.get` 拓扑无关读取（新增 `lib/ctx-get.js` 统一封装，对齐官方 dsh-plugin-dev-kb postmortem 0001）；真实宿主 `dsh headless` 启动确证 inject 报错消失。
+- 修复工具注册 `JsonSchemaError: unsupported JSON schema ... type arrays are not supported` 导致 `1 entry did not activate`：`gitkb_search` output.schema 的 `note` 由 `['string','null']` 改为单一 `type:'string'`，`textResult` 剔除 null/undefined note；契约测试递归断言所有工具 schema 的 type 均为单一字符串。
 - `codeowners` 校验把整行注释误当规则，导致带注释的合法文件被判 error。
 
 ### Removed

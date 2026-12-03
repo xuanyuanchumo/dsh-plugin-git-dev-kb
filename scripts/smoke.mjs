@@ -41,6 +41,9 @@ function makeCtx(overrides = {}) {
     effect: (fn) => fn(),
     ...overrides,
   }
+  // 真实 Cordis 宿主经 ctx.get(name) 解析服务；假 harness 提供同形 get，
+  // 使冒烟走与宿主一致的服务访问路径（inject 守卫回归见 tests/unit/ctx-get.test.mjs）。
+  ctx.get = (name) => ctx[name]
   return { ctx, reg }
 }
 
