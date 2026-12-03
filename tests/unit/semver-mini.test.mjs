@@ -1,0 +1,47 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { parse, compare, satisfies } from '../../lib/semver-mini.js'
+
+test('parse：完整版本与预发布/构建元数据', () => {
+  assert.deepEqual(parse('0.2.3-alpha.2').prerelease, ['alpha', '2'])
+  assert.equal(parse('v1.2.3').version, '1.2.3')
+  assert.equal(parse('1.2'), null)
+  assert.equal(parse('not-a-version'), null)
+})
+
+test('compare：预发布低于正式版，数字标识符低于字母数字', () => {
+  assert.equal(compare('0.2.2-rc.5', '0.2.2'), -1)
+  assert.equal(compare('1.0.0', '1.0.0-rc.1'), 1)
+  assert.equal(compare('0.2.3-0', '0.2.3-alpha.2'), -1)
+  assert.equal(compare('0.2.0-rc.2', '0.2.0-rc.10'), -1)
+  assert.equal(compare('1.2.3', '1.2.3'), 0)
+})
+
+test('satisfies：官方 starter 实测口径（includePrerelease）', () => {
+  // 预发布宿主 0.2.2-rc.5：宽范围通过、^0.2.2 被拒（rc 排在正式版之前）
+  assert.equal(satisfies('0.2.2-rc.5', '>=0.2.0 <0.3.0'), true)
+  assert.equal(satisfies('0.2.2-rc.5', '^0.2.2'), false)
+})
+
+test('satisfies：本插件 engines.dsh 覆盖真实桌面宿主 0.2.3-alpha.2', () => {
+  const range = '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2'
+  assert.equal(satisfies('0.2.3-alpha.2', range), true)
+  assert.equal(satisfies('0.2.2-rc.1', range), true)
+  assert.equal(satisfies('0.2.2', range), true)
+  assert.equal(satisfies('0.2.3-alpha.3', range), false) // 范围诚实：未验证的后续预发布不放行
+  assert.equal(satisfies('0.3.0', range), false)
+})
+
+test('satisfies：peer 范围覆盖桌面 cordis/schemastery 真实版本', () => {
+  assert.equal(satisfies('4.2.0-alpha.1', '~4.1.0 || 4.2.0-alpha.1'), true)
+  assert.equal(satisfies('4.1.5', '~4.1.0 || 4.2.0-alpha.1'), true)
+  assert.equal(satisfies('3.20.0-alpha.1', '~3.20.0-alpha.1'), true)
+  assert.equal(satisfies('3.20.0-alpha.2', '~3.20.0-alpha.1'), true)
+  assert.equal(satisfies('0.2.3-alpha.2', '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2'), true)
+})
+
+test('satisfies：|| 与空格 AND 组合', () => {
+  assert.equal(satisfies('1.5.0', '>=1.0.0 <2.0.0 || >=3.0.0'), true)
+  assert.equal(satisfies('2.5.0', '>=1.0.0 <2.0.0 || >=3.0.0'), false)
+  assert.equal(satisfies('3.1.0', '>=1.0.0 <2.0.0 || >=3.0.0'), true)
+})

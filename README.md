@@ -19,18 +19,52 @@
 
 ## 安装
 
-```
-dsh plugin add dsh-plugin-git-dev-kb
+兼容 DSH `0.2.2-rc.1`+（含预发布，已对桌面宿主 `0.2.3-alpha.2` 验证；范围见 `engines.dsh`，`npm run install:check` 可复现校验）。零运行时依赖、离线可用。
+
+```bash
+# CLI：转发到 pnpm，在 profile 目录安装并自动追加进 bundles
+dsh plugin --profile web add dsh-plugin-git-dev-kb
 ```
 
-或本地挂载：`dsh web --patch ./cordis.patch.yml`。
+桌面端（Desktop）三种路径任选：
+
+```bash
+# 1) 已发布到 npm 后，按包名加入桌面 profile
+dsh plugin --profile desktop add dsh-plugin-git-dev-kb
+
+# 2) 本地源码 checkout：link 进桌面 profile（开发推荐）
+dsh plugin --profile desktop add D:/Projects/TraeProjects/dsh-plugin-git-dev-kb
+
+# 3) 直接从 GitHub 安装（需 pnpm>=10 且 profile 已 allowBuilds 授权本包）
+dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
+```
+
+安装后不报 `installation rejected: incompatible`、启动日志无 `skipping profile bundle "dsh-plugin-git-dev-kb"` 即为挂载成功。开发期临时挂载：`dsh web --patch ./cordis.patch.yml`。
+
+## 配置
+
+插件配置写在 profile 的 `cordis.patch.yml`（按 id 覆盖，升级不触碰用户配置）；仓库级规范走 `.dsh/git-dev-kb.yml`（见「开发」段示例）。插件级示例：
+
+```yaml
+# profile cordis.patch.yml —— 启用提交门禁并放宽到 warn
+- id: dsh-plugin-git-dev-kb
+  config:
+    gate:
+      enabled: true
+      minSeverity: warn
+    kb:
+      language: zh
+```
+
+完整字段与默认值见 `lib/config.js` 的 Schemastery Schema 与 [详细设计](docs/03-详细设计/详细设计.md)。
 
 ## 开发
 
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
-npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + eol + test + smoke + budget
+npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
 npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（37 项）
+npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run check:release
 ```
 
@@ -62,6 +96,15 @@ gate:
 ## 换行约定
 
 仓库统一 LF；Windows 专用 `.bat/.cmd` 用 CRLF；由 `.gitattributes` 固化。UTF-8 无 BOM。
+
+## 相关插件
+
+- [`dsh-plugin-dev-kb`](https://github.com/xuanyuanchumo/dsh-plugin-dev-kb)：DSH 官方插件开发知识库（本插件的规范参考来源）。
+- 更多社区插件见 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)（`dsh-plugin` topic）。
+
+## AI 生成声明
+
+本插件的知识库条目、规则与部分文档由 AI 辅助生成，并经人工对照 Git / GitHub / Conventional Commits 官方来源逐条溯源（每条 `sources` 附官方 URL 与检索日期）；代码与门禁经离线冒烟与 CI 双平台验证。内容仅供工程参考，关键决策请以官方文档与团队规范为准。
 
 ## 许可
 

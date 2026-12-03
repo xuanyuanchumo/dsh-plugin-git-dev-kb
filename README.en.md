@@ -16,17 +16,67 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
 
+## Installation
+
+Compatible with DSH `0.2.2-rc.1`+ (including prereleases; verified against desktop host `0.2.3-alpha.2`, see `engines.dsh`; `npm run install:check` reproduces the gate). Zero runtime dependencies, offline.
+
+```bash
+# CLI: forwarded to pnpm, installed into the profile and auto-added to bundles
+dsh plugin --profile web add dsh-plugin-git-dev-kb
+```
+
+Desktop — pick any of three paths:
+
+```bash
+# 1) once published to npm, add by package name to the desktop profile
+dsh plugin --profile desktop add dsh-plugin-git-dev-kb
+
+# 2) local source checkout: link into the desktop profile (recommended for dev)
+dsh plugin --profile desktop add D:/Projects/TraeProjects/dsh-plugin-git-dev-kb
+
+# 3) install straight from GitHub (pnpm>=10 with allowBuilds approval for this package)
+dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
+```
+
+A successful mount shows no `installation rejected: incompatible` and no `skipping profile bundle "dsh-plugin-git-dev-kb"` in the startup log. Dev-time overlay: `dsh web --patch ./cordis.patch.yml`.
+
+## Configuration
+
+Plugin config lives in the profile `cordis.patch.yml` (override by id; upgrades never touch user config). Repo conventions go in `.dsh/git-dev-kb.yml`. Plugin-level example:
+
+```yaml
+- id: dsh-plugin-git-dev-kb
+  config:
+    gate:
+      enabled: true
+      minSeverity: warn
+    kb:
+      language: zh
+```
+
+Full fields and defaults: the Schemastery schema in `lib/config.js` and the detailed design doc.
+
 ## Development
 
 ```
 npm run rebuild-index
 npm run verify
 npm run smoke
+npm run install:check
 npm run check:release
 ```
 
 Zero third-party runtime deps; `cordis` / `schemastery` / `dsh` are host-provided optional peers.
 Scripts and tests import only the pure core + node built-ins, so they run offline.
+
+## Related plugins
+
+- [`dsh-plugin-dev-kb`](https://github.com/xuanyuanchumo/dsh-plugin-dev-kb): the official DSH plugin-development knowledge base (this plugin's convention reference).
+- More community plugins: [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) (`dsh-plugin` topic).
+
+## AI-generated content disclosure
+
+Knowledge entries, rules and parts of the docs are AI-assisted, then manually traced entry-by-entry against official Git / GitHub / Conventional Commits sources (each `sources` carries an official URL and retrieval date). Code and gates are verified by offline smoke tests and dual-platform CI. Content is for engineering reference; defer to official docs and team conventions for key decisions.
 
 ## Line endings
 
