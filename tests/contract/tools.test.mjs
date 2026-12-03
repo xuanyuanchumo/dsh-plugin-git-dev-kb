@@ -7,8 +7,8 @@ import { tools } from '../../lib/tools.js'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
 
-test('四个工具齐备且命名前缀正确', () => {
-  assert.equal(tools.length, 4)
+test('五个工具齐备且命名前缀正确', () => {
+  assert.equal(tools.length, 5)
   for (const t of tools) {
     assert.match(t.name, /^gitkb_/)
     assert.equal(t.parameters.type, 'object')
@@ -40,6 +40,12 @@ test('gitkb_template 返回模板文本', async () => {
 test('gitkb_repo_scan 返回结构化结果（flow 或错误码）', async () => {
   const r = await byName.gitkb_repo_scan.execute({ cwd: ROOT })
   assert.ok(typeof r.flow === 'string' || (r.code && r.code.startsWith('GITKB_')))
+})
+
+test('gitkb_audit 返回评分与 findings 数组', async () => {
+  const r = await byName.gitkb_audit.execute({ repo_path: ROOT })
+  assert.equal(typeof r.score, 'number')
+  assert.ok(Array.isArray(r.findings))
 })
 
 test('工具 description 不泄漏内部实现路径', () => {

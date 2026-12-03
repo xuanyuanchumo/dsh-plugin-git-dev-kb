@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "DSH 插件：团队 Git/GitHub 工程规范知识库 + 只读前置校验 + 可选提交门禁。离线、零运行时依赖、可溯源。",
   "keywords": [
     "dsh",

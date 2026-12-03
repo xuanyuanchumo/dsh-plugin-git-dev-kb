@@ -1,0 +1,41 @@
+---
+id: branch/protected-baseline
+title: 受保护分支基线（评审 / 状态检查 / 线性历史 / 合并队列）
+type: rule
+flow: [any]
+stage: [merge, review]
+tool: [git, gh]
+ci_platform: [github]
+priority: P0
+version: 1.0.0
+last_reviewed: 2026-12-03
+owner: devops-team
+tags: [branch-protection, rulesets, 门禁]
+rule_refs: [BR-004, PR-004]
+deprecated_by: null
+applies_when: 为 main/release 等长期分支配置保护规则时
+---
+
+## 规则
+
+长期分支至少启用：① 必须 PR（禁止直推）；② 至少 1 个批准评审；③ 必须状态检查且勾选「Require branches to be up to date」（strict）；④ 要求线性历史（只允许 squash/rebase 合并）；⑤ 按需签名提交与合并队列。规则用 Rulesets 管理以便审计与批量下发。
+
+## 正例
+
+```
+Protect: main
+- Require a pull request before merging (1 approval)
+- Require status checks: ci / build (strict)
+- Require linear history
+- Block force pushes, restrict deletions
+```
+
+## 反例
+
+```
+只勾「Require status checks」，不要求 PR —— 管理员仍可直接 push 绕过全部检查
+```
+
+## 判定方法
+
+`gh api repos/{owner}/{repo}/branches/main/protection` 或 Rulesets 页面核对；`gitkb_check target=branch` 做命名层校验，保护配置由平台侧兜底。

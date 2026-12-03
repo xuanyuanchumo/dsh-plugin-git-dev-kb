@@ -17,15 +17,10 @@ const errors = []
 const ids = new Map()
 const ruleIds = new Set()
 
-// 收集规则清单中登记的 rule_id（附录 B / rules/*.yaml）
-for (const f of ['workflow.yaml']) {
-  const p = path.join(ROOT, 'rules', f)
-  if (existsSync(p)) {
-    for (const m of readFileSync(p, 'utf8').matchAll(/id:\s*([A-Z]+-\d+)/g)) ruleIds.add(m[1])
-  }
-}
-// 内置规则 id（与 lib/check 对齐）
-for (const id of ['CC-000', 'CC-001', 'CC-002', 'CC-003', 'CC-004', 'CC-005', 'BR-000', 'BR-001', 'BR-002', 'BR-003', 'BR-004', 'PR-000', 'PR-001', 'PR-002', 'PR-003', 'PR-004', 'WF-000', 'WF-001', 'WF-002', 'WF-003', 'WF-004', 'WF-005', 'SEC-001', 'SEC-002', 'SEC-003']) ruleIds.add(id)
+// 收集规则总表登记的 rule_id（rules/registry.yaml 为唯一白名单来源）
+const registryPath = path.join(ROOT, 'rules', 'registry.yaml')
+if (!existsSync(registryPath)) errors.push('缺少 rules/registry.yaml（规则编号白名单）')
+else for (const m of readFileSync(registryPath, 'utf8').matchAll(/id:\s*([A-Z]+-\d+)/g)) ruleIds.add(m[1])
 
 for (const layer of ['builtin', 'team']) {
   const base = path.join(KB, layer)

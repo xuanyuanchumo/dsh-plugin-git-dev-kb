@@ -59,3 +59,50 @@ test('非法 target 返回结构化错误码', () => {
   const r = check('nope', 'x')
   assert.equal(r.code, 'GITKB_4002')
 })
+
+test('commit：! 无 BREAKING CHANGE 脚注判 CC-006 warn', () => {
+  const r = check('commit', 'feat(api)!: 移除分页参数')
+  const hit = r.violations.find((v) => v.rule_id === 'CC-006')
+  assert.equal(hit?.severity, 'warn')
+})
+
+test('commit：BREAKING CHANGE 写进 subject 判 CC-006 error', () => {
+  const r = check('commit', 'feat(api): BREAKING CHANGE 移除分页参数')
+  assert.ok(r.violations.some((v) => v.rule_id === 'CC-006' && v.severity === 'error'))
+})
+
+test('commit：! + 脚注通过', () => {
+  const r = check('commit', 'feat(api)!: 移除分页参数\n\nBREAKING CHANGE: 改用 cursor 分页')
+  assert.equal(r.ok, true)
+})
+
+test('workflow：pull_request_target 判 WF-006 warn', () => {
+  const yaml = 'on: pull_request_target\npermissions:\n  contents: read\nconcurrency:\n  group: ci\njobs:\n  b:\n    timeout-minutes: 5\n    steps:\n      - run: echo ok'
+  const r = check('workflow', yaml)
+  assert.ok(r.violations.some((v) => v.rule_id === 'WF-006' && v.severity === 'warn'))
+})
+
+test('gitattributes：缺 eol=lf 判 EOL-001', () => {
+  const r = check('gitattributes', '*.png binary')
+  assert.ok(r.violations.some((v) => v.rule_id === 'EOL-001' && v.severity === 'error'))
+})
+
+test('gitattributes：标准策略通过', () => {
+  const r = check('gitattributes', '* text=auto eol=lf\n*.bat text eol=crlf\n*.png binary')
+  assert.equal(r.ok, true)
+})
+
+test('codeowners：* 兜底写在末尾判 CO-002 error', () => {
+  const r = check('codeowners', '/src/ @org/core\n* @org/core')
+  assert.ok(r.violations.some((v) => v.rule_id === 'CO-002' && v.severity === 'error'))
+})
+
+test('codeowners：整行注释被忽略', () => {
+  const r = check('codeowners', '# 说明文字\n* @org/core\n')
+  assert.equal(r.ok, true)
+})
+
+test('codeowners：规范写法通过', () => {
+  const r = check('codeowners', '* @org/core\n/.github/ @org/devops')
+  assert.equal(r.ok, true)
+})

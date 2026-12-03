@@ -5,10 +5,10 @@
 | 项目     | 内容                                         |
 | ------ | ------------------------------------------ |
 | 文档名称   | dsh-plugin-git-dev-kb 需求分析（PRD/SRS 合稿）     |
-| 文档版本   | v1.5（实现落地与闭环校准版）                            |
+| 文档版本   | v1.6（知识域扩展与仓库审计版）                            |
 | 状态     | 评审基线                                       |
 | 编写日期   | 2026-12-03                                 |
-| 适用插件版本 | 0.1.x 起                                    |
+| 适用插件版本 | 0.2.x 起                                    |
 | 目标读者   | 插件开发者、团队研发负责人、DevOps / 平台维护者、Code Reviewer |
 | 关联产出   | 概要设计、详细设计、测试用例、上线验收清单、DSH 合规自检清单           |
 
@@ -24,6 +24,7 @@
 | v1.3 | 2026-12-03 | 按 DSH 官方 API 深整合：新增宿主能力接入矩阵（工具门禁 / 命令 / 任务 / 子进程 / 文件 / 系统提示 / 上下文注入 / 设置表单 / 会话事件）、M10 宿主协同需求、质量属性与测试策略、事件持久化契约、研发流程门禁；补充两条用户故事与门禁默认策略开放问题 | 需求组 |
 | v1.4 | 2026-12-03 | 学习 `dsh-ops` 0.5.7 工程实践：新增声明式清单 `dsh-plugin.json`（权限 / 工具命名空间 / 提示段 / 组件）、结果与 Schema 预算、内容溯源与发布闭包（SHA256SUMS / PROVENANCE / check-release / 只追加发布纪律 / 宿主下限）、包元数据与清单契约、发布流程、文档矩阵与 ADR；更新目录结构、自检清单、验收与版本规划 | 需求组 |
 | v1.5 | 2026-12-03 | 按实现落地校准：门禁改官方 `ask` 决策并委托宿主审批（ADR-02）、`deny` 补 `info.name`、技能路径正斜杠、工具 `output.schema` 容错、版本横幅改用已验证宿主版本、YAML 双引号转义修正、清单收窄为单一只读权限；新增换行编码可执行门禁 `verify-eol`、dogfooding CI、门禁 / 扫描 / YAML 测试；补附录 H 需求到实现映射与缺陷闭环 | 需求组 |
+| v1.6 | 2026-12-03 | 对齐 Git/GitHub 官方规范扩充知识域：条目 6→15（trunk-based、breaking-change、signing、protected-baseline、review-checklist、codeowners、secret-scanning、semver-changelog、gitattributes-eol）；新增 `gitkb_audit` 与 `/gitkb-audit`、`gitattributes`/`codeowners` 校验目标、`CC-006`/`WF-006` 规则、`rules/registry.yaml` 单一白名单、`kb/README.md`/`kb/INDEX.md` 与场景导航；补附录 I 官方依据矩阵与审计评分模型 | 需求组 |
 
 
 
@@ -734,7 +735,7 @@ M1–M8 是能力本身，M9（FR-DSH）是交付底座，M10（FR-HOST）是平
 | ----------------- | ------------- | ------------------------------------------------- | ----------------------------- |
 | 单次工具结果文本          | ≤ 64 KiB（转义后） | `gitkb_search`/`check` 渲染后字节                       | 截断并标注 `truncated`，给出续读/缩小范围提示 |
 | 检索默认返回            | Top5、单条片段 ≤ 500 字 | 渲染前裁剪                                             | 折叠同主题，列关联 ID                  |
-| 工具 schema（4 个工具合计） | ≤ 1200 token  | 紧凑 `{name,description,parameters}` JSON，`ceil(bytes/4)` | `measure-schemas` 超阈值即 CI 红  |
+| 工具 schema（5 个工具合计） | ≤ 1200 token  | 紧凑 `{name,description,parameters}` JSON，`ceil(bytes/4)` | `measure-schemas` 超阈值即 CI 红  |
 | 系统提示段             | ≤ 400 token   | 仅硬规则摘要                                            | 超阈值拒绝注入并告警                    |
 
 配套：`scripts/measure-schemas.mjs` 产出当前字节/token，冻结 `docs/schema-baseline.json` 作为对比基线；schema 变更必须在 PR 里展示前后差值。**预算只约束固定 schema 与提示，不预测整任务 provider token**（与 dsh-ops 口径一致，不做夸大声明）。
@@ -898,7 +899,7 @@ dsh-plugin-git-dev-kb/
 │   ├── kb-version.js         # 快照 vs 宿主版本横幅
 │   ├── kb-search.js          # 索引加载 + 本地打分检索（无网络、无向量依赖）
 │   ├── yaml-mini.js          # 零依赖 YAML 子集解析（frontmatter / rules 共用）
-│   ├── tools.js              # 4 个 gitkb_* 工具定义（parameters / output.schema / render）
+│   ├── tools.js              # 5 个 gitkb_* 工具定义（parameters / output.schema / render）
 │   ├── scan/repo.js          # 只读仓库上下文采集与 flow 识别
 │   ├── check/{index,commit,branch,pr,workflow,secret}.js
 │   ├── gate/{index,intent}.js # tools/pre-execute 门禁：写操作识别、决策、审批
@@ -1543,7 +1544,7 @@ flowchart LR
 | 3  | 挂载层   | `dsh --profile <沙箱> --dump-config` | 出现 `# == dsh-plugin-git-dev-kb` 且仅一次                                                            |
 | 4  | 兼容闸门  | 目标版本安装日志                           | 不出现 `installation rejected: … incompatible with dsh`                                            |
 | 5  | 启动健康  | 沙箱启动 stderr                        | 无 `skipping profile bundle`、`N entry did not activate`、`already registered`                     |
-| 6  | 工具注册  | headless 单轮 "列出你当前可用的工具"           | 4 个 `gitkb_*` 工具均在列，且可完成一次最小调用                                                                  |
+| 6  | 工具注册  | headless 单轮 "列出你当前可用的工具"           | 5 个 `gitkb_*` 工具均在列，且可完成一次最小调用                                                                  |
 | 7  | 技能注册  | 新开会话查看技能列表                         | `git-dev-kb` 可见，description 可命中 commit/PR/workflow 场景                                           |
 | 8  | 入参兜底  | 空值 / 错类型 / 越界 三组用例                 | 全部返回结构化错误，无未捕获异常                                                                                |
 | 9  | 换行    | `git ls-files --eol`               | 除 `.bat` / `.cmd` 外无 `crlf`                                                                     |
@@ -1670,6 +1671,7 @@ ADR 模板（锁定行为、不实现代码，每条由测试断言）：
 | 分支正则失效 | YAML 双引号转义未还原 | 解析器按 YAML 语义还原 | `yaml-mini.test.mjs` + `check.test.mjs` |
 | 列表项映射解析 | YAML 子集不支持 `- key: v` | 列表分支支持对象项与同级键并入 | `块列表 + 两层映射` 用例 |
 | 清单声明未用权限 | 申报了 `subprocess` 但实现只读 | 收窄为 `filesystem-read` | `validate-manifest` 越权检查 |
+| CODEOWNERS 整行注释被当规则 | 解析只剥离行内注释，未跳过 `#` 开头行 | 过滤整行注释后再解析 | `codeowners：整行注释被忽略` 用例 |
 
 ### H.3 门禁决策真值表（默认配置）
 
@@ -1680,3 +1682,86 @@ ADR 模板（锁定行为、不实现代码，每条由测试断言）：
 | 校验通过 | 否 | `next()` + `pass` 事件 |
 | 校验违规 | 是 | `{ kind: 'ask' }`，宿主审批 |
 | 校验异常 | 不适用 | `fail-open` → `next()`；`fail-closed` → `deny` |
+
+## 附录 I 知识域扩展与仓库审计（v1.6）
+
+> 目标：把「Git/GitHub 官方规范」与「参考插件 `dsh-plugin-dev-kb` 的知识组织方式」变成可检索、可判定、可回归的资产，而不是再加一份没人读的文档。
+> 组织原则：**一个可判定规则 = 一个条目**；条目结论必须能被 `gitkb_check` / `gitkb_audit` 机械复核；规则编号只在 `rules/registry.yaml` 登记一次。
+
+### I.1 官方依据矩阵
+
+| 来源 | 关键结论（按原文） | 落地条目 | 对应规则 |
+| ---- | ---- | ---- | ---- |
+| git-scm `gitworkflows` | 集成分支 `maint/master/next/seen` 分层，topic 分支合并后删除；发布用 `git tag -s` 附注签名标签 | `flows/gitflow`、`release/semver-changelog` | BR-001 |
+| git-scm《Git Branching · Branching Workflows》 | topic branch 生命周期短，按单一主题隔离，便于评审与丢弃 | `flows/trunk-based`、`flows/github-flow` | BR-001 |
+| GitHub Docs「GitHub flow」 | 分支名短且描述性；每个 PR 只做一组无关变更；描述写清变更与所解决问题，并关联 issue | `flows/github-flow`、`pr/review-checklist` | PR-001、PR-003 |
+| GitHub Docs「About protected branches」 | 必需评审、必需状态检查（strict 要求分支最新）、必需线性历史、必需签名提交、合并队列 | `branch/protected-baseline` | BR-004 |
+| GitHub Docs「About code owners」 | CODEOWNERS 在 `.github/`、根、`docs/` 三处按序取首个；**最后匹配优先**；团队属主需有写权限 | `review/codeowners` | CO-001、CO-002、CO-003 |
+| GitHub Docs「Secure use reference」 | `GITHUB_TOKEN` 默认只读、按 job 提权；第三方 action 固定到全长 commit SHA；不可信输入经中间环境变量传递 | `ci/actions-permissions` | WF-001、WF-002 |
+| GitHub Docs「About push protection」 | 推送时阻断密钥并在绕过时留痕，可按仓库/组织/账号启用 | `security/secret-scanning` | SEC-001、SEC-002、SEC-003 |
+| Conventional Commits 1.0.0 | `type(scope)!` 与 `BREAKING CHANGE:` 脚注标识破坏性变更，`BREAKING CHANGE` 属脚注而非 subject | `commits/message-format`、`commits/breaking-change` | CC-001、CC-006 |
+
+### I.2 知识域覆盖矩阵
+
+| 条目 id | 领域 | 优先级 | 主规则 | 校验入口 |
+| ---- | ---- | ---- | ---- | ---- |
+| `commits/message-format` | 提交信息 | P0 | CC-001~005 | `gitkb_check target=commit` |
+| `commits/breaking-change` | 破坏性变更 | P0 | CC-006 | `gitkb_check target=commit` |
+| `commits/signing` | 提交签名 | P1 | BR-004 | 平台分支保护 |
+| `flows/gitflow` | 分支模型 | P0 | BR-001~004 | `gitkb_check target=branch` |
+| `flows/github-flow` | 分支模型 | P0 | BR-001~004 | `gitkb_check target=branch` |
+| `flows/trunk-based` | 分支模型 | P1 | BR-001、BR-004 | `gitkb_check target=branch` |
+| `branch/protected-baseline` | 分支保护 | P0 | BR-004、PR-004 | 平台侧核对 |
+| `pr/pr-template` | PR 描述 | P0 | PR-001~004 | `gitkb_check target=pr` |
+| `pr/review-checklist` | 评审 | P1 | PR-001、PR-002、PR-004 | `gitkb_check target=pr` |
+| `review/codeowners` | 属主与评审 | P1 | CO-001~003 | `gitkb_check target=codeowners` |
+| `ci/actions-permissions` | CI 安全 | P0 | WF-001~006 | `gitkb_check target=workflow` |
+| `security/secret-scanning` | 凭据防泄漏 | P0 | SEC-001~003 | `gitkb_check target=secret` |
+| `release/semver-changelog` | 发布 | P1 | CC-006 | 发布清单人工核对 |
+| `hygiene/gitattributes-eol` | 行尾策略 | P0 | EOL-001~003 | `gitkb_check target=gitattributes` |
+| `anti-patterns/direct-push-main` | 反模式 | P0 | BR-004 | `gitkb_check target=branch` |
+
+### I.3 新增规则与误报控制
+
+| 编号 | 层级 | 判定 | 严重度 | 误报控制 |
+| ---- | ---- | ---- | ---- | ---- |
+| CC-006 | commit | subject 含 `!` 但无 `BREAKING CHANGE:` 脚注 → warn；`BREAKING CHANGE` 出现在 subject → error | warn / error | 允许 `BREAKING-CHANGE` 连字符写法；只匹配行首脚注 |
+| WF-006 | workflow | 文件出现 `pull_request_target` → warn | warn | 仅提示，不阻断；确需写入场景可忽略 |
+| EOL-000 | gitattributes | 文件为空 | error | 空文件不可能合规 |
+| EOL-001 | gitattributes | 无任何 `eol=lf` | error | 只要求出现一次，不限定行序 |
+| EOL-002 | gitattributes | 无 `.bat/.cmd` 规则 → info；有规则但无 `eol=crlf` → warn | info / warn | 无批处理的仓库不会被告警 |
+| EOL-003 | gitattributes | `* -text` 全局关闭 → error | error | 只匹配整行 `* -text` |
+| CO-000 | codeowners | 文件为空 | error | — |
+| CO-001 | codeowners | 行缺属主或属主格式非法 | error | 支持 `@user`、`@org/team`、邮箱三种 |
+| CO-002 | codeowners | 无 `*` 兜底 → warn；`*` 不在首条 → error | warn / error | 依据 GitHub「最后匹配优先」语义 |
+| CO-003 | codeowners | 团队名不符合 `@org/team` | warn | 仅对含 `/` 的 `@` 属主生效 |
+| AUD-001~010 | audit | 设施缺失或复用上述规则命中 | warn / info / error | 只读、限定 20 个 workflow 文件，避免大仓扫描失控 |
+
+### I.4 审计评分模型（`gitkb_audit`）
+
+| 项目 | 取值 | 说明 |
+| ---- | ---- | ---- |
+| 权重 | error 20 / warn 8 / info 3 | 与「能否阻断合并」对齐，错误优先 |
+| 得分 | `max(0, 100 - Σ权重)` | 只减不加，可复现；不做主观加分 |
+| 通过判定 | `ok = 无 error` | warn/info 不阻断，但全部列出并给修法 |
+| 扫描范围 | `.gitattributes`、`.gitignore`、CODEOWNERS 三候选路径、LICENSE、CHANGELOG、README、`.github/workflows/` 下 `*.yml` 或 `*.yaml`（上限 20） | 不读 `.git`、不跑 git 命令、不联网、不写盘 |
+| 输出 | `score`、`findings[{rule_id, severity, message, fix_hint, file?}]`、`checked[]` | 每条 finding 可定位到文件，便于直接修 |
+
+### I.5 需求到实现映射（增量）
+
+| 编号 | 需求 | 实现 | 验证 |
+| ---- | ---- | ---- | ---- |
+| FR-KB-01 | 官方规范可检索、可溯源 | `kb/builtin/**` 15 条 + `kb/INDEX.md` + `meta/topics.md` | `lint-kb` 15 条、四段式齐全 |
+| FR-KB-02 | 规则编号单一来源 | `rules/registry.yaml` | `lint-kb` 拒绝孤链；`rule_refs` 全量对齐 |
+| FR-KB-03 | 整仓设施可盘点 | `lib/audit/repo.js` + `gitkb_audit` + `/gitkb-audit` | `tests/unit/audit.test.mjs` 3 条 |
+| FR-KB-04 | 行尾策略可判定 | `lib/check/gitattributes.js` + EOL-000~003 | `check.test.mjs` 正反例 |
+| FR-KB-05 | 属主配置可判定 | `lib/check/codeowners.js` + CO-000~003 | `check.test.mjs` 正反例 |
+| FR-KB-06 | 工具集与清单一致 | `dsh-plugin.json` 5 工具 + `audit.enabled` | `validate-manifest` + 契约测试 |
+
+### I.6 验收清单（v1.6）
+
+- `npm run verify` 一次通过：15 条知识条目、5 个工具、54 条测试、EOL 94 个文件全绿。
+- `gitkb_audit` 对本仓库输出 `ok=true` 且评分可解释（缺 CODEOWNERS 等仅 warn）。
+- 任意新增知识条目若引用未登记规则，`lint-kb` 必须失败（孤链防线）。
+- `gitkb_check` 的 7 个 target 均有正例与反例测试，错误分支返回 `GITKB_*` 而非抛异常。
+- 清单、README、CHANGELOG、内部架构与本文件版本号一致（0.2.0）。

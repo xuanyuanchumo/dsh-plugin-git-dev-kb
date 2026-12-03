@@ -44,7 +44,7 @@ if (errors.length) {
 
 // 生成 SHA256SUMS（顶层权威产物）
 const sums = []
-for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/meta/search-index.json', 'kb/meta/rules.json', 'kb/meta/source.json']) {
+for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/meta/search-index.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
   const p = path.join(ROOT, rel)
   if (existsSync(p)) sums.push(`${createHash('sha256').update(readFileSync(p)).digest('hex')}  ${rel}`)
 }

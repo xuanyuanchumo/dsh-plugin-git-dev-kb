@@ -36,6 +36,44 @@
       "sha256": "fc0612e96f306734c1a8e469663d516d3f9e57dd149945a3090e0d8baba51503"
     },
     {
+      "id": "branch/protected-baseline",
+      "title": "受保护分支基线（评审 / 状态检查 / 线性历史 / 合并队列）",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "merge",
+        "review"
+      ],
+      "tool": [
+        "git",
+        "gh"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "branch-protection",
+        "rulesets",
+        "门禁"
+      ],
+      "rule_refs": [
+        "BR-004",
+        "PR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "为 main/release 等长期分支配置保护规则时",
+      "layer": "builtin",
+      "relPath": "builtin/branch/protected-baseline.md",
+      "body": "\n## 规则\n\n长期分支至少启用：① 必须 PR（禁止直推）；② 至少 1 个批准评审；③ 必须状态检查且勾选「Require branches to be up to date」（strict）；④ 要求线性历史（只允许 squash/rebase 合并）；⑤ 按需签名提交与合并队列。规则用 Rulesets 管理以便审计与批量下发。\n\n## 正例\n\n```\nProtect: main\n- Require a pull request before merging (1 approval)\n- Require status checks: ci / build (strict)\n- Require linear history\n- Block force pushes, restrict deletions\n```\n\n## 反例\n\n```\n只勾「Require status checks」，不要求 PR —— 管理员仍可直接 push 绕过全部检查\n```\n\n## 判定方法\n\n`gh api repos/{owner}/{repo}/branches/main/protection` 或 Rulesets 页面核对；`gitkb_check target=branch` 做命名层校验，保护配置由平台侧兜底。\n",
+      "sha256": "969c3161b1a404d2847a0108ad35d04b525dc0b902d347eb0c48dc6d0241e83c"
+    },
+    {
       "id": "ci/actions-permissions",
       "title": "GitHub Actions 最小权限与可靠性规范",
       "type": "rule",
@@ -76,6 +114,40 @@
       "sha256": "dcea7f81ced7a79d95e7c8b9a480cf050ba4a733ba991a39df05c69986e1b8ae"
     },
     {
+      "id": "commits/breaking-change",
+      "title": "破坏性变更的声明（! 与 BREAKING CHANGE 脚注）",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "commit",
+        "breaking-change",
+        "semver"
+      ],
+      "rule_refs": [
+        "CC-001",
+        "CC-006"
+      ],
+      "deprecated_by": null,
+      "applies_when": "提交引入不兼容的 API 或行为变更时",
+      "layer": "builtin",
+      "relPath": "builtin/commits/breaking-change.md",
+      "body": "\n## 规则\n\n破坏性变更必须可被工具识别：在 type/scope 后加 `!`（如 `feat(api)!: ...`），并在脚注写 `BREAKING CHANGE: <说明>`。`!` 表示「有破坏性变更」，脚注负责说明「破坏了什么、如何迁移」。`BREAKING CHANGE` 只允许出现在脚注，不得写进 subject。\n\n## 正例\n\n```\nfeat(api)!: 移除 v1 分页参数\n\nBREAKING CHANGE: 删除 page/size，改用 cursor 分页；调用方需替换参数。\n```\n\n## 反例\n\n```\nfeat(api): BREAKING CHANGE 移除 v1 分页参数\n```\n\n把 `BREAKING CHANGE` 塞进 subject：发布工具无法识别，迁移说明也丢失。\n\n## 判定方法\n\n`gitkb_check target=commit`：CC-006 在 subject 含 `!` 但无 `BREAKING CHANGE:` 脚注时告警；subject 出现 `BREAKING CHANGE` 判 error。SemVer 映射：`!`/脚注 → MAJOR，`feat` → MINOR，`fix` → PATCH。\n",
+      "sha256": "c50c78776314c373ba730be7baebed5d12fff5b15556ba820d1542ce06f750b3"
+    },
+    {
       "id": "commits/message-format",
       "title": "Conventional Commits 提交信息格式",
       "type": "rule",
@@ -109,6 +181,41 @@
       "relPath": "builtin/commits/message-format.md",
       "body": "\n## 规则\n\n提交信息首行必须为 `type(scope): subject`。type 取白名单：feat/fix/docs/style/refactor/perf/test/build/ci/chore/revert。subject ≤ 72 字符、不以句号结尾。subject 与 body 之间空一行，body 每行 ≤ 100 字符。\n\n## 正例\n\n```\nfix(auth): 修复 token 过期后未刷新\n\n登录态在 token 过期后未触发刷新逻辑，导致请求 401。\n增加过期前 5 分钟主动刷新。\n\nCloses #123\n```\n\n## 反例\n\n```\n更新了代码。\n```\n\n缺少 type、subject 含句号、无具体描述。\n\n## 判定方法\n\n运行 `gitkb_check target=commit`。CC-001 校验 type 白名单与格式，CC-002 校验长度与句末标点，CC-003 校验 body 行宽。\n",
       "sha256": "0f8531dcac1a87e160fd2b4bcba9431a3ed3611098dbf820de4a1223be8a92b9"
+    },
+    {
+      "id": "commits/signing",
+      "title": "提交签名（GPG / SSH）与验证",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "commit",
+        "签名",
+        "供应链安全"
+      ],
+      "rule_refs": [
+        "BR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "受保护分支要求签名提交，或需要对提交来源做密码学证明时",
+      "layer": "builtin",
+      "relPath": "builtin/commits/signing.md",
+      "body": "\n## 规则\n\n受保护分支开启 Require signed commits 后，只接受签名且验证通过的提交。推荐 SSH 签名（复用 SSH key，配置成本低）；提交用 `git commit -S`，可全局 `commit.gpgsign=true`。签名身份须与提交邮箱一致，否则显示 Unverified。\n\n## 正例\n\n```\ngit config --global gpg.format ssh\ngit config --global user.signingkey ~/.ssh/id_ed25519.pub\ngit commit -S -m \"fix(auth): 修复刷新\"\n```\n\n## 反例\n\n```\ngit commit --no-gpg-sign -m \"fix(auth): 绕过签名\"\n```\n\n在要求签名的分支上会产生未验证提交，PR 被阻止合并。\n\n## 判定方法\n\n`git log --show-signature -1` 查看签名；GitHub 分支保护页确认 Require signed commits 状态。本插件只读，不代签、不改 git 配置。\n",
+      "sha256": "2c970cba6424910be21ad71863d0db9163e9bee04dd76fec3b4f62fd75f02994"
     },
     {
       "id": "flows/gitflow",
@@ -181,6 +288,78 @@
       "sha256": "f6c40f76e7dd6f8feb1e69d08cefd1dd64a3ae101fac437277b26098b0dea6dd"
     },
     {
+      "id": "flows/trunk-based",
+      "title": "主干开发（Trunk-Based Development）与短生命周期分支",
+      "type": "rule",
+      "flow": [
+        "trunk"
+      ],
+      "stage": [
+        "branch",
+        "merge"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "trunk",
+        "主干开发",
+        "短分支",
+        "特性开关"
+      ],
+      "rule_refs": [
+        "BR-001",
+        "BR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "团队采用单主干、频繁集成、用特性开关隔离未完成功能时",
+      "layer": "builtin",
+      "relPath": "builtin/flows/trunk-based.md",
+      "body": "\n## 规则\n\n所有开发者向同一条主干（main）提交，分支生命周期以「小时到 1–2 天」计，禁止长期并行分支。未完成功能用特性开关（feature flag）隐藏，而不是靠长分支隔离。每次合并前必须与主干同步并跑通 CI。\n\n## 正例\n\n```\ngit switch -c feature/ABC-123-login-refresh\n# 当天完成、PR、合并、删除分支\n```\n\n## 反例\n\n```\nfeature/big-refactor-2026q4   # 存续数月，长期偏离主干\n```\n\n分支存活越久，合并冲突与集成风险指数上升。\n\n## 判定方法\n\n`gitkb_repo_scan` 识别 flow=trunk 后，`gitkb_check target=branch` 校验命名；分支年龄需团队在 PR 层用「超过 3 天未更新」提醒（本插件不读时间戳，避免误判时区）。\n",
+      "sha256": "ecda0cb9ef913b23b4420afebeec424b48fb3cd5adc69188540b04648213ace1"
+    },
+    {
+      "id": "hygiene/gitattributes-eol",
+      "title": "行尾策略：用 .gitattributes 固化 LF / CRLF",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit",
+        "ci"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "eol",
+        "gitattributes",
+        "换行"
+      ],
+      "rule_refs": [
+        "EOL-001",
+        "EOL-002",
+        "EOL-003"
+      ],
+      "deprecated_by": null,
+      "applies_when": "跨 Windows/macOS/Linux 协作，或 CI 出现整文件 diff、脚本无法执行时",
+      "layer": "builtin",
+      "relPath": "builtin/hygiene/gitattributes-eol.md",
+      "body": "\n## 规则\n\n仓库统一用 LF（不确定时也用 LF），Windows 专用批处理 `.bat/.cmd` 用 CRLF，并通过 `.gitattributes` 固化，而不是依赖个人 `core.autocrlf`。二进制类型标记 `-text` 或显式 binary，避免 Git 做文本转换。\n\n## 正例\n\n```gitattributes\n* text=auto eol=lf\n*.bat text eol=crlf\n*.cmd text eol=crlf\n*.png binary\n```\n\n## 反例\n\n```\n不写 .gitattributes，靠每人 core.autocrlf=true 各自为政\n```\n\n同一文件在不同机器上反复整文件 diff，评审噪音掩盖真实改动。\n\n## 判定方法\n\n`gitkb_check target=gitattributes`：EOL-001 要求存在 `eol=lf` 策略，EOL-002 要求 `.bat/.cmd` 覆盖为 CRLF，EOL-003 禁止 `* -text` 之类的全局关闭。落地后用 `git ls-files --eol` 与 `git add --renormalize .` 复核。\n",
+      "sha256": "0d6ae6a3206c1486381eead2366045456f4f0c004fc5d4b9265f9865e43d4966"
+    },
+    {
       "id": "pr/pr-template",
       "title": "PR 标题与描述必填规范",
       "type": "rule",
@@ -217,6 +396,157 @@
       "relPath": "builtin/pr/pr-template.md",
       "body": "\n## 规则\n\nPR 标题须含 type 前缀（同 commit）。描述必须含「测试说明」与「影响面」两段。须关联 issue（Closes #123）或显式标注 no-issue。变更文件数 > 30 提示拆分。\n\n## 正例\n\n```\nfeat(auth): 支持刷新令牌\n\n## 变更摘要\n新增 token 过期前主动刷新。\n\n## 测试说明\n单测覆盖过期/未过期两路径；手动验证登录态。\n\n## 影响面\n仅 auth 模块，无接口破坏。\n\nCloses #123\n```\n\n## 反例\n\n```\n更新\n\n改了一些东西。\n```\n\n无 type、缺必填段、无 issue。\n\n## 判定方法\n\n运行 `gitkb_check target=pr`。PR-001 标题、PR-002 必填段、PR-003 关联、PR-004 规模。\n",
       "sha256": "ffccba501b36502bb502fde476fd1675d8a0a3513fbe0a3b8ac36437e593ba52"
+    },
+    {
+      "id": "pr/review-checklist",
+      "title": "PR 评审清单：小步、可验证、可回滚",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "review",
+        "merge"
+      ],
+      "tool": [
+        "git",
+        "gh"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "pr",
+        "code-review",
+        "回滚"
+      ],
+      "rule_refs": [
+        "PR-001",
+        "PR-002",
+        "PR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "提交 PR 或进行代码评审时",
+      "layer": "builtin",
+      "relPath": "builtin/pr/review-checklist.md",
+      "body": "\n## 规则\n\nPR 描述必须让评审者在不读代码的情况下判断风险：变更目的、影响面、测试证据、回滚方式。单个 PR 控制在一个可评审单元（经验值 ≤ 30 个文件、≤ 400 行 diff），超出应拆分。评审关注正确性、边界、失败路径与可观测性，而不是风格偏好。\n\n## 正例\n\n```\n## 变更目的\n修复刷新令牌并发失效\n## 影响面\nauth 模块、网关鉴权中间件\n## 测试说明\n新增 3 条单测；本地并发 100 请求通过\n## 风险与回滚\n风险：旧 token 兼容；回滚：revert 本 PR 即可\n```\n\n## 反例\n\n```\n标题：fix\n正文：（空）\n```\n\n## 判定方法\n\n`gitkb_check target=pr`：PR-001 校验标题 type 前缀，PR-002 校验必填段落，PR-004 在文件数超阈值时给出拆分提示（info）。\n",
+      "sha256": "e8c32c96fc4193a807f6afc109ab80a9405974f7861f727faad2d72337b5c5b3"
+    },
+    {
+      "id": "release/semver-changelog",
+      "title": "版本号与变更日志（SemVer + Keep a Changelog + 签名标签）",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "release"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "release",
+        "semver",
+        "changelog",
+        "tag"
+      ],
+      "rule_refs": [
+        "CC-006"
+      ],
+      "deprecated_by": null,
+      "applies_when": "打版本标签、编写发布说明时",
+      "layer": "builtin",
+      "relPath": "builtin/release/semver-changelog.md",
+      "body": "\n## 规则\n\n版本号遵循 SemVer（MAJOR.MINOR.PATCH）：破坏性变更升 MAJOR，新增能力升 MINOR，修复升 PATCH；0.x 阶段允许 MINOR 承载破坏性变更，但必须在日志写明。CHANGELOG 按 Keep a Changelog 分组（Added/Changed/Deprecated/Removed/Fixed/Security），面向使用者而非提交记录。标签用附注+签名：`git tag -s v1.2.3`。\n\n## 正例\n\n```\ngit tag -s v0.2.0 -m \"新增仓库审计工具\"\n# CHANGELOG: ## [0.2.0] - 2026-12-03 / ### Added / ### Fixed\n```\n\n## 反例\n\n```\ngit tag v1.2.3        # 轻量标签、无签名、无说明\n版本号 +0.0.1 连续递增，破坏性变更只升 PATCH\n```\n\n## 判定方法\n\n发布前核对：tag 是否 `-s`、CHANGELOG 是否含本次版本段、破坏性变更有无 `BREAKING CHANGE` 脚注（CC-006）。`scripts/check-release.mjs` 校验产物与清单一致。\n",
+      "sha256": "5da5f504c37877580e18159a4bc346ed9f0ca64edb71456a600edab6684339e1"
+    },
+    {
+      "id": "review/codeowners",
+      "title": "CODEOWNERS：目录属主与强制评审",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "review"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "codeowners",
+        "评审",
+        "权限"
+      ],
+      "rule_refs": [
+        "CO-001",
+        "CO-002",
+        "CO-003"
+      ],
+      "deprecated_by": null,
+      "applies_when": "仓库需要按目录自动指派评审人，或对关键路径强制属主批准时",
+      "layer": "builtin",
+      "relPath": "builtin/review/codeowners.md",
+      "body": "\n## 规则\n\nCODEOWNERS 放在 `.github/`、根目录或 `docs/`，三者只取第一个命中的。规则**最后匹配优先**，所以通配 `*` 必须写在最前做兜底。团队属主写成 `@org/team`，且团队必须对该仓库有写权限，否则不会被请求评审。关键目录（CI、发布脚本、基础设施）应单独指派，避免「谁都能改流水线」。\n\n## 正例\n\n```\n* @org/core\n/.github/ @org/devops\n/scripts/release/ @org/release-managers\n```\n\n## 反例\n\n```\n/scripts/release/ @org/release-managers\n* @org/core\n```\n\n兜底写在最后，会把前面所有规则覆盖掉。\n\n## 判定方法\n\n`gitkb_check target=codeowners`：CO-001 校验行格式（pattern + 至少一个 owner），CO-002 检查是否存在 `*` 兜底且位于首条，CO-003 检查团队写法为 `@org/team`。\n",
+      "sha256": "b9af0359acf1f0ff9bc240195e8cc69c6280894f52c81ef056716ab20841ed89"
+    },
+    {
+      "id": "security/secret-scanning",
+      "title": "凭据防泄漏：推送保护、最小权限与轮换",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit",
+        "ci",
+        "release"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-03",
+      "owner": "devops-team",
+      "tags": [
+        "secret",
+        "供应链安全",
+        "token"
+      ],
+      "rule_refs": [
+        "SEC-001",
+        "SEC-002",
+        "SEC-003"
+      ],
+      "deprecated_by": null,
+      "applies_when": "涉及令牌、密钥、连接串的提交与流水线配置",
+      "layer": "builtin",
+      "relPath": "builtin/security/secret-scanning.md",
+      "body": "\n## 规则\n\n凭据一律走 Secrets/Vault，禁止明文入库；启用 Secret scanning 与 Push protection，让平台在 push 时拦截并留痕。一旦泄漏：先吊销轮换，再清理历史（`git filter-repo`），最后排查使用记录——只删文件不等于止损。令牌按最小权限发放，优先细粒度 PAT / OIDC 短期凭证，禁止把 JSON/XML 整块塞进单个 secret（脱敏会失效）。\n\n## 正例\n\n```yaml\nenv:\n  TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n```\n\n## 反例\n\n```js\nconst token = \"ghp_XXXXXXXXXXXXXXXXXXXX\";  // 明文入库\n```\n\n## 判定方法\n\n`gitkb_check target=secret` 做静态模式匹配（SEC-001 私钥块、SEC-002 平台令牌/云 AK、SEC-003 内网地址）；平台侧另行核对 Push protection 是否开启；`git log -p -S <片段>` 排查历史残留。\n",
+      "sha256": "24622e86755de9bc0c60bdf37e336409c65e64c888e8915340d0e6816f027dbe"
     }
   ]
 }

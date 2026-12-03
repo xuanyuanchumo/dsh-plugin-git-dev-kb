@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.0 (2026-12-03)
+
+### Added
+
+- 知识库扩充到 15 条：新增 `flows/trunk-based`、`commits/breaking-change`、`commits/signing`、`branch/protected-baseline`、`pr/review-checklist`、`review/codeowners`、`security/secret-scanning`、`release/semver-changelog`、`hygiene/gitattributes-eol`。
+- `gitkb_audit` 工具与 `/gitkb-audit` 命令：整仓盘点 `.gitattributes` / CODEOWNERS / CI / 许可证 / 变更日志，复用校验规则并输出 0–100 评分与定位信息。
+- 新校验目标 `gitattributes`（EOL-000~003）与 `codeowners`（CO-000~003）。
+- `kb/README.md` 总览与 `kb/INDEX.md` 自动索引；`meta/topics.md` 升级为「场景 → 核心/扩展」导航。
+- `rules/registry.yaml`：规则编号唯一白名单，lint 拒绝 `rule_refs` 孤链。
+- `AUD-*` 审计规则；`CC-006`（破坏性变更声明）、`WF-006`（`pull_request_target`）校验。
+
+### Changed
+
+- 工具集从 4 个增至 5 个，清单与 `x-components.tools` 同步；新增 `audit.enabled` 配置开关。
+- 知识条目的 `rule_refs` 全部对齐 registry，移除未落地的编号引用。
+
+### Fixed
+
+- `codeowners` 校验把整行注释误当规则，导致带注释的合法文件被判 error。
+
+### Removed
+
+- `rules/workflow.yaml` 并入 `rules/registry.yaml`（单一事实源）。
+
 ## 0.1.1 (2026-12-03)
 
 ### Fixed

@@ -27,8 +27,9 @@ if (pkg.scripts?.postinstall) errors.push('禁止 postinstall 脚本')
 
 const mustExist = [
   'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig',
-  'lib/index.js', 'lib/tools.js', 'skills/git-dev-kb.md',
-  'kb/meta/source.json', 'kb/meta/topics.md', 'prompts/hard-rules.md',
+  'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'skills/git-dev-kb.md',
+  'kb/README.md', 'kb/INDEX.md', 'kb/meta/source.json', 'kb/meta/topics.md',
+  'rules/registry.yaml', 'prompts/hard-rules.md',
   'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
 ]
 for (const rel of mustExist) {

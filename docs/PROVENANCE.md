@@ -6,9 +6,11 @@
 
 
 
-* 内置条目（`kb/builtin/`）为团队工程规范原创整理，参考 Conventional Commits、GitFlow、GitHub Flow、GitHub Actions 安全最佳实践等公开约定。
+* 内置条目（`kb/builtin/`）为团队工程规范原创整理，参考官方公开文档：Conventional Commits 1.0.0、`gitworkflows`（git-scm）、Pro Git「Branching Workflows」、GitHub Docs（GitHub flow / About protected branches / About code owners / Secure use reference / About push protection）、SemVer 与 Keep a Changelog 约定。
 
-* 工程实践（清单 / 发布闭包 / 预算 / ADR）借鉴 `dsh-ops` 0.5.7 与 `dsh-plugin-dev-kb` 1.8.6 的公开实现模式，未复制其受版权保护的代码文本。
+* 每条目的判定口径与上述来源对齐；来源到条目、规则、校验入口的映射见需求文档附录 I.1，避免「文档引用与实现两套」。
+
+* 工程实践（清单 / 发布闭包 / 预算 / ADR / 知识库组织）借鉴 `dsh-ops` 0.5.7 与 `dsh-plugin-dev-kb` 1.8.6 的公开实现模式（含 `kb/README.md` + `kb/INDEX.md` + `meta/topics.md` 的三层组织），未复制其受版权保护的代码与文档正文。
 
 ## 溯源字段
 

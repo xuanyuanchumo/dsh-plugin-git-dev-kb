@@ -1,0 +1,148 @@
+# 规则总表（rule registry）
+#
+# 用途：知识条目 `rule_refs` 的白名单来源，也是规则编号的唯一清单。
+# 约束：新增规则必须先在 lib/check/* 落地，再登记到这里；lint-kb 会拒绝孤链。
+# 口径：severity 与代码里的默认判定一致（error 阻断、warn 提示、info 仅记录）。
+# 运行期可调参数在 rules/commit.yaml、branch.yaml、pr.yaml、secret.yaml。
+
+commit:
+  - id: CC-000
+    severity: error
+    summary: commit message 为空
+  - id: CC-001
+    severity: error
+    summary: subject 不符合 type(scope): subject，或 type 不在白名单
+  - id: CC-002
+    severity: error
+    summary: subject 超长或以句末标点结尾
+  - id: CC-003
+    severity: warn
+    summary: body 单行超过 100 字符
+  - id: CC-004
+    severity: warn
+    summary: 团队要求 scope 但缺失
+  - id: CC-005
+    severity: warn
+    summary: subject 与 body 之间缺少空行
+  - id: CC-006
+    severity: warn
+    summary: 破坏性变更声明不一致（! 无脚注 / 脚注写进 subject）
+
+branch:
+  - id: BR-000
+    severity: error
+    summary: 分支名为空
+  - id: BR-001
+    severity: error
+    summary: 未知分支前缀或不符合命名正则
+  - id: BR-002
+    severity: warn
+    summary: 分支名超过 80 字符
+  - id: BR-003
+    severity: error
+    summary: 分支名含非法字符
+  - id: BR-004
+    severity: error
+    summary: 直接在受保护分支（main/master/develop）上开发
+
+pr:
+  - id: PR-000
+    severity: error
+    summary: PR 内容为空
+  - id: PR-001
+    severity: error
+    summary: PR 标题缺少 type 前缀
+  - id: PR-002
+    severity: error
+    summary: PR 描述缺少必填段落
+  - id: PR-003
+    severity: warn
+    summary: 未关联 issue 且未标注 no-issue
+  - id: PR-004
+    severity: info
+    summary: 变更文件数超过阈值，建议拆分
+
+workflow:
+  - id: WF-000
+    severity: error
+    summary: workflow 为空或 YAML 解析失败
+  - id: WF-001
+    severity: error
+    summary: 缺少 permissions 或声明过宽
+  - id: WF-002
+    severity: warn
+    summary: action 未固定到 40 位 commit SHA
+  - id: WF-003
+    severity: warn
+    summary: 缺少 concurrency
+  - id: WF-004
+    severity: error
+    summary: 疑似明文密钥
+  - id: WF-005
+    severity: warn
+    summary: job 缺少 timeout-minutes
+  - id: WF-006
+    severity: warn
+    summary: 使用 pull_request_target（可触达 secrets 与写权限）
+
+secret:
+  - id: SEC-001
+    severity: error
+    summary: 疑似私钥块
+  - id: SEC-002
+    severity: error
+    summary: 疑似 GitHub token 或云厂商 Access Key
+  - id: SEC-003
+    severity: warn
+    summary: 疑似内网地址
+
+gitattributes:
+  - id: EOL-000
+    severity: error
+    summary: .gitattributes 为空
+  - id: EOL-001
+    severity: error
+    summary: 缺少 eol=lf 策略
+  - id: EOL-002
+    severity: info
+    summary: .bat/.cmd 未声明 CRLF 覆盖
+  - id: EOL-003
+    severity: error
+    summary: 使用 * -text 关闭全部文本处理
+
+codeowners:
+  - id: CO-000
+    severity: error
+    summary: CODEOWNERS 为空
+  - id: CO-001
+    severity: error
+    summary: 行格式错误（缺属主或属主格式非法）
+  - id: CO-002
+    severity: error
+    summary: 缺少 * 兜底，或兜底未写在最前
+  - id: CO-003
+    severity: warn
+    summary: 团队名格式可疑
+
+audit:
+  - id: AUD-001
+    severity: warn
+    summary: 缺少 .gitattributes
+  - id: AUD-003
+    severity: warn
+    summary: 缺少 .gitignore
+  - id: AUD-004
+    severity: warn
+    summary: 缺少 CODEOWNERS
+  - id: AUD-005
+    severity: warn
+    summary: 缺少 LICENSE
+  - id: AUD-006
+    severity: info
+    summary: 缺少 CHANGELOG
+  - id: AUD-009
+    severity: warn
+    summary: 缺少 README
+  - id: AUD-010
+    severity: warn
+    summary: 未发现 CI workflow

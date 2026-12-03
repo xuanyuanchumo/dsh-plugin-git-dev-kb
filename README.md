@@ -6,9 +6,11 @@
 
 - `gitkb_repo_scan`：只读识别仓库 flow 与目标分支。
 - `gitkb_search`：本地打分检索规范条目，结果带 `[kb:id@version]` 溯源。
-- `gitkb_check`：对 commit / branch / pr / workflow / secret 做前置校验。
+- `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验。
+- `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位。
 - `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow 模板。
-- 技能 `git-dev-kb` + `/gitkb` 命令 + 硬规则提示段。
+- 15 条知识条目（提交/分支/PR/评审/CI/安全/发布/行尾）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md`。
+- 技能 `git-dev-kb` + `/gitkb-check|search|scan|audit` 命令 + 硬规则提示段。
 - 可选提交门禁（默认关闭，fail-open）。
 
 ## 安装
@@ -32,7 +34,7 @@ npm run check:release
 
 ## 文档
 
-- 需求分析：`docs/dsh-plugin-git-dev-kb-需求分析.md`（v1.4）
+- 需求分析：`docs/dsh-plugin-git-dev-kb-需求分析.md`（v1.6）
 - 内部架构 / 发布流程 / 贡献指南 / PROVENANCE / 设计决策：`docs/`
 
 ## 换行约定

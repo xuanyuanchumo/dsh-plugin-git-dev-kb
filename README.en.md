@@ -6,8 +6,10 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 
 - `gitkb_repo_scan`: read-only detection of repo flow and target branch.
 - `gitkb_search`: local scored retrieval with `[kb:id@version]` provenance.
-- `gitkb_check`: pre-checks for commit / branch / pr / workflow / secret.
+- `gitkb_check`: pre-checks for commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS.
+- `gitkb_audit`: repo-wide hygiene audit (EOL policy, owners, CI, license, changelog) with a 0–100 score.
 - `gitkb_template`: commit / PR / CODEOWNERS / workflow templates.
+- 15 knowledge entries plus scenario navigation (`kb/meta/topics.md`) and a generated entry index (`kb/INDEX.md`).
 - Skill `git-dev-kb`, `/gitkb` command, hard-rules prompt section.
 - Optional commit gate (off by default, fail-open).
 

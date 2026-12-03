@@ -1,0 +1,8 @@
+# 代码属主：兜底规则必须写在最前（GitHub 采用「最后匹配优先」）
+* @xuanyuanchumo
+
+# 流水线、规则与知识库属于发布面，单独指派便于强制评审
+/.github/ @xuanyuanchumo
+/rules/ @xuanyuanchumo
+/kb/ @xuanyuanchumo
+/skills/ @xuanyuanchumo
