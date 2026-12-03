@@ -59,12 +59,17 @@ function compileRules() {
 }
 
 const entries = collect()
-const builtAt = new Date().toISOString()
+const sourcePath = path.join(KB, 'meta', 'source.json')
+const source = existsSync(sourcePath) ? JSON.parse(readFileSync(sourcePath, 'utf8')) : {}
+
+// 可复现构建：默认沿用已有 builtAt（或用 SOURCE_DATE_EPOCH），只有 --touch 才刷新。
+// 否则每次 prepack 都会改动 source.json，破坏 SHA256SUMS 的稳定性。
+const epoch = process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000) : null
+const builtAt = (process.argv.includes('--touch') ? new Date() : (epoch ?? (source.builtAt ? new Date(source.builtAt) : new Date()))).toISOString()
+
 writeFileSync(path.join(KB, 'meta', 'search-index.json'), JSON.stringify({ builtAt, entries }, null, 2) + '\n')
 writeFileSync(path.join(KB, 'meta', 'rules.json'), JSON.stringify(compileRules(), null, 2) + '\n')
 
-const sourcePath = path.join(KB, 'meta', 'source.json')
-const source = existsSync(sourcePath) ? JSON.parse(readFileSync(sourcePath, 'utf8')) : {}
 source.builtAt = builtAt
 source.entryCount = entries.length
 source.layers = {
@@ -73,4 +78,4 @@ source.layers = {
 }
 writeFileSync(sourcePath, JSON.stringify(source, null, 2) + '\n')
 
-console.log(`rebuild-index: ${entries.length} entries (builtin ${source.layers.builtin} / team ${source.layers.team}), rules compiled.`)
+console.log(`rebuild-index: ${entries.length} entries (builtin ${source.layers.builtin} / team ${source.layers.team}), rules compiled, builtAt=${builtAt}.`)

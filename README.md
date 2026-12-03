@@ -22,8 +22,8 @@ dsh plugin add dsh-plugin-git-dev-kb
 ## 开发
 
 ```
-npm run kb:rebuild   # 重建索引与规则编译产物
-npm run verify       # lint-kb + selfcheck + validate-manifest + test + measure-schemas
+npm run kb:rebuild   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
+npm run verify       # rebuild + selfcheck + lint-kb + validate-manifest + verify-eol + test + measure-schemas
 npm run check:release
 ```
 
