@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `scripts/repair-session-log.mjs`（`npm run repair:session-log`）：存量会话日志迁移。0.2.0 及更早版本写入的 `git-dev-kb/*` 非 ignorable 事件会让宿主拒绝加载整份历史，本工具就地迁移为 `plugin:git-dev-kb/*` + `ignorable:true`（只重编码受影响帧，seq/time/data 原样、其余帧字节不动），自动生成 `.bak-<时间戳>` 备份，支持 `--dry-run` / `--no-backup`，写入前自校验帧数/行数/seq 序列不变；非本插件的历史类型只报告不改。
+- `tests/unit/repair-session-log.test.mjs`（6 条）：迁移口径、幂等、不可解析行拒改、备份与 dry-run、撕裂尾帧保留。
+
 ## 0.2.0 (2026-12-03)
 
 ### Added

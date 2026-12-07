@@ -63,8 +63,11 @@ npm run rebuild-index
 npm run verify
 npm run smoke
 npm run install:check
+npm run repair:session-log -- <sessions-dir> [--dry-run]
 npm run check:release
 ```
+
+**Repairing older session logs**: 0.2.0 and earlier wrote plugin records as non-ignorable `git-dev-kb/*` events, which made the host refuse to load those sessions once the plugin was uninstalled (`unknown to this harness and not marked ignorable`). Newer builds write `plugin:` records instead; migrate existing logs in place with `node scripts/repair-session-log.mjs ~/.dsh/sessions` (backs up to `.bak-<timestamp>`, changes only the event type and the ignorable flag).
 
 Zero third-party runtime deps; `cordis` / `schemastery` / `dsh` are host-provided optional peers.
 Scripts and tests import only the pure core + node built-ins, so they run offline.

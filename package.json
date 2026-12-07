@@ -62,6 +62,7 @@
     "docs:check": "node scripts/check-docs.mjs",
     "docs:trace": "node scripts/check-trace.mjs",
     "install:check": "node scripts/check-install.mjs",
+    "repair:session-log": "node scripts/repair-session-log.mjs",
     "check:release": "node scripts/check-release.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "smoke": "node scripts/smoke.mjs",

@@ -65,7 +65,15 @@ npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touc
 npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
 npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（38 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
+npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）
 npm run check:release
+```
+
+**存量会话修复**：0.2.0 及更早版本把插件记录写成了非 ignorable 的 `git-dev-kb/*`，卸载插件后宿主会拒绝加载那些会话（`unknown to this harness and not marked ignorable`）。新版本写入已修正（`plugin:` 命名空间 + ignorable），旧日志用下面这条就地迁移（自动备份 `.bak-<时间戳>`，只改事件类型与 ignorable 标记，seq 与其余内容不变）：
+
+```
+node scripts/repair-session-log.mjs ~/.dsh/sessions --dry-run   # 先看有多少
+node scripts/repair-session-log.mjs ~/.dsh/sessions             # 再执行
 ```
 
 仓库级配置示例（放在目标仓库 `.dsh/git-dev-kb.yml`）：
