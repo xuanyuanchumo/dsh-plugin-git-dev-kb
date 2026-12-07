@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
 import { live } from '../../lib/live.js'
 import { EVENT_TYPES, contentHash, recordGateDecision, recordCheckResult, recordFeedback } from '../../lib/events/index.js'
 import { createGate } from '../../lib/gate/index.js'
@@ -8,6 +9,23 @@ import { loadRepoConfig } from '../../lib/repo-config.js'
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+
+// dsh-session 可选 peer：离线桩接 appendPluginRecord，模拟宿主写 ignorable:true 的 plugin: 记录。
+const DSH_SESSION_STUB = `
+export function appendPluginRecord(session, type, data) {
+  if (!session || typeof session.append !== 'function') throw new Error('no session')
+  session.append(type, data, { ignorable: true })
+  return 1
+}
+`
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === '@deepseek-ai/dsh-session') {
+      return { url: 'data:text/javascript,' + encodeURIComponent(DSH_SESSION_STUB), shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  },
+})
 
 const shell = (command) => ({ name: 'shell', arguments: { command } })
 
@@ -21,24 +39,28 @@ test('live()：volatile 引用取当前值，普通值原样', () => {
   assert.equal(live('x'), 'x')
 })
 
-test('事件：agent.session.append 官方接缝（type + JSON data）', () => {
+test('事件：appendPluginRecord 官方接缝（plugin: 类型 + ignorable + JSON data）', async () => {
   const seen = []
-  const agent = { session: { append: (type, data) => seen.push({ type, data }) } }
-  recordGateDecision({}, { target: 'commit', decision: 'ask', ruleIds: ['CC-001'], severityMax: 'error', contentHash: 'abcd' }, agent)
-  recordCheckResult(agent, { target: 'commit', ok: false, ruleIds: ['CC-001'], content: 'secret-text' })
-  recordFeedback(agent, { kind: 'outdated', entryId: 'builtin/flows/gitflow', note: 'n'.repeat(600) })
+  const agent = { session: { append: (type, data, opts) => seen.push({ type, data, ignorable: opts?.ignorable === true }) } }
+  await recordGateDecision({}, { target: 'commit', decision: 'ask', ruleIds: ['CC-001'], severityMax: 'error', contentHash: 'abcd' }, agent)
+  await recordCheckResult(agent, { target: 'commit', ok: false, ruleIds: ['CC-001'], content: 'secret-text' })
+  await recordFeedback(agent, { kind: 'outdated', entryId: 'builtin/flows/gitflow', note: 'n'.repeat(600) })
   assert.deepEqual(seen.map((s) => s.type), [EVENT_TYPES.gateDecision, EVENT_TYPES.checkResult, EVENT_TYPES.feedback])
-  for (const s of seen) assert.doesNotThrow(() => JSON.stringify(s.data))
+  for (const s of seen) {
+    assert.ok(s.type.startsWith('plugin:git-dev-kb/'), '记录类型必须在 plugin: 命名空间')
+    assert.equal(s.ignorable, true, '记录必须 ignorable，否则破坏会话历史加载')
+    assert.doesNotThrow(() => JSON.stringify(s.data))
+  }
   assert.ok(!JSON.stringify(seen).includes('secret-text'))
   assert.equal(seen[1].data.contentHash, contentHash('secret-text'))
   assert.equal(seen[2].data.note.length, 500)
 })
 
-test('事件：agent 缺失/已 dispose 时降级不抛异常', () => {
-  assert.doesNotThrow(() => recordGateDecision({}, { decision: 'pass', ruleIds: [] }))
-  assert.doesNotThrow(() => recordCheckResult(undefined, { target: 'commit', ok: true }))
+test('事件：agent 缺失/已 dispose 时降级不抛异常', async () => {
+  await assert.doesNotReject(() => recordGateDecision({}, { decision: 'pass', ruleIds: [] }))
+  await assert.doesNotReject(() => recordCheckResult(undefined, { target: 'commit', ok: true }))
   const disposed = { session: { append: () => { throw new Error('disposed') } } }
-  assert.equal(recordFeedback(disposed, { kind: 'other' }), false)
+  assert.equal(await recordFeedback(disposed, { kind: 'other' }), false)
 })
 
 test('门禁：targets 白名单外的命令类型直接放行（FR-HOST-04）', async () => {

@@ -21,6 +21,7 @@ const ok = (cond, msg) => { if (!cond) errors.push(msg) }
 // 已验证宿主（来源：本机桌面 app.asar 实测 + 官方 starter 实测口径）。
 const VERIFIED_HOSTS = {
   dsh: ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.2'],
+  'dsh-session': ['0.2.3-alpha.2'],
   cordis: ['4.2.0-alpha.1'],
   schemastery: ['3.20.0-alpha.1', '3.20.0-alpha.2'],
 }
@@ -97,6 +98,7 @@ for (const f of walk(path.join(ROOT, 'lib'))) {
   const src = readFileSync(f, 'utf8')
   for (const m of src.matchAll(/from\s+['"](@deepseek-ai\/[^'"]+)['"]/g)) imported.add(m[1].split('/').slice(0, 2).join('/'))
   for (const m of src.matchAll(/import\s+['"](@deepseek-ai\/[^'"]+)['"]/g)) imported.add(m[1].split('/').slice(0, 2).join('/'))
+  for (const m of src.matchAll(/import\s*\(\s*['"](@deepseek-ai\/[^'"]+)['"]\s*\)/g)) imported.add(m[1].split('/').slice(0, 2).join('/'))
 }
 for (const dep of imported) {
   ok(dep in peers, `lib 导入宿主包 ${dep} 但未声明 peerDependencies（link: 安装会 ERR_MODULE_NOT_FOUND）`)

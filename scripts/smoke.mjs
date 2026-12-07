@@ -12,10 +12,22 @@ const chain = () => { const f = () => f; f.default = () => f; f.volatile = () =>
 const Schema = { object: chain, boolean: chain, number: chain, string: chain, union: chain, array: chain }
 export default Schema
 `
+// dsh-session 是可选 peer：离线桩接 appendPluginRecord，模拟宿主写 ignorable:true 的 plugin: 记录。
+const DSH_SESSION_STUB = `
+export function appendPluginRecord(session, type, data) {
+  if (!session || typeof session.append !== 'function') throw new Error('no session')
+  session.append(type, data, { ignorable: true })
+  return 1
+}
+export function pluginRecordOf(e) { return e && e.ignorable === true ? e : undefined }
+`
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@deepseek-ai/schemastery') {
       return { url: 'data:text/javascript,' + encodeURIComponent(SCHEMA_STUB), shortCircuit: true }
+    }
+    if (specifier === '@deepseek-ai/dsh-session') {
+      return { url: 'data:text/javascript,' + encodeURIComponent(DSH_SESSION_STUB), shortCircuit: true }
     }
     return nextResolve(specifier, context)
   },
@@ -96,16 +108,17 @@ const injected = []
 const fakeAgent = {
   id: 'session-smoke',
   inject: (msg) => injected.push(msg),
-  session: { append: (type, data) => events.push({ type, data }) },
+  session: { append: (type, data, opts) => events.push({ type, data, ignorable: opts?.ignorable === true }) },
 }
 await call('gitkb_repo_scan', { cwd: root }, { agent: fakeAgent })
 await call('gitkb_repo_scan', { cwd: root }, { agent: fakeAgent })
 check(injected.length === 1, 'agent.inject 每会话只注入一次（WeakSet 幂等）')
 check(injected[0]?.source?.kind === 'git-dev-kb' && injected[0]?.role === 'user' && Array.isArray(injected[0]?.content), '注入消息为合法 UserMessage（source.kind 自行声明）')
 await call('gitkb_check', { target: 'commit', content: 'fix(a): ok' }, { agent: fakeAgent })
-check(events.some((e) => e.type === 'git-dev-kb/check-result'), '校验结论落会话事件')
+check(events.some((e) => e.type === 'plugin:git-dev-kb/check-result'), '校验结论落会话插件记录')
 const f2 = await call('gitkb_feedback', { kind: 'recall-miss', note: 'n' }, { agent: fakeAgent })
-check(f2.persisted === true && events.some((e) => e.type === 'git-dev-kb/feedback'), 'feedback 有会话时持久化')
+check(f2.persisted === true && events.some((e) => e.type === 'plugin:git-dev-kb/feedback'), 'feedback 有会话时持久化')
+check(events.length > 0 && events.every((e) => e.ignorable === true && e.type.startsWith('plugin:')), '会话事件均为 ignorable 的 plugin: 记录（不破坏历史加载）')
 check(!JSON.stringify(events).includes('fix(a): ok'), '会话事件只存哈希，不含原文')
 
 // ── jobs 后台审计（FR-HOST-07）────────────────────────────────
@@ -163,7 +176,8 @@ const d1 = await gate(shell('git commit -m "更新了代码。"', fakeAgent), ne
 check(d1.kind === 'ask' && /CC-001/.test(d1.reason), '违规 commit → ask 委托宿主审批')
 const d2 = await gate(shell('git commit -m "fix(a): ok"', fakeAgent), next)
 check(d2.kind === 'allow', '合规 commit → 委托默认决策')
-check(events.some((e) => e.type === 'git-dev-kb/gate-decision'), '门禁决策落会话事件（agent 接缝）')
+await new Promise((r) => setTimeout(r, 20)) // 门禁决策事件为 fire-and-forget 异步记录，等一拍
+check(events.some((e) => e.type === 'plugin:git-dev-kb/gate-decision'), '门禁决策落会话插件记录（agent 接缝）')
 
 const { ctx: gctx, reg: greg } = makeCtx()
 await apply(gctx, { gate: { enabled: true, targets: ['pr'] } })

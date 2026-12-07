@@ -63,7 +63,7 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
 npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
-npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（37 项）
+npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（38 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run check:release
 ```
