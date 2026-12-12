@@ -1,13 +1,14 @@
 # 知识条目索引
 
 > 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。
-> 共 23 条（builtin 23 / team 0），按 id 排序。
+> 共 24 条（builtin 24 / team 0），按 id 排序。
 
 | id | 标题 | 优先级 | 版本 | 路径 |
 | --- | --- | --- | --- | --- |
 | `anti-patterns/direct-push-main` | 反模式：直接向主干推送 | P0 | 1.0.0 | `builtin/anti-patterns/direct-push-main.md` |
 | `anti-patterns/leaked-secret-not-rotated` | 反模式：密钥泄露后只删文件不轮换 | P0 | 1.0.0 | `builtin/anti-patterns/leaked-secret-not-rotated.md` |
 | `anti-patterns/loosen-checks-to-pass` | 反模式：为让流水线变绿而放宽检查 | P0 | 1.0.0 | `builtin/anti-patterns/loosen-checks-to-pass.md` |
+| `branch/naming` | 分支命名：前缀白名单、字符集与长度 | P1 | 1.0.0 | `builtin/branch/naming.md` |
 | `branch/protected-baseline` | 受保护分支基线（评审 / 状态检查 / 线性历史 / 合并队列） | P0 | 1.0.0 | `builtin/branch/protected-baseline.md` |
 | `ci/actions-permissions` | GitHub Actions 最小权限与可靠性规范 | P1 | 1.0.0 | `builtin/ci/actions-permissions.md` |
 | `commits/breaking-change` | 破坏性变更的声明（! 与 BREAKING CHANGE 脚注） | P0 | 1.0.0 | `builtin/commits/breaking-change.md` |

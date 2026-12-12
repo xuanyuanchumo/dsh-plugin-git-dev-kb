@@ -7,11 +7,11 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_repo_scan`: read-only detection of repo flow and target branch; injects repo context once per session via `agent.inject` (toggleable).
 - `gitkb_search`: three-way fusion retrieval (context filters / offline semantic groups / BM25) with `[kb:id@version]` provenance.
 - `gitkb_read`: read a full entry by id or relPath (with a line window); searches return snippets, this reads the whole rule, and out-of-tree paths are rejected.
-- `gitkb_check`: pre-checks for commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS; results persisted as session events.
+- `gitkb_check`: pre-checks for commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS, with diff-level `autofix` suggestions for mechanically fixable findings (suggestions only, never writes); results persisted as session events.
 - `gitkb_audit`: repo-wide hygiene audit (EOL policy, owners, CI, license, changelog) with a 0–100 score; `background:true` runs via host `ctx.jobs`, falling back to synchronous execution when unavailable.
 - `gitkb_template`: commit / PR / CODEOWNERS / workflow / release / dependency-update templates.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
-- 23 knowledge entries plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`) and a coverage report (`kb/COVERAGE.md`).
+- 24 knowledge entries plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`).
 - Skill `git-dev-kb`, `/gitkb-check|search|read|scan|audit|status` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
@@ -65,6 +65,7 @@ npm run rebuild-index
 npm run verify
 npm run smoke
 npm run kb:coverage        # regenerate builtin/team coverage report + six-layer counts
+npm run kb:rules           # regenerate the rule-to-facility consistency graph
 npm run feedback:report    # aggregate gitkb_feedback records across session logs
 npm run install:check
 npm run repair:session-log -- <sessions-dir> [--dry-run]

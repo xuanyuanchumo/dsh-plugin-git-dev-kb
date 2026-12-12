@@ -117,6 +117,42 @@
       "sha256": "079574bf8a57a2831bc3204e7a154533f050c9133909881795dc67842552c0ac"
     },
     {
+      "id": "branch/naming",
+      "title": "分支命名：前缀白名单、字符集与长度",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "branch"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-13",
+      "owner": "devops-team",
+      "tags": [
+        "branch",
+        "naming",
+        "分支命名"
+      ],
+      "rule_refs": [
+        "BR-000",
+        "BR-001",
+        "BR-002",
+        "BR-003"
+      ],
+      "deprecated_by": null,
+      "applies_when": "新建分支或评审分支名时",
+      "layer": "builtin",
+      "relPath": "builtin/branch/naming.md",
+      "body": "\n## 规则\n\n分支名由「前缀 / 标识-slug」组成，前缀只允许 feature、release、hotfix、bugfix 四类：\n\n- `feature/<ISSUE>-<slug>`、`hotfix/<ISSUE>-<slug>`、`bugfix/<ISSUE>-<slug>`：ISSUE 为大写字母加连字符加数字（如 `GITKB-12`），slug 为 3–40 位小写字母、数字或连字符。\n- `release/<x.y>` 或 `release/<x.y.z>`：只放数字与点，不带 slug。\n- 长度上限 80 字符；全小写，单词之间用单连字符，不用下划线、空格或中文。\n- 禁止字符：`\\ : * ? \" < > | ~ ^` 与空格（与 Windows / refname 限制一致，避免跨平台 checkout 失败）。\n- 受保护分支 `main` / `master` / `develop` 不接受直接开发，见 `branch/protected-baseline`。\n\n## 正例\n\n```\nfeature/GITKB-12-config-line-number\nrelease/0.5.0\nhotfix/GITKB-31-fix-scan-timeout\nbugfix/GITKB-08-packed-refs\n```\n\n## 反例\n\n```\nfeature/config                    # 缺 issue 标识，无法回溯需求\nFeature/GITKB-12-Config            # 大写，跨平台大小写冲突\nfeature/GITKB-12_config_line      # 下划线不符合 slug 字符集\nrelease/v0.5                      # 带 v 前缀、缺次版本号\nfix/GITKB-12-timeout              # 前缀不在白名单（应 bugfix/ 或 hotfix/）\n```\n\n## 判定方法\n\n`gitkb_check`（target=`branch`，content 传分支名）逐条返回 BR-000 空名、BR-001 前缀/正则不符、BR-002 超长、BR-003 非法字符；`gitkb_repo_scan` 会对当前分支给出同样的结论。团队可改 `rules/branch.yaml` 的 `patterns` 覆盖正则，但前缀白名单与禁止字符集不建议放宽——它们是跨平台可检出性的底线。\n",
+      "sha256": "97e5ad78b42a16ab4066d51c911eb145ae76b619b2e905a2019f4e13f572b028"
+    },
+    {
       "id": "branch/protected-baseline",
       "title": "受保护分支基线（评审 / 状态检查 / 线性历史 / 合并队列）",
       "type": "rule",
@@ -254,14 +290,16 @@
       "rule_refs": [
         "CC-001",
         "CC-002",
-        "CC-003"
+        "CC-003",
+        "CC-004",
+        "CC-005"
       ],
       "deprecated_by": null,
       "applies_when": "编写任何 git commit message 时",
       "layer": "builtin",
       "relPath": "builtin/commits/message-format.md",
       "body": "\n## 规则\n\n提交信息首行必须为 `type(scope): subject`。type 取白名单：feat/fix/docs/style/refactor/perf/test/build/ci/chore/revert。subject ≤ 72 字符、不以句号结尾。subject 与 body 之间空一行，body 每行 ≤ 100 字符。\n\n## 正例\n\n```\nfix(auth): 修复 token 过期后未刷新\n\n登录态在 token 过期后未触发刷新逻辑，导致请求 401。\n增加过期前 5 分钟主动刷新。\n\nCloses #123\n```\n\n## 反例\n\n```\n更新了代码。\n```\n\n缺少 type、subject 含句号、无具体描述。\n\n## 判定方法\n\n运行 `gitkb_check target=commit`。CC-001 校验 type 白名单与格式，CC-002 校验长度与句末标点，CC-003 校验 body 行宽。\n",
-      "sha256": "0f8531dcac1a87e160fd2b4bcba9431a3ed3611098dbf820de4a1223be8a92b9"
+      "sha256": "4008cb845d38165319f131311a96baffd8f1a922413c53a3d43bfce61e4e6209"
     },
     {
       "id": "commits/rebase-linear",

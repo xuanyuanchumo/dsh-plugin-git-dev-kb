@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { inferFlow, scanRepo, collectBranches, readHead, resolveGitDir } from '../../lib/scan/repo.js'
+import { inferFlow, scanRepo, collectBranches, readHead, resolveGitDir, planSampling, describeSampling, BIG_REPO_COMMIT_THRESHOLD, BIG_REPO_COMMIT_SAMPLE } from '../../lib/scan/repo.js'
 
 /** 造一个只有 .git 元数据的假仓库（不需要真实 git 二进制）。 */
 function makeRepo(shape) {
@@ -136,4 +136,30 @@ test('scanRepo：无 .git 返回 GITKB_1001 且 fallback', async () => {
   } finally {
     rmSync(empty, { recursive: true, force: true })
   }
+})
+
+test('FR-EDGE-02：超过 50000 条提交时采样上调到 200 条并标记', () => {
+  const big = planSampling({ commitCount: BIG_REPO_COMMIT_THRESHOLD + 1, branchTotal: 3 })
+  assert.equal(big.commitLimit, BIG_REPO_COMMIT_SAMPLE)
+  assert.equal(big.bigCommits, true)
+  assert.equal(big.sampled, true)
+  assert.match(describeSampling(big), /仓库规模较大.*已启用采样模式.*近 200 条提交/)
+})
+
+test('FR-EDGE-02：阈值内/未知提交数保持 50 条且不声称采样', () => {
+  for (const commitCount of [0, 120, BIG_REPO_COMMIT_THRESHOLD, null]) {
+    const plan = planSampling({ commitCount })
+    assert.equal(plan.commitLimit, 50)
+    assert.equal(plan.sampled, false)
+    assert.equal(describeSampling(plan), null)
+  }
+})
+
+test('FR-EDGE-02：分支采样同样并入采样说明', () => {
+  const plan = planSampling({ commitCount: 100, branchSampled: true, branchTotal: 1200 })
+  assert.equal(plan.commitLimit, 50)
+  assert.equal(plan.sampled, true)
+  const note = describeSampling(plan)
+  assert.match(note, /1200 个分支/)
+  assert.match(note, /活跃分支/)
 })

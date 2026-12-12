@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 (2026-12-13)
+
+本轮把「规则写了但设施没做、设施做了但文档没写」这类**跨文件断裂**变成可执行门禁，并补齐大仓采样与可机改建议。
+
+### Added
+
+- **规则-设施一致性巡检（FR-GV-02）**：`scripts/kb-rule-graph.mjs`（`npm run kb:rules`）把规则编号当图节点，互校五条边——总表↔检查器实现（RG-001/RG-002）、检查器 `doc_ref`↔条目 id（RG-003）、已实现规则↔条目 `rule_refs`（RG-004）、允许清单↔总表（RG-005/RG-008）、`gitkb_template` 声明↔`templates/**`（RG-007）。产物 `kb/RULE-GRAPH.md` + `kb/meta/rule-graph.json`；`--check` 进 `verify` 第 3 道门，`check-release` 追加规则数/条目数互校，`SHA256SUMS` 13 → 15 项。当前基线 42 规则 / 42 实现 / 24 条目 / 6 模板 / 0 问题。
+- **新增条目 `branch/naming`**：分支前缀白名单、slug 字符集、80 字符上限、禁止字符集，补上 BR-002/BR-003 此前「有实现无文档」的缺口；L1 层目录映射扩为 `flows/ + branch/`。
+- **大仓采样阈值（FR-EDGE-02）**：`planSampling()` 纯函数——`commit > 50000` → 近 200 条、否则 50 条；分支 > 1000 仍保留控制分支采样。提交数由 `git rev-list --count HEAD` 取得（subprocess 优先、1.5s 超时、失败按未知处理），`describeSampling()` 只在真降级时提示「仓库规模较大，已启用采样模式」，`formatScan` 增加 `提交数=N（采样近 M 条）`。
+- **diff 级 autofix（FR-CK-07）**：新增 `lib/autofix.js`，把可机改项数据化为 `replace / replace-line / insert / delete` 四种变换；`formatCheck(res, content)` 渲染 `-旧 / +新` 建议（带上下文、可截断、只建议不改文件）。覆盖面 1 → 8 条规则：CC-001（type 拼写）、CC-002（句末标点）、CC-005（缺空行）、EOL-000/001/002/003、BR-003（非法字符清洗）。
+- 测试 138 → 157 条（`rule-graph` 8、`autofix` 8、`scan` +3），冒烟 44 → 49 项（rev-list 计数、阈值内不标采样、超阈值 200 条 + 文案、autofix diff 外露）。
+
+### Changed
+
+- `verify` 由 13 道门变为 14 道（新增 `kb-rule-graph --check`）；`selfcheck` 必检新增两个产物与一个脚本。
+- 文档计数与 0.5.0 对齐：24 条条目、157 测试、49 冒烟、149 个 EOL 文件、15 项 SHA256SUMS；`README(.en).md` 与 `kb/README.md` 补 `npm run kb:rules` 与新产物。
+- `docs/01-需求/需求追溯矩阵.md`：FR-GV-02 / FR-EDGE-02 / FR-CK-07 转「已实现」并附证据，统计改为 88 / 6 / 3 / 1。
+
 ## 0.4.0 (2026-12-13)
 
 本轮聚焦「治理闭环 + 可诊断性 + 新鲜度成本」，把 4 条长期挂在「部分实现 / 规划中」的需求做成可执行门禁。

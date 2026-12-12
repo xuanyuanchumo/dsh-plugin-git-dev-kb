@@ -1,0 +1,147 @@
+{
+  "builtAt": "2026-12-12T18:13:11.686Z",
+  "kbVersion": "0.2.0",
+  "ruleCount": 42,
+  "implCount": 42,
+  "entryCount": 24,
+  "byGroup": {
+    "audit": {
+      "total": 7,
+      "implemented": 7,
+      "documented": 1,
+      "allowlisted": 6
+    },
+    "branch": {
+      "total": 5,
+      "implemented": 5,
+      "documented": 5,
+      "allowlisted": 0
+    },
+    "codeowners": {
+      "total": 4,
+      "implemented": 4,
+      "documented": 3,
+      "allowlisted": 1
+    },
+    "commit": {
+      "total": 7,
+      "implemented": 7,
+      "documented": 6,
+      "allowlisted": 1
+    },
+    "gitattributes": {
+      "total": 4,
+      "implemented": 4,
+      "documented": 3,
+      "allowlisted": 1
+    },
+    "pr": {
+      "total": 5,
+      "implemented": 5,
+      "documented": 4,
+      "allowlisted": 1
+    },
+    "secret": {
+      "total": 3,
+      "implemented": 3,
+      "documented": 3,
+      "allowlisted": 0
+    },
+    "workflow": {
+      "total": 7,
+      "implemented": 7,
+      "documented": 6,
+      "allowlisted": 1
+    }
+  },
+  "undocumented": [],
+  "allowlisted": [
+    {
+      "id": "AUD-001",
+      "reason": "审计设施存在性：缺 .gitattributes，修复动作随输出给出"
+    },
+    {
+      "id": "AUD-004",
+      "reason": "审计设施存在性：缺 CODEOWNERS，修复动作随输出给出"
+    },
+    {
+      "id": "AUD-005",
+      "reason": "审计设施存在性：缺 LICENSE，修复动作随输出给出"
+    },
+    {
+      "id": "AUD-006",
+      "reason": "审计设施存在性：缺 CHANGELOG，修复动作随输出给出"
+    },
+    {
+      "id": "AUD-009",
+      "reason": "审计设施存在性：缺 README，修复动作随输出给出"
+    },
+    {
+      "id": "AUD-010",
+      "reason": "审计设施存在性：未发现 CI workflow，修复动作随输出给出"
+    },
+    {
+      "id": "CC-000",
+      "reason": "空输入守卫：message 为空时直接返回错误，无可学习规范"
+    },
+    {
+      "id": "CO-000",
+      "reason": "空输入守卫：CODEOWNERS 为空时直接给修复动作"
+    },
+    {
+      "id": "EOL-000",
+      "reason": "空输入守卫：.gitattributes 为空时直接给修复动作"
+    },
+    {
+      "id": "PR-000",
+      "reason": "空输入守卫：PR 内容为空时直接返回错误"
+    },
+    {
+      "id": "WF-000",
+      "reason": "空输入守卫 / YAML 无法解析，结论即错误本身"
+    }
+  ],
+  "docRefs": [
+    "anti-patterns/direct-push-main",
+    "branch/naming",
+    "ci/actions-permissions",
+    "commits/breaking-change",
+    "commits/message-format",
+    "hygiene/gitattributes-eol",
+    "pr/pr-template",
+    "review/codeowners"
+  ],
+  "templates": [
+    {
+      "kind": "ci",
+      "file": "workflows/ci.yml",
+      "exists": true
+    },
+    {
+      "kind": "codeowners",
+      "file": "CODEOWNERS",
+      "exists": true
+    },
+    {
+      "kind": "commit",
+      "file": "commit.txt",
+      "exists": true
+    },
+    {
+      "kind": "dependency-update",
+      "file": "dependency-update.md",
+      "exists": true
+    },
+    {
+      "kind": "pr",
+      "file": "pull_request.md",
+      "exists": true
+    },
+    {
+      "kind": "release",
+      "file": "release-note.md",
+      "exists": true
+    }
+  ],
+  "issues": []
+}

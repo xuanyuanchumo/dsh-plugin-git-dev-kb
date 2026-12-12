@@ -28,6 +28,7 @@ for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'READM
 const indexPath = path.join(ROOT, 'kb', 'meta', 'search-index.json')
 const sourcePath = path.join(ROOT, 'kb', 'meta', 'source.json')
 const coveragePath = path.join(ROOT, 'kb', 'meta', 'coverage.json')
+const graphPath = path.join(ROOT, 'kb', 'meta', 'rule-graph.json')
 if (!existsSync(indexPath)) errors.push('缺少 kb/meta/search-index.json（先跑 rebuild-index）')
 else if (existsSync(sourcePath)) {
   const idx = JSON.parse(readFileSync(indexPath, 'utf8'))
@@ -39,6 +40,15 @@ else if (existsSync(sourcePath)) {
     const cov = JSON.parse(readFileSync(coveragePath, 'utf8'))
     if (cov.entryCount !== src.entryCount) errors.push(`覆盖报告条目 ${cov.entryCount} ≠ source.entryCount ${src.entryCount}`)
     if ((cov.shortLayers ?? []).length) errors.push(`覆盖报告存在短层：${cov.shortLayers.join(', ')}`)
+  }
+  // 规则-设施报告也不能与索引 / 总表脱节。
+  if (!existsSync(graphPath)) errors.push('缺少 kb/meta/rule-graph.json（先跑 npm run kb:rules）')
+  else {
+    const graph = JSON.parse(readFileSync(graphPath, 'utf8'))
+    const regCount = [...readFileSync(path.join(ROOT, 'rules', 'registry.yaml'), 'utf8').matchAll(/^\s*-\s*id:\s*([A-Z]+-\d+)\s*$/gm)].length
+    if (graph.ruleCount !== regCount) errors.push(`规则图规则数 ${graph.ruleCount} ≠ registry ${regCount}`)
+    if (graph.entryCount !== src.entryCount) errors.push(`规则图条目数 ${graph.entryCount} ≠ source.entryCount ${src.entryCount}`)
+    if ((graph.issues ?? []).length) errors.push(`规则图存在一致性问题：${graph.issues.map((i) => i.code).join(', ')}`)
   }
 }
 
@@ -52,7 +62,7 @@ if (errors.length) {
 
 // 生成 SHA256SUMS（顶层权威产物）
 const sums = []
-for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/COVERAGE.md', 'kb/meta/search-index.json', 'kb/meta/coverage.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
+for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/COVERAGE.md', 'kb/RULE-GRAPH.md', 'kb/meta/search-index.json', 'kb/meta/coverage.json', 'kb/meta/rule-graph.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
   const p = path.join(ROOT, rel)
   if (existsSync(p)) sums.push(`${createHash('sha256').update(readFileSync(p)).digest('hex')}  ${rel}`)
 }

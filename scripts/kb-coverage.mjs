@@ -30,7 +30,7 @@ export const COVERAGE_MD = path.join(KB, 'COVERAGE.md')
  * L6 是团队自建层：只统计、不作 ≥3 断言（团队可以不建约定）。
  */
 export const LAYERS = [
-  { id: 'L1', name: '分支与流程模型', dirs: ['flows'] },
+  { id: 'L1', name: '分支与流程模型', dirs: ['flows', 'branch'] },
   { id: 'L2', name: '提交规范', dirs: ['commits'] },
   { id: 'L3', name: 'PR 与评审规范', dirs: ['pr', 'review'] },
   { id: 'L4', name: 'CI/CD 与工程设施', dirs: ['ci', 'security', 'release', 'hygiene'] },

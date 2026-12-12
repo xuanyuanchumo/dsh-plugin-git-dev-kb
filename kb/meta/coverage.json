@@ -1,12 +1,12 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
   "kbVersion": "0.2.0",
-  "entryCount": 23,
+  "entryCount": 24,
   "layers": {
-    "builtin": 23,
+    "builtin": 24,
     "team": 0
   },
-  "effective": 23,
+  "effective": 24,
   "overrides": [],
   "teamOnly": [],
   "contentLayers": [
@@ -14,9 +14,11 @@
       "id": "L1",
       "name": "分支与流程模型",
       "teamOnly": false,
-      "count": 3,
+      "count": 5,
       "ok": true,
       "entries": [
+        "branch/naming",
+        "branch/protected-baseline",
         "flows/gitflow",
         "flows/github-flow",
         "flows/trunk-based"

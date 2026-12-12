@@ -91,6 +91,8 @@ const c1 = await call('gitkb_check', { target: 'commit', content: 'fix(auth): �
 check(c1.ok === true, 'check 合规正例 ok=true')
 const c2 = await call('gitkb_check', { target: 'commit', content: '更新了代码。' })
 check(c2.ok === false && c2.violations.some((v) => v.rule_id === 'CC-001'), 'check 反例命中 CC-001')
+const c2b = await call('gitkb_check', { target: 'commit', content: 'fix(auth): 修复刷新。' })
+check(/可机改建议/.test(c2b.text) && /-fix\(auth\): 修复刷新。\n\s*\+fix\(auth\): 修复刷新/.test(c2b.text), 'check 输出 diff 级 autofix 建议（CC-002）')
 const c3 = await call('gitkb_check', { target: 'commit', content: '' })
 check(String(c3.code ?? '').startsWith('GITKB_'), 'check 空内容返回结构化错误码')
 const r1 = await call('gitkb_repo_scan', { cwd: root })
@@ -160,10 +162,18 @@ await apply(j3ctx, {})
 const fb2 = await j3reg.tools.gitkb_audit.execute({ repo_path: root, background: true }, { agent: fakeAgent })
 check(typeof fb2.score === 'number' && fb2.text.includes('已同步执行'), 'jobs 服务缺失 → 同步降级并明示')
 
-// ── subprocess 优先（FR-HOST-08）──────────────────────────────
+// ── subprocess 优先（FR-HOST-08）+ 规模阈值（FR-EDGE-02）──────────
 let spawnSpec = null
+let countSpec = null
 const fakeSubprocess = {
   spawn: (spec) => {
+    if (spec?.argv?.[1] === 'rev-list') {
+      countSpec = spec
+      return {
+        done: Promise.resolve({ exitCode: 0 }),
+        collected: { stdout: { readFrom: () => ({ text: '120\n' }) } },
+      }
+    }
     spawnSpec = spec
     return {
       done: Promise.resolve({ exitCode: 0 }),
@@ -178,6 +188,21 @@ const sr = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
 check(spawnSpec?.argv?.[0] === 'git' && spawnSpec?.argv?.[1] === 'log', 'scan 经 ctx.subprocess 显式 argv（不经 shell）')
 check(Array.isArray(sr.recentCommits) && sr.recentCommits.length === 2, 'collected stdout 正确解析')
 check(spawnSpec?.stdio?.stdin === 'ignore' && typeof spawnSpec?.graceMs === 'number', 'spawn spec 带 stdin=ignore 与 graceMs')
+check(countSpec?.argv?.[1] === 'rev-list' && sr.commitCount === 120, '提交数经 rev-list --count 只读统计')
+check(sr.commitLimit === 50 && sr.commitSampled === false, '未超 50000 阈值 → 默认 50 条、不标采样')
+
+const bigSubprocess = {
+  spawn: (spec) => ({
+    done: Promise.resolve({ exitCode: 0 }),
+    collected: { stdout: { readFrom: () => ({ text: spec?.argv?.[1] === 'rev-list' ? '60001\n' : 'feat(a): x\n' }) } },
+  }),
+}
+const { ctx: bctx, reg: breg } = makeCtx({ subprocess: bigSubprocess })
+await apply(bctx, {})
+clearScanCache()
+const br = await breg.tools.gitkb_repo_scan.execute({ cwd: root })
+check(br.commitLimit === 200 && br.commitSampled === true && br.sampled === true, '超 50000 → 采样上调到近 200 条')
+check(/仓库规模较大.*已启用采样模式/.test(br.text ?? ''), '采样文案明示「仓库规模较大，已启用采样模式」')
 
 // ── 门禁 waterfall：ask 委托 + targets 开关（FR-HOST-04）──────
 const { ctx: gctx0, reg: greg0 } = makeCtx()

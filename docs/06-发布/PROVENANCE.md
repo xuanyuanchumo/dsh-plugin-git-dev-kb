@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.4.0
+version: 0.5.0
 updated: 2026-12-13
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.5.0 复核
+
+新增的 `scripts/kb-rule-graph.mjs`、`kb/RULE-GRAPH.md`、`kb/meta/rule-graph.json`、`lib/autofix.js` 均为本项目自有实现：规则图把「总表 ↔ 检查器 ↔ 条目 ↔ doc_ref」当静态图做互校，判定口径（RG-001~008、允许清单）由本项目定义；autofix 的四种变换与 diff 渲染同样自写，未复制参考插件代码。新增条目 `branch/naming` 依据 Git refname 规则与跨平台检出限制自行整理。
 
 ## 0.4.0 复核
 

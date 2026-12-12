@@ -12,7 +12,7 @@
 - 扩展：`builtin/branch/protected-baseline.md`（Require linear history）
 
 ## 3. 起分支名 / 选分支模型
-- 核心：`builtin/flows/gitflow.md`、`builtin/flows/github-flow.md`
+- 核心：`builtin/branch/naming.md`（前缀白名单、字符集、长度）、`builtin/flows/gitflow.md`、`builtin/flows/github-flow.md`
 - 扩展：`builtin/flows/trunk-based.md`（短分支 + 特性开关）、`builtin/anti-patterns/direct-push-main.md`
 
 ## 4. 开 PR / 做评审
