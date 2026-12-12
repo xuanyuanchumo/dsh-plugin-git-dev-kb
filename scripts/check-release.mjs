@@ -27,11 +27,19 @@ for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'READM
 
 const indexPath = path.join(ROOT, 'kb', 'meta', 'search-index.json')
 const sourcePath = path.join(ROOT, 'kb', 'meta', 'source.json')
+const coveragePath = path.join(ROOT, 'kb', 'meta', 'coverage.json')
 if (!existsSync(indexPath)) errors.push('缺少 kb/meta/search-index.json（先跑 rebuild-index）')
 else if (existsSync(sourcePath)) {
   const idx = JSON.parse(readFileSync(indexPath, 'utf8'))
   const src = JSON.parse(readFileSync(sourcePath, 'utf8'))
   if ((idx.entries ?? []).length !== src.entryCount) errors.push(`索引条目 ${idx.entries.length} ≠ source.entryCount ${src.entryCount}`)
+  // 覆盖报告不能与索引脱节：两个产物同源，数量不同说明有一边是旧的。
+  if (!existsSync(coveragePath)) errors.push('缺少 kb/meta/coverage.json（先跑 npm run kb:coverage）')
+  else {
+    const cov = JSON.parse(readFileSync(coveragePath, 'utf8'))
+    if (cov.entryCount !== src.entryCount) errors.push(`覆盖报告条目 ${cov.entryCount} ≠ source.entryCount ${src.entryCount}`)
+    if ((cov.shortLayers ?? []).length) errors.push(`覆盖报告存在短层：${cov.shortLayers.join(', ')}`)
+  }
 }
 
 const declared = (manifest.contributes?.['x-tool-namespaces'] ?? []).flatMap((n) => (n.tools ?? []).map((t) => n.publicPrefix + t))
@@ -44,7 +52,7 @@ if (errors.length) {
 
 // 生成 SHA256SUMS（顶层权威产物）
 const sums = []
-for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/meta/search-index.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
+for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/COVERAGE.md', 'kb/meta/search-index.json', 'kb/meta/coverage.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
   const p = path.join(ROOT, rel)
   if (existsSync(p)) sums.push(`${createHash('sha256').update(readFileSync(p)).digest('hex')}  ${rel}`)
 }

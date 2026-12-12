@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.3.0
-updated: 2026-12-03
+version: 0.4.0
+updated: 2026-12-13
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.4.0 复核
+
+本轮新增的 `kb/COVERAGE.md`、`kb/meta/coverage.json`、`scripts/kb-coverage.mjs`、`scripts/feedback-report.mjs` 全部为本项目自有实现（`overrides/teamOnly/六层计数` 的口径由本项目 `LAYERS` 常量定义），未复制参考插件的代码或文档正文；新增两条 L5 反模式依据 Git / GitHub 官方文档（凭据轮换、最小权限）与 Actions 安全指南，阅读后自行改写。
 
 ## 许可
 

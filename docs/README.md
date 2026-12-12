@@ -2,8 +2,8 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.3.0
-updated: 2026-12-03
+version: 0.4.0
+updated: 2026-12-13
 owner: devops-team
 source_of_truth:
   - docs/doc-manifest.json

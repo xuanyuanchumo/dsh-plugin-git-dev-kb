@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-03T06:22:54.352Z",
+  "builtAt": "2026-12-12T18:13:11.686Z",
   "entries": [
     {
       "id": "anti-patterns/direct-push-main",
@@ -34,6 +34,87 @@
       "relPath": "builtin/anti-patterns/direct-push-main.md",
       "body": "\n## 规则\n\n禁止直接在受保护分支（main/master/develop）上开发或推送。所有变更须经 feature 分支 + PR + CI。\n\n## 正例\n\n```\ngit switch -c feature/ABC-123-login-refresh\n# 开发、提交、推送、开 PR\n```\n\n## 反例\n\n```\ngit checkout main\ngit commit -am \"hotfix\"\ngit push origin main\n```\n\n绕过评审与 CI，污染主干历史。\n\n## 判定方法\n\n`gitkb_check target=branch` 对 main/develop 报 BR-004 error；开启门禁后 `git push origin main` 会被拦截。\n",
       "sha256": "fc0612e96f306734c1a8e469663d516d3f9e57dd149945a3090e0d8baba51503"
+    },
+    {
+      "id": "anti-patterns/leaked-secret-not-rotated",
+      "title": "反模式：密钥泄露后只删文件不轮换",
+      "type": "anti-pattern",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit",
+        "ci",
+        "release"
+      ],
+      "tool": [
+        "git",
+        "github"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-13",
+      "owner": "security-team",
+      "tags": [
+        "反模式",
+        "密钥",
+        "泄露",
+        "轮换",
+        "历史"
+      ],
+      "rule_refs": [
+        "SEC-001",
+        "SEC-002"
+      ],
+      "deprecated_by": null,
+      "applies_when": "提交里出现 token / 私钥，随后用一次新提交删除该文件并宣称「已处理」时",
+      "layer": "builtin",
+      "relPath": "builtin/anti-patterns/leaked-secret-not-rotated.md",
+      "body": "\n## 规则\n\n密钥一旦进入提交历史就视为**已泄露**：删文件、`git rm`、`rebase` 都只是让它在最新树里看不见，旧对象仍在本地与远端（fork、CI 缓存、克隆）。正确处理顺序固定：\n\n1. **先轮换/吊销**（改密码、撤销 token、换 key），让旧凭据立刻失效；\n2. 再清理历史（`git filter-repo` 或平台 secret scanning 的撤销建议）并强推；\n3. 最后补防：开启 push protection，把该模式加进扫描规则。\n\n只做第 2 步不做第 1 步，等于把有效凭据留给任何拿到旧克隆的人。\n\n## 正例\n\n```\n# 1) 平台上先 revoke token，签发新 token 存入 Secrets\n# 2) 清理历史并强推（共享分支需先广播）\ngit filter-repo --path config/credentials.json --invert-paths\n# 3) 开启 push protection，提交前本地扫描\n```\n\n## 反例\n\n```\ngit rm config/credentials.json\ngit commit -m \"chore: remove credentials\"\ngit push\n# 旧 token 仍然有效，历史里仍可检出\n```\n\n## 判定方法\n\n`gitkb_check target=secret` 对含私钥块 / token 的内容报 SEC-001、SEC-002；对历史已存在的泄露，用平台的 secret scanning 告警核对「是否已 revoke」。`gitkb_audit` 检查仓库是否有 `.gitattributes` 等基础防线的同时，应人工确认告警状态为 revoked 而非 dismissed。\n",
+      "sha256": "657f05e91098cba02e596bb61c86e26254225216355dc6297a23bd0f37cbfc90"
+    },
+    {
+      "id": "anti-patterns/loosen-checks-to-pass",
+      "title": "反模式：为让流水线变绿而放宽检查",
+      "type": "anti-pattern",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "ci",
+        "review"
+      ],
+      "tool": [
+        "github",
+        "git"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P0",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-13",
+      "owner": "devops-team",
+      "tags": [
+        "反模式",
+        "CI",
+        "权限",
+        "绕过",
+        "continue-on-error"
+      ],
+      "rule_refs": [
+        "WF-001",
+        "WF-006"
+      ],
+      "deprecated_by": null,
+      "applies_when": "为了让失败的 workflow 通过，改权限、加 continue-on-error 或注释掉检查步骤时",
+      "layer": "builtin",
+      "relPath": "builtin/anti-patterns/loosen-checks-to-pass.md",
+      "body": "\n## 规则\n\n流水线失败要修**代码或配置**，不能修**检查**。以下三种改法属于反模式，评审必须拦下：\n\n1. 把 `permissions` 放宽成 `write-all` 或默认写权限，只为让某一步能跑；\n2. 给关键 job / step 加 `continue-on-error: true`，让失败不算失败；\n3. 注释掉或删掉 lint / test / secret-scan 步骤，或改用 `pull_request_target` 拿到 secrets。\n\n放宽权限与 `pull_request_target` 都会扩大凭据暴露面；`continue-on-error` 把门禁变成装饰。\n\n## 正例\n\n```yaml\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@<40 位 SHA>\n      - run: npm ci && npm test        # 失败就是失败，不加 continue-on-error\n```\n\n## 反例\n\n```yaml\npermissions: write-all                # 只为让发布步骤能推 tag\njobs:\n  test:\n    steps:\n      - run: npm test\n        continue-on-error: true       # 测试挂了也算绿\n      # - run: npx secret-scan         # 扫出密钥，先注释掉\n```\n\n## 判定方法\n\n`gitkb_check target=workflow` 报 WF-001（缺少 permissions 或声明过宽）与 WF-006（使用 pull_request_target）；`gitkb_audit` 会把该 workflow 计入设施盘点。改回最小权限后重跑同一校验，应只剩与被改代码相关的问题。\n",
+      "sha256": "079574bf8a57a2831bc3204e7a154533f050c9133909881795dc67842552c0ac"
     },
     {
       "id": "branch/protected-baseline",

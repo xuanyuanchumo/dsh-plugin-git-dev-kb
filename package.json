@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "DSH 插件：团队 Git/GitHub 工程规范知识库 + 只读前置校验 + 可选提交门禁。离线、零运行时依赖、可溯源。",
   "keywords": [
     "dsh",
@@ -53,6 +53,8 @@
     "selfcheck": "node scripts/selfcheck.mjs",
     "lint:kb": "node scripts/lint-kb.mjs",
     "rebuild-index": "node scripts/rebuild-index.mjs",
+    "kb:coverage": "node scripts/kb-coverage.mjs",
+    "feedback:report": "node scripts/feedback-report.mjs",
     "measure-schemas": "node scripts/measure-schemas.mjs",
     "validate:manifest": "node scripts/validate-manifest.mjs",
     "version:check": "node scripts/sync-version.mjs --check",
@@ -66,7 +68,7 @@
     "check:release": "node scripts/check-release.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "smoke": "node scripts/smoke.mjs",
-    "verify": "node scripts/rebuild-index.mjs && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/check-trace.mjs && node scripts/check-install.mjs && node scripts/verify-eol.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/smoke.mjs && node scripts/measure-schemas.mjs",
+    "verify": "node scripts/rebuild-index.mjs && node scripts/kb-coverage.mjs --check && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/check-trace.mjs && node scripts/check-install.mjs && node scripts/verify-eol.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/smoke.mjs && node scripts/measure-schemas.mjs",
     "prepack": "node scripts/prepack.mjs"
   },
   "peerDependencies": {

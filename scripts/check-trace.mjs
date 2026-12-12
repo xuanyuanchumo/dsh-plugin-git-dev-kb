@@ -3,7 +3,8 @@
  * 需求追溯门禁：
  *   1. 需求文档里的每个 FR-* 必须在追溯矩阵中出现，反之亦然；
  *   2. 同一编号不得在需求文档间重复（防止命名空间冲突再次发生）；
- *   3. 状态必须是四类之一；规划中必须写目标版本；非目标必须写原因；
+ *   3. 状态必须是四类之一；规划中必须写目标版本（形如 0.5.0，不绑死某个具体版本号，
+ *      避免每次发版都要改门禁）；非目标必须写原因；
  *   4. 「已实现 / 部分实现」列出的每个证据路径必须真实存在。
  * 任一失败即非零退出，接入 `npm run verify`。
  */
@@ -15,6 +16,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const REQ_DOCS = ['docs/01-需求/需求分析.md', 'docs/01-需求/附录-工程与落地.md']
 const MATRIX = 'docs/01-需求/需求追溯矩阵.md'
 const STATUS = new Set(['已实现', '部分实现', '规划中', '非目标'])
+/** 目标版本形态：任意 semver 三元组；门禁只验「写了版本」，不验「是哪个版本」。 */
+const TARGET_VERSION_RE = /\d+\.\d+\.\d+/
 
 const errors = []
 
@@ -59,7 +62,7 @@ for (const [id, row] of matrixRows) {
     continue
   }
   counts[row.status]++
-  if (row.status === '规划中' && !row.note.includes('0.3.0')) errors.push(`${id}: 规划中必须写明目标版本（当前 0.3.0）`)
+  if (row.status === '规划中' && !TARGET_VERSION_RE.test(row.note)) errors.push(`${id}: 规划中必须写明目标版本（如 0.5.0）`)
   if (row.status === '非目标' && !row.note) errors.push(`${id}: 非目标必须写明原因`)
   if (row.status === '已实现' || row.status === '部分实现') {
     const paths = row.evidence.split('、').map((s) => s.trim()).filter(Boolean)

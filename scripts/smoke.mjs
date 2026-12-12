@@ -38,6 +38,10 @@ const failures = []
 let passed = 0
 const check = (ok, label) => { console.log(`${ok ? '✅' : '❌'} ${label}`); if (ok) passed++; else failures.push(label) }
 
+// 扫描结果按 cwd 缓存 10s：冒烟里同一仓库会被多条用例复用，必须在「验证宿主 subprocess 契约」
+// 之前清掉缓存，否则拿到缓存结果、看不到 spawn 调用（用例会假失败）。
+const { clearScanCache } = await import('../lib/scan/repo.js')
+
 // ── 假 harness ─────────────────────────────────────────────────
 function makeCtx(overrides = {}) {
   const reg = { tools: {}, skills: [], commands: [], sections: [], listeners: {}, settings: 0, warns: [] }
@@ -169,6 +173,7 @@ const fakeSubprocess = {
 }
 const { ctx: sctx, reg: sreg } = makeCtx({ subprocess: fakeSubprocess })
 await apply(sctx, {})
+clearScanCache()
 const sr = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
 check(spawnSpec?.argv?.[0] === 'git' && spawnSpec?.argv?.[1] === 'log', 'scan 经 ctx.subprocess 显式 argv（不经 shell）')
 check(Array.isArray(sr.recentCommits) && sr.recentCommits.length === 2, 'collected stdout 正确解析')
@@ -203,6 +208,23 @@ await vGate(shell('git commit -m "fix(a): ok"'), async () => { vNext++; return {
 flag = false
 await vGate(shell('git commit -m "更新了代码。"'), async () => { vNext++; return { kind: 'allow' } })
 check(vNext === 2, 'volatile enabled 翻转即时生效（无需重挂载）')
+
+// ── 配置错误行号（FR-EDGE-03）与扫描缓存（FR-CTX-04）──────────
+const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+const { tmpdir } = await import('node:os')
+const badRepo = mkdtempSync(join(tmpdir(), 'gitkb-smoke-'))
+try {
+  mkdirSync(join(badRepo, '.dsh'))
+  writeFileSync(join(badRepo, '.dsh', 'git-dev-kb.yml'), 'commit:\n  types: [feat]\n  subjectMax: 500\n', 'utf8')
+  const bad = await sreg.tools.gitkb_check.execute({ target: 'commit', content: 'feat: 标题\n', cwd: badRepo })
+  check(/第 3 行/.test(bad.text) && /降级/.test(bad.text), '仓库配置非法 → 结论里带行号与降级提示')
+} finally {
+  rmSync(badRepo, { recursive: true, force: true })
+}
+clearScanCache()
+const warm1 = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
+const warm2 = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
+check(warm1.ok && warm2.cached === true && /缓存/.test(warm2.text), '二次扫描命中缓存并在文本中标注')
 
 if (failures.length) {
   console.error(`\n${failures.length} 项失败`)

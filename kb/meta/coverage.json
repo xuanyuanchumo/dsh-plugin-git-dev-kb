@@ -1,0 +1,90 @@
+{
+  "builtAt": "2026-12-12T18:13:11.686Z",
+  "kbVersion": "0.2.0",
+  "entryCount": 23,
+  "layers": {
+    "builtin": 23,
+    "team": 0
+  },
+  "effective": 23,
+  "overrides": [],
+  "teamOnly": [],
+  "contentLayers": [
+    {
+      "id": "L1",
+      "name": "分支与流程模型",
+      "teamOnly": false,
+      "count": 3,
+      "ok": true,
+      "entries": [
+        "flows/gitflow",
+        "flows/github-flow",
+        "flows/trunk-based"
+      ]
+    },
+    {
+      "id": "L2",
+      "name": "提交规范",
+      "teamOnly": false,
+      "count": 4,
+      "ok": true,
+      "entries": [
+        "commits/breaking-change",
+        "commits/message-format",
+        "commits/rebase-linear",
+        "commits/signing"
+      ]
+    },
+    {
+      "id": "L3",
+      "name": "PR 与评审规范",
+      "teamOnly": false,
+      "count": 4,
+      "ok": true,
+      "entries": [
+        "pr/pr-template",
+        "pr/review-checklist",
+        "review/codeowners",
+        "review/merge-queue"
+      ]
+    },
+    {
+      "id": "L4",
+      "name": "CI/CD 与工程设施",
+      "teamOnly": false,
+      "count": 8,
+      "ok": true,
+      "entries": [
+        "ci/actions-permissions",
+        "hygiene/gitattributes-eol",
+        "hygiene/gitignore",
+        "hygiene/large-files",
+        "release/semver-changelog",
+        "release/tags-releases",
+        "security/secret-scanning",
+        "security/supply-chain"
+      ]
+    },
+    {
+      "id": "L5",
+      "name": "反模式与故障案例",
+      "teamOnly": false,
+      "count": 3,
+      "ok": true,
+      "entries": [
+        "anti-patterns/direct-push-main",
+        "anti-patterns/leaked-secret-not-rotated",
+        "anti-patterns/loosen-checks-to-pass"
+      ]
+    },
+    {
+      "id": "L6",
+      "name": "团队特有约定",
+      "teamOnly": true,
+      "count": 0,
+      "ok": true,
+      "entries": []
+    }
+  ],
+  "shortLayers": []
+}

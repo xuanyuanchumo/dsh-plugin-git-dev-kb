@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.0 (2026-12-13)
+
+本轮聚焦「治理闭环 + 可诊断性 + 新鲜度成本」，把 4 条长期挂在「部分实现 / 规划中」的需求做成可执行门禁。
+
+### Added
+
+- **配置错误行号（FR-EDGE-03）**：`parseYaml(src,{withLines:true})` 记录「键路径 → 行号」，`loadRepoConfig` 的错误信息变成 `第 N 行：<键路径> <原因>`，并返回 `error.line`。错误不再只写日志：`gitkb_check` / `/gitkb-check` 在结论末尾追加降级提示（新增输出字段 `configError`），`/gitkb-status` 的 `config=` 行同步带行号。
+- **知识库覆盖报告（FR-KB-08）**：`scripts/kb-coverage.mjs` 生成 `kb/COVERAGE.md`（人读）与 `kb/meta/coverage.json`（机读）：builtin←team 同 id 覆盖表、team 独有条目、去重后生效数、六层计数与短层。`npm run kb:coverage` 刷新，`verify` 第 2 道门 `--check` 比对一致性并断言 L1–L5 每层 ≥3（L6 只统计）。`check-release` 追加「覆盖报告条目数 = 索引条目数、无短层」互校，`SHA256SUMS` 增列两个产物（11 → 13 项）。
+- **反馈聚合（FR-GV-04）**：`scripts/feedback-report.mjs`（`npm run feedback:report`）跨会话读取 `plugin:git-dev-kb/feedback` 记录，按 `(kind, entryId)` 计数排序，输出次数 / 最近时间 / 最多 3 条去重备注，支持 `--json` 与 `--limit`。
+- **L5 反模式补齐（FR-KB-01）**：新增 `anti-patterns/loosen-checks-to-pass`（为过 CI 放宽权限 / `continue-on-error` / 注释掉检查）与 `anti-patterns/leaked-secret-not-rotated`（泄露后只删文件不轮换），六层每层 ≥3 由门禁断言。
+- **双缓存（FR-CTX-04）**：`scanRepo` 按「HEAD 内容 + HEAD/packed-refs/refs-heads 的 mtime:size」指纹 + 10s TTL 缓存（TTL 兜住 `feature/x` 这类只改子目录 mtime 的新增分支），容量 16，`clearScanCache()` 可强制刷新，结果带 `cached:true` 且展示层标注「10s 内复用」；`loadIndex` 按索引文件 mtime 缓存解析结果，`clearIndexCache()` 可清。
+- 测试 122 → 138 条（新增 `config-line` 6、`cache` 4、`kb-coverage` 3、`feedback-report` 3），冒烟 42 → 44 项（配置错误行号外露、二次扫描命中缓存）。
+
+### Changed
+
+- **检索排序：反模式分区**。查询不含「反模式 / anti-pattern / 踩坑 / 错误示范」时，`type: anti-pattern` 的候选整体排在正例之后（`rank` 一路带进同主题折叠，避免被分数还原）。新增反模式条目后，「密钥泄露」仍以 `security/secret-scanning` 为首条，反模式退到对照位。
+- `scripts/check-trace.mjs` 的「规划中必须写目标版本」由硬编码 `0.3.0` 改为「任意 semver 三元组」——发版不再需要改门禁脚本。
+- `kb/README.md`、`README(.en).md`、`docs/**` 的条目数 / 测试数 / 冒烟数 / 验收门顺序与 0.4.0 对齐；`docs/01-需求/附录-术语与规则.md` 新增「附录 D 六层内容结构与主题目录映射」。
+- `docs/05-测试/测试与验收.md` 手工验收补 3 条：配置错误行号外露、缓存标注与切分支立即失效、反馈聚合可读。
+
+### Fixed
+
+- `scripts/smoke.mjs` 在扫描缓存引入后复用同一仓库会拿到缓存结果、看不到 `ctx.subprocess` 调用（3 项假失败）：用例前显式 `clearScanCache()`。
+
 ## 0.3.0 (2026-12-13)
 
 ### Fixed

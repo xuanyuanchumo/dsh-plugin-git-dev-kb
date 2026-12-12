@@ -11,7 +11,7 @@
 - `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位；`background:true` 经宿主 `ctx.jobs` 后台执行，不可用时同步降级并明示。
 - `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow / Release / 依赖更新模板。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
-- 21 条知识条目（提交/历史/分支/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md`。
+- 23 条知识条目（提交/历史/分支/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件/反模式）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md`。
 - 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|audit|status` 命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
 - 仓库级 `.dsh/git-dev-kb.yml`：flow / type 白名单 / 分支正则 / 规则开关与 severity / 门禁参数（解析失败降级，不阻断）。
@@ -64,10 +64,12 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
-npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
-npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（42 项）
+npm run verify          # rebuild + kb-coverage + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
+npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（44 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）
+npm run kb:coverage     # 重生成 builtin/team 覆盖报告与六层计数（改知识库后必跑）
+npm run feedback:report # 汇总会话里的 gitkb_feedback 记录（按类型×条目计数排序）
 npm run check:release
 ```
 

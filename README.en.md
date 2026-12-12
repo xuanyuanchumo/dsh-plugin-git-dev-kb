@@ -11,7 +11,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_audit`: repo-wide hygiene audit (EOL policy, owners, CI, license, changelog) with a 0–100 score; `background:true` runs via host `ctx.jobs`, falling back to synchronous execution when unavailable.
 - `gitkb_template`: commit / PR / CODEOWNERS / workflow / release / dependency-update templates.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
-- 21 knowledge entries plus scenario navigation (`kb/meta/topics.md`) and a generated entry index (`kb/INDEX.md`).
+- 23 knowledge entries plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`) and a coverage report (`kb/COVERAGE.md`).
 - Skill `git-dev-kb`, `/gitkb-check|search|read|scan|audit|status` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
@@ -64,6 +64,8 @@ Full fields and defaults: the Schemastery schema in `lib/config.js` and the deta
 npm run rebuild-index
 npm run verify
 npm run smoke
+npm run kb:coverage        # regenerate builtin/team coverage report + six-layer counts
+npm run feedback:report    # aggregate gitkb_feedback records across session logs
 npm run install:check
 npm run repair:session-log -- <sessions-dir> [--dry-run]
 npm run check:release
