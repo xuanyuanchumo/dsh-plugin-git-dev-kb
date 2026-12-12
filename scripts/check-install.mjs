@@ -69,7 +69,18 @@ if (typeof enginesDsh === 'string') {
   for (const v of VERIFIED_HOSTS.dsh) {
     ok(satisfies(v, enginesDsh), `engines.dsh "${enginesDsh}" 不覆盖已验证宿主 dsh ${v}`)
   }
-  ok(!satisfies('0.3.0', enginesDsh), 'engines.dsh 上界应诚实排除未验证的 0.3.0')
+  // 前向兼容：宿主小版本升级不应强制作废本插件，范围必须覆盖整条 0.2.x / 0.3.x 线；
+  // 同时必须有有限上界，不能写成 `*` 或 `>=x` 无上界（那是虚假承诺）。
+  ok(/[<]/.test(enginesDsh), 'engines.dsh 必须有有限上界（禁止 * / 无上界写法）')
+  for (const v of ['0.2.4-rc.1', '0.2.5', '0.3.0-rc.1', '0.3.9']) {
+    ok(satisfies(v, enginesDsh), `engines.dsh "${enginesDsh}" 未前向覆盖宿主 ${v}（升级宿主即被迫发版）`)
+  }
+  // 安装期范围与运行时闸门必须同一口径：下界取 engines.dsh 的 `>=` 版本并与 host-floor 的 FLOOR 对齐。
+  const floorSrc = readFileSync(path.join(ROOT, 'lib/host-floor.js'), 'utf8')
+  const floor = /FLOOR\s*=\s*'([^']+)'/.exec(floorSrc)?.[1]
+  ok(typeof floor === 'string' && floor.length > 0, 'lib/host-floor.js 未定义 FLOOR')
+  const lowerBound = /^>=\s*([^\s]+)/.exec(String(enginesDsh).trim())?.[1]
+  ok(lowerBound === floor, `engines.dsh 下界(${lowerBound}) 与运行时 FLOOR(${floor}) 必须一致`)
 }
 
 // ── 5. peer 范围覆盖桌面真实宿主包 ─────────────────────────────

@@ -12,11 +12,12 @@ whenToUse: 写 commit、开 PR、配 workflow、做仓库体检、问某个流�
 
 1. `gitkb_repo_scan` —— 识别当前仓库 flow 与目标分支；识别失败返回 unknown，先向用户确认，禁止猜测。
 2. `gitkb_search` —— 按 flow/stage 过滤检索规范，拿到带 `[kb:id@version]` 的条目。
-3. （如需生成）按模板产出 commit / PR / workflow 候选。
-4. `gitkb_check` —— 对候选做前置校验。
-5. 需要盘点整个仓库的规范设施（.gitattributes / CODEOWNERS / CI / 许可证）时，用 `gitkb_audit`；大仓或用户要求后台时传 `background:true`（jobs 不可用会自动同步执行并明示）。
-6. 输出结论，每条规范后标注 `[kb:id@version]`。
-7. 发现条目召回不准、内容过期或规则误判时，用 `gitkb_feedback` 登记（kind + entry_id + note），供团队修订聚合。
+3. 需要完整规则正文（片段不够、要看边界条件或示例）时用 `gitkb_read`（id 或 relPath + 行号窗口），不要凭片段猜规则。
+4. （如需生成）按模板产出 commit / PR / workflow 候选。
+5. `gitkb_check` —— 对候选做前置校验。
+6. 需要盘点整个仓库的规范设施（.gitattributes / CODEOWNERS / CI / 许可证）时，用 `gitkb_audit`；大仓或用户要求后台时传 `background:true`（jobs 不可用会自动同步执行并明示）。
+7. 输出结论，每条规范后标注 `[kb:id@version]`。
+8. 发现条目召回不准、内容过期或规则误判时，用 `gitkb_feedback` 登记（kind + entry_id + note），供团队修订聚合。
 
 ## 硬约束
 

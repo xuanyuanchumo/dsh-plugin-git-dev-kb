@@ -6,19 +6,21 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 
 - `gitkb_repo_scan`: read-only detection of repo flow and target branch; injects repo context once per session via `agent.inject` (toggleable).
 - `gitkb_search`: three-way fusion retrieval (context filters / offline semantic groups / BM25) with `[kb:id@version]` provenance.
+- `gitkb_read`: read a full entry by id or relPath (with a line window); searches return snippets, this reads the whole rule, and out-of-tree paths are rejected.
 - `gitkb_check`: pre-checks for commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS; results persisted as session events.
 - `gitkb_audit`: repo-wide hygiene audit (EOL policy, owners, CI, license, changelog) with a 0–100 score; `background:true` runs via host `ctx.jobs`, falling back to synchronous execution when unavailable.
 - `gitkb_template`: commit / PR / CODEOWNERS / workflow / release / dependency-update templates.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
 - 21 knowledge entries plus scenario navigation (`kb/meta/topics.md`) and a generated entry index (`kb/INDEX.md`).
-- Skill `git-dev-kb`, `/gitkb-check|search|scan|audit|status` commands, hard-rules prompt section.
+- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|audit|status` commands, hard-rules prompt section.
+- Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
 
 ## Installation
 
-Compatible with DSH `0.2.2-rc.1`+ (including prereleases; verified against desktop host `0.2.3-alpha.2`, see `engines.dsh`; `npm run install:check` reproduces the gate). Zero runtime dependencies, offline.
+Compatible with DSH `0.2.2-rc.1` through the whole `0.3.x` line (`engines.dsh` = `>=0.2.2-rc.1 <0.4.0`; verified against desktop host `0.2.3-alpha.2`; `npm run install:check` reproduces the gate and asserts forward coverage). Zero runtime dependencies, offline.
 
 ```bash
 # CLI: forwarded to pnpm, installed into the profile and auto-added to bundles

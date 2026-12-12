@@ -64,10 +64,10 @@ const { apply } = await import('../lib/index.js')
 // ── 默认挂载：注册齐全 ─────────────────────────────────────────
 const { ctx, reg } = makeCtx()
 await apply(ctx, {})
-const TOOL_NAMES = ['gitkb_search', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_feedback']
-check(TOOL_NAMES.every((n) => reg.tools[n]), `六工具注册齐全（${Object.keys(reg.tools).length}）`)
+const TOOL_NAMES = ['gitkb_search', 'gitkb_read', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_feedback']
+check(TOOL_NAMES.every((n) => reg.tools[n]), `七工具注册齐全（${Object.keys(reg.tools).length}）`)
 check(reg.skills.length === 1 && !reg.skills[0].content.includes('{{KB_ROOT}}'), '技能注册且 {{KB_ROOT}} 已替换')
-check(reg.commands.length === 5, `五命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
+check(reg.commands.length === 6, `六命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
 check(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'), '硬规则提示段注册')
 check(typeof reg.listeners['tools/pre-execute'] === 'function', '门禁 waterfall 监听器挂载')
 check(reg.settings === 1, 'settings.configure 注册（volatile 表单投影）')
@@ -99,8 +99,16 @@ const t2 = await call('gitkb_template', { kind: 'release' })
 check(t2.content.includes('破坏性变更'), 'template release 可用（FR-KB-04）')
 const t3 = await call('gitkb_template', { kind: 'dependency-update' })
 check(t3.content.includes('锁文件'), 'template dependency-update 可用（FR-KB-04）')
-const f1 = await call('gitkb_feedback', { kind: 'outdated', entry_id: 'builtin/flows/gitflow' })
+const f1 = await call('gitkb_feedback', { kind: 'outdated', entry_id: 'flows/gitflow' })
 check(f1.ok === true && f1.persisted === false, 'feedback 无会话时降级（persisted=false）')
+const rd = await call('gitkb_read', { id: 'flows/gitflow' })
+check(rd.id === 'flows/gitflow' && /\[kb:flows\/gitflow@/.test(rd.text) && rd.totalLines > 0, 'read 读取条目全文并带 id@version 引用')
+const rdWin = await call('gitkb_read', { id: 'flows/gitflow', start_line: 2, max_lines: 5 })
+check(rdWin.startLine === 2 && rdWin.endLine <= 6, 'read 支持行号窗口')
+const eolEmpty = await call('gitkb_check', { target: 'gitattributes', content: '' })
+check(eolEmpty.violations?.some((v) => v.rule_id === 'EOL-000'), 'check 空 .gitattributes 可达 EOL-000（工具入口）')
+const coEmpty = await call('gitkb_check', { target: 'codeowners', content: '' })
+check(coEmpty.violations?.some((v) => v.rule_id === 'CO-000'), 'check 空 CODEOWNERS 可达 CO-000（工具入口）')
 
 // ── 会话接缝：inject 幂等 + 事件持久化（FR-HOST-10/12）────────
 const events = []

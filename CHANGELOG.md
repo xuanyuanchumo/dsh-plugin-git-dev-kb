@@ -1,11 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-13)
+
+### Fixed
+
+- **仓库扫描看不到命名空间分支**：`refs/heads` 下 `feature/x`、`release/1.0` 是目录，旧实现只收 `isFile()` 的顶层项，导致 `feature/*` `release/*` 全部丢失、flow 误判（`main + feature/*` 被当成 `trunk`）。改为递归遍历。
+- **不读 `.git/packed-refs`**：克隆 / `git gc` 后大多数分支只在打包文件里，现合并 loose + packed 两源。
+- **`currentBranch` 取目录首项**：改为解析 `HEAD`；detached 时返回 `detached:true` 与短 SHA，不再谎报分支名。
+- **worktree / submodule 的 `.git` 是文件**：按 `gitdir:` 解析，refs 走 `commondir`。
+- **EOL-000 / CO-000 不可达**：`check()` 在分发前把空内容一律拒绝，而空 `.gitattributes` / `CODEOWNERS` 本身就是规则结论。现在这两个 target 放行空串，其余 target 保持拒绝。
+- **桌面端仓库配置永不生效**：工具与门禁都用 `process.cwd()`（桌面端是应用安装目录）读 `.dsh/git-dev-kb.yml`。新增 `lib/cwd.js`，按 `显式 cwd → session.header.cwd → process.cwd()` 解析；门禁改为每次判定按会话 cwd 解析并做 5s 缓存。
+- **结果截断按字符而非字节**：CJK 一字 3 字节，旧实现可超出 64 KiB 近 3 倍；改为 UTF-8 字节级截断且不切坏字符。
+- **检索空命中兜底不确定**：改为按 id 排序取前 3，跨平台稳定。
+- **语义组子串误命中**：ASCII 词改按词边界（`ci` 不再命中 `decision`），扩展匹配加复数还原。
+- **`/gitkb-check` 输出原始 JSON**：`check()` 不产出 `text`，命令现在走与工具同一套格式化。
+- **审计 `hasFile` 对断链软链抛异常**：改用 dirent 判断类型，不跟随符号链接。
 
 ### Added
 
-- `scripts/repair-session-log.mjs`（`npm run repair:session-log`）：存量会话日志迁移。0.2.0 及更早版本写入的 `git-dev-kb/*` 非 ignorable 事件会让宿主拒绝加载整份历史，本工具就地迁移为 `plugin:git-dev-kb/*` + `ignorable:true`（只重编码受影响帧，seq/time/data 原样、其余帧字节不动），自动生成 `.bak-<时间戳>` 备份，支持 `--dry-run` / `--no-backup`，写入前自校验帧数/行数/seq 序列不变；非本插件的历史类型只报告不改。
+- `gitkb_read` 工具 + `/gitkb-read` 命令：按 `id` 或 `relPath` 读条目全文，支持行号窗口，路径越界拒绝。检索只给 500 字片段，此前模型无法读到规则全文（对标成熟插件的 search/read 双工具范式）。
+- `lib/format.js`：工具与命令共用校验/检索/扫描/审计文本，消除两处口径漂移。
+- `gitkb_search` / `gitkb_check` 新增 `cwd` 入参；`gitkb_repo_scan` 输出补 `currentBranch`、`detached`、`headSha`、`branches` 数量与 `code`。
+- 测试 97 → 122 条（分支采集 11、读取/截断 11、空内容规则 3 等），冒烟 38 → 42 项。
+- `scripts/repair-session-log.mjs`（`npm run repair:session-log`）：存量会话日志迁移。0.2.0 及更早版本写入的 `git-dev-kb/*` 非 ignorable 事件会让宿主拒绝加载整份历史，本工具就地迁移为 `plugin:git-dev-kb/*` + `ignorable:true`（只重编码受影响帧，seq/time/data 原样、其余帧字节不动），自动生成 `.bak-<时间戳>` 备份，支持 `--dry-run` / `--no-backup`，写入前自校验帧数/行数/seq 序列不变。
 - `tests/unit/repair-session-log.test.mjs`（6 条）：迁移口径、幂等、不可解析行拒改、备份与 dry-run、撕裂尾帧保留。
+
+### Changed
+
+- `engines.dsh` 由 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2` 放宽为 `>=0.2.2-rc.1 <0.4.0`，peer 同步；运行时下限仍由 `lib/host-floor.js` 的 `FLOOR` 兜底，`check-install` 断言「下界=FLOOR」并新增前向覆盖断言（0.2.4-rc.1 / 0.2.5 / 0.3.0-rc.1 / 0.3.9），宿主小版本升级不再被迫发版。
+- 分支采样超过 1000 条时保留 `main/master/trunk/develop/dev` 控制分支，只裁剪其余分支。
 
 ## 0.2.0 (2026-12-03)
 

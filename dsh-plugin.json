@@ -2,7 +2,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-plugin-git-dev-kb",
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "facets": {
     "host": {
@@ -52,6 +52,7 @@
         "tools": [
           "repo_scan",
           "search",
+          "read",
           "check",
           "audit",
           "template",
@@ -74,6 +75,7 @@
         "tools": [
           "gitkb_repo_scan",
           "gitkb_search",
+          "gitkb_read",
           "gitkb_check",
           "gitkb_audit",
           "gitkb_template",

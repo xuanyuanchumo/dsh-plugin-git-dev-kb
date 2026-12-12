@@ -6,12 +6,14 @@
 
 - `gitkb_repo_scan`：只读识别仓库 flow 与目标分支；每会话首次扫描后经 `agent.inject` 注入仓库上下文（可关）。
 - `gitkb_search`：三路融合检索（上下文过滤 / 离线语义组 / BM25），结果带适用条件、置信度与 `[kb:id@version]` 溯源。
+- `gitkb_read`：按 id 或 relPath 读取条目全文（支持行号窗口）——检索给片段，读全文靠它，路径越界拒绝。
 - `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验；结论落会话事件。
 - `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位；`background:true` 经宿主 `ctx.jobs` 后台执行，不可用时同步降级并明示。
 - `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow / Release / 依赖更新模板。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
 - 21 条知识条目（提交/历史/分支/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md`。
-- 技能 `git-dev-kb` + `/gitkb-check|search|scan|audit|status` 命令 + 硬规则提示段。
+- 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|audit|status` 命令 + 硬规则提示段。
+- 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
 - 仓库级 `.dsh/git-dev-kb.yml`：flow / type 白名单 / 分支正则 / 规则开关与 severity / 门禁参数（解析失败降级，不阻断）。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
@@ -19,7 +21,7 @@
 
 ## 安装
 
-兼容 DSH `0.2.2-rc.1`+（含预发布，已对桌面宿主 `0.2.3-alpha.2` 验证；范围见 `engines.dsh`，`npm run install:check` 可复现校验）。零运行时依赖、离线可用。
+兼容 DSH `0.2.2-rc.1` 起的整条 `0.3.x` 线（`engines.dsh` = `>=0.2.2-rc.1 <0.4.0`；已对桌面宿主 `0.2.3-alpha.2` 验证；`npm run install:check` 可复现校验并断言前向覆盖）。零运行时依赖、离线可用。
 
 ```bash
 # CLI：转发到 pnpm，在 profile 目录安装并自动追加进 bundles
@@ -63,7 +65,7 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
 npm run verify          # rebuild + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
-npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（38 项）
+npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（42 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）
 npm run check:release

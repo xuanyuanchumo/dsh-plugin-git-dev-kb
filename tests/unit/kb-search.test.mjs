@@ -45,3 +45,24 @@ test('tool 过滤生效', () => {
   const r = search('权限', { ci_platform: 'github-actions' })
   assert.ok(r.hits.every((h) => h.applicability.ci_platform.includes('any') || h.applicability.ci_platform.includes('github-actions')))
 })
+
+// 回归（真实端到端实测）：元词「规范」曾把无关条目抬到第一，标题复数形态也拿不到标题分。
+test('排序：主题词压过元词「规范」', () => {
+  const r = search('commit message 规范', {}, { topK: 3 })
+  assert.equal(r.hits[0].id, 'commits/message-format')
+})
+
+test('排序：标题复数（Commits）仍算标题命中', () => {
+  const r = search('如何写 commit', {}, { topK: 3 })
+  assert.equal(r.hits[0].id, 'commits/message-format')
+})
+
+test('异形词归一：泄露命中「泄漏」条目', () => {
+  const r = search('密钥泄露', {}, { topK: 3 })
+  assert.equal(r.hits[0].id, 'security/secret-scanning')
+})
+
+test('纯元词查询仍返回结果（过滤有兜底）', () => {
+  const r = search('规范', {}, { topK: 3 })
+  assert.ok(r.hits.length > 0)
+})

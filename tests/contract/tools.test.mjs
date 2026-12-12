@@ -7,8 +7,8 @@ import { tools } from '../../lib/tools.js'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
 
-test('六个工具齐备且命名前缀正确', () => {
-  assert.equal(tools.length, 6)
+test('七个工具齐备且命名前缀正确', () => {
+  assert.equal(tools.length, 7)
   for (const t of tools) {
     assert.match(t.name, /^gitkb_/)
     assert.equal(t.parameters.type, 'object')

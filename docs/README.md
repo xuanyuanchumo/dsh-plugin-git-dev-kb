@@ -2,7 +2,7 @@
 title: 文档中心
 doc_id: docs-index
 status: current
-version: 0.2.0
+version: 0.3.0
 updated: 2026-12-03
 owner: devops-team
 source_of_truth:

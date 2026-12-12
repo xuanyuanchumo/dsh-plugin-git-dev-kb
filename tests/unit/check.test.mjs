@@ -106,3 +106,22 @@ test('codeowners：规范写法通过', () => {
   const r = check('codeowners', '* @org/core\n/.github/ @org/devops')
   assert.equal(r.ok, true)
 })
+
+test('gitattributes：空文件判 EOL-000（入口不得提前以“内容为空”拒绝）', () => {
+  const r = check('gitattributes', '')
+  assert.equal(r.target, 'gitattributes')
+  assert.equal(r.ok, false)
+  assert.ok(r.violations.some((v) => v.rule_id === 'EOL-000' && v.severity === 'error'))
+})
+
+test('codeowners：空文件判 CO-000', () => {
+  const r = check('codeowners', '   \n\n')
+  assert.equal(r.target, 'codeowners')
+  assert.equal(r.ok, false)
+  assert.ok(r.violations.some((v) => v.rule_id === 'CO-000' && v.severity === 'error'))
+})
+
+test('commit：空内容仍按输入错误拒绝（不放宽）', () => {
+  const r = check('commit', '  ')
+  assert.equal(r.code, 'GITKB_4002')
+})
