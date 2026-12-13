@@ -16,6 +16,12 @@ const manifest = JSON.parse(readFileSync(path.join(ROOT, 'dsh-plugin.json'), 'ut
 const errors = []
 
 if (pkg.version !== manifest.version) errors.push('版本不一致')
+const changelog = readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')
+const topSection = changelog.slice(changelog.search(/^## /m))
+const nextVersion = topSection.slice(1).search(/^## /m)
+const firstSection = nextVersion === -1 ? topSection : topSection.slice(0, nextVersion + 1)
+if (!/受影响规则/.test(firstSection)) errors.push('CHANGELOG 顶部版本段缺少「受影响规则」（先跑 npm run changelog:rules -- --since <上一版>）')
+
 if (pkg.scripts?.postinstall || pkg.scripts?.preinstall || pkg.scripts?.install) errors.push('存在安装期执行脚本')
 
 for (const rel of pkg.files ?? []) {

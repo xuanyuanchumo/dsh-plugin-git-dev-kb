@@ -12,9 +12,12 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_template`: commit / PR / CODEOWNERS / workflow / release / dependency-update templates.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
 - 24 knowledge entries plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`).
-- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|audit|status` commands, hard-rules prompt section.
+- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|branch|audit|status` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
+- Multi-team config: user-level `~/.dsh/git-dev-kb.yml` with `default` + `profiles[]` (remote substring / path prefix); merge order builtin→user→profile→repo, with a source chain in `/gitkb-status`.
+- Branch name generator: `/gitkb-branch <type> <ABC-123|1.4.0> [slug]` follows the active flow, resolves name conflicts, and prints `git switch -c`.
+- Release traceability: `npm run changelog:rules -- --since <prev>` lists affected rule_ids and migration hints; `--check` fails on omissions.
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
 

@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.6.0 (2026-12-13)
+
+本轮聚焦「配置承诺必须兑现」：把三个被接受却没人消费的配置键接通，并补上多团队 Profile、分支名生成与发布记录三条闭环。全部改动离线、只读、零新增运行时依赖。
+
+### Added
+
+- **多仓库 / 多团队 Profile（FR-CF-02）**：用户级 `~/.dsh/git-dev-kb.yml` 支持 `default` 与 `profiles[]`，按 origin URL 子串或路径前缀匹配；合并序 builtin → user-default → 首个命中 profile → 仓库配置（对象深合并、数组整体替换）。`loadEffectiveConfig()` 返回来源链，`/gitkb-status` 显示 `config=builtin ← user-default ← profile:team-a(remote) ← repo`；用户文件坏只丢用户层，单个 profile 坏只跳过该项（带行号）。
+- **分支名生成（FR-GEN-01）**：`lib/generate.js` + `/gitkb-branch <type> <ABC-123|1.4.0> [slug]`。按 flow 限制类型（trunk 仅 feature、github-flow 无 hotfix），issue 大写归一、slug 清洗、release 只认版本号；生成结果再经 `checkBranch` 复验；同名分支（含 `origin/`）顺延 `-2…-9`，并输出 `git switch -c`。
+- **变更日志受影响规则（FR-GV-06）**：`scripts/changelog-rules.mjs`（`npm run changelog:rules -- --since <上一版> [--worktree] [--check]`）从检查器 diff、总表增删、severity/summary 变化与条目 `rule_refs` 回收 rule_id，输出规则表与分组迁移提示；`--check` 校验 CHANGELOG 顶部段覆盖，`check-release` 断言该段存在。
+
+### Fixed
+
+- **`pr.filesWarn` 配置不生效**：`checkPr` 原用常量 30，现读取规则/配置的 `filesWarn`（PR-004 文案同步显示实际阈值），并加单测。
+- **`flow` 配置不生效**：新增 `applyFlowOverride()`，声明优先于推断；工具、命令与会话注入统一采用，gitflow 目标分支取 develop，其余取默认分支，结论附「flow 由仓库配置固定为 X」。
+- **`branch.flow` 无消费方**：新增 `branchPatterns()` 预设——gitflow 全量、github-flow 无 hotfix、trunk 仅 feature；BR-001 按预设判定，并加单测。
+
+### Changed
+
+- 工具、命令、门禁的配置读取统一为 `loadEffectiveConfig()`；仓库配置仍是最高优先级，用户 Profile 只做叠加。
+- 命令 6 → 7、测试 157 → 183、离线冒烟 49 → 50、EOL 文本 149 → 154；`verify` 仍为 14 道门，`check-release` 增加「CHANGELOG 顶部段含受影响规则」断言，SHA256SUMS 仍 15 项。
+- 文档同步：详细设计 §19（Profile / 生成器 / 变更日志 / 配置生效矩阵）、追溯矩阵（FR-CF-02 / FR-GEN-01 / FR-GV-06 转已实现，统计 91 / 4 / 2 / 1）、测试与验收、发布流程、附录、README 与来源复核。
+
+### 受影响规则（0.6.0）
+
+> 差异范围 `e44f647..工作区`；新增 0 / 修改 10 / 删除 0。
+
+| 规则 | 严重度 | 变更 | 说明 |
+| --- | --- | --- | --- |
+| BR-000 | error | 修改 | 分支名为空（实现变更（同编号）） |
+| BR-001 | error | 修改 | 未知分支前缀或不符合命名正则（实现变更（同编号）） |
+| BR-002 | warn | 修改 | 分支名超过 80 字符（实现变更（同编号）） |
+| BR-003 | error | 修改 | 分支名含非法字符（实现变更（同编号）） |
+| BR-004 | error | 修改 | 直接在受保护分支（main/master/develop）上开发（实现变更（同编号）） |
+| PR-000 | error | 修改 | PR 内容为空（实现变更（同编号）） |
+| PR-001 | error | 修改 | PR 标题缺少 type 前缀（实现变更（同编号）） |
+| PR-002 | error | 修改 | PR 描述缺少必填段落（实现变更（同编号）） |
+| PR-003 | warn | 修改 | 未关联 issue 且未标注 no-issue（实现变更（同编号）） |
+| PR-004 | info | 修改 | 变更文件数超过阈值，建议拆分（实现变更、实现变更（同编号）） |
+
+### 迁移提示
+
+- 修改（10）：BR-000、BR-001、BR-002、BR-003、BR-004、PR-000、PR-001、PR-002、PR-003、PR-004 —— 按新判定复核历史提交/分支/PR，CI 可能新增失败项。
+
 ## 0.5.0 (2026-12-13)
 
 本轮把「规则写了但设施没做、设施做了但文档没写」这类**跨文件断裂**变成可执行门禁，并补齐大仓采样与可机改建议。

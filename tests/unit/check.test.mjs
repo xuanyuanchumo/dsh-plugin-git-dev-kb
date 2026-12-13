@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { checkPr } from '../../lib/check/pr.js'
+import { checkBranch } from '../../lib/check/branch.js'
 import { check } from '../../lib/check/index.js'
 
 test('commit：合规首行通过', () => {
@@ -124,4 +126,26 @@ test('codeowners：空文件判 CO-000', () => {
 test('commit：空内容仍按输入错误拒绝（不放宽）', () => {
   const r = check('commit', '  ')
   assert.equal(r.code, 'GITKB_4002')
+})
+
+test('PR-004：filesWarn 可由规则/配置覆盖（不再写死 30）', () => {
+  const content = `# feat(a): x
+
+## 测试说明
+
+## 影响面
+
+Closes #1`
+  const base = { files: 12 }
+  assert.ok(!checkPr(content, base).violations.some((v) => v.rule_id === 'PR-004'))
+  const tight = checkPr(content, { ...base, filesWarn: 10 })
+  assert.ok(tight.violations.some((v) => v.rule_id === 'PR-004' && /10/.test(v.message)))
+})
+
+test('branch.flow：trunk 只接受 feature，github-flow 接受 release/bugfix', () => {
+  assert.equal(checkBranch('bugfix/ABC-1-auth', { flow: 'trunk' }).ok, false)
+  assert.equal(checkBranch('feature/ABC-1-auth', { flow: 'trunk' }).ok, true)
+  assert.equal(checkBranch('release/1.2.0', { flow: 'github-flow' }).ok, true)
+  assert.equal(checkBranch('bugfix/ABC-1-auth', { flow: 'github-flow' }).ok, true)
+  assert.equal(checkBranch('hotfix/ABC-1-auth', { flow: 'github-flow' }).ok, false)
 })

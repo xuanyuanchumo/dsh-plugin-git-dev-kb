@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { inferFlow, scanRepo, collectBranches, readHead, resolveGitDir, planSampling, describeSampling, BIG_REPO_COMMIT_THRESHOLD, BIG_REPO_COMMIT_SAMPLE } from '../../lib/scan/repo.js'
+import { inferFlow, scanRepo, collectBranches, readHead, resolveGitDir, applyFlowOverride, planSampling, describeSampling, BIG_REPO_COMMIT_THRESHOLD, BIG_REPO_COMMIT_SAMPLE } from '../../lib/scan/repo.js'
 
 /** 造一个只有 .git 元数据的假仓库（不需要真实 git 二进制）。 */
 function makeRepo(shape) {
@@ -162,4 +162,16 @@ test('FR-EDGE-02：分支采样同样并入采样说明', () => {
   const note = describeSampling(plan)
   assert.match(note, /1200 个分支/)
   assert.match(note, /活跃分支/)
+})
+
+test('flow 配置覆盖：声明优先于推断，targetBranch 按模型取', () => {
+  const inferred = { ok: true, flow: 'trunk', targetBranch: 'main', confidence: 0.6, fallback: false, mixed: false, note: null, branches: ['main'] }
+  const gitflow = applyFlowOverride(inferred, 'gitflow')
+  assert.equal(gitflow.flow, 'gitflow')
+  assert.equal(gitflow.targetBranch, 'develop')
+  assert.equal(gitflow.configuredFlow, true)
+  assert.match(gitflow.note, /固定为 gitflow/)
+  assert.equal(applyFlowOverride(inferred, 'trunk'), inferred)
+  assert.equal(applyFlowOverride(inferred, 'unknown'), inferred)
+  assert.equal(applyFlowOverride({ ok: false }, 'gitflow').ok, false)
 })

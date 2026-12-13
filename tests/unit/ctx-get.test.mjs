@@ -75,6 +75,6 @@ test('apply 在 inject 守卫宿主下经 ctx.get 完成挂载（hostVersion 不
   assert.ok(reg.tools.gitkb_search, '工具经 ctx.get 注册成功')
   assert.equal(Object.keys(reg.tools).length, 7)
   assert.equal(reg.skills.length, 1)
-  assert.equal(reg.commands.length, 6)
+  assert.equal(reg.commands.length, 7)
   assert.equal(reg.settings, 1)
 })

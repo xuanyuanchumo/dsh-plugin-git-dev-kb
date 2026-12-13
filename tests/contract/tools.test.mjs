@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { tools } from '../../lib/tools.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+// 测试隔离：不读开发者真实 ~/.dsh/git-dev-kb.yml
+process.env.GITKB_HOME = path.join(ROOT, '.tmp-no-home')
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
 
 test('七个工具齐备且命名前缀正确', () => {

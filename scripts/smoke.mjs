@@ -34,6 +34,7 @@ registerHooks({
 })
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+process.env.GITKB_HOME = join(root, '.tmp-no-home')
 const failures = []
 let passed = 0
 const check = (ok, label) => { console.log(`${ok ? '✅' : '❌'} ${label}`); if (ok) passed++; else failures.push(label) }
@@ -71,7 +72,10 @@ await apply(ctx, {})
 const TOOL_NAMES = ['gitkb_search', 'gitkb_read', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_feedback']
 check(TOOL_NAMES.every((n) => reg.tools[n]), `七工具注册齐全（${Object.keys(reg.tools).length}）`)
 check(reg.skills.length === 1 && !reg.skills[0].content.includes('{{KB_ROOT}}'), '技能注册且 {{KB_ROOT}} 已替换')
-check(reg.commands.length === 6, `六命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
+check(reg.commands.length === 7, `七命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
+const branchCmd = reg.commands.find((c) => c.name === 'gitkb-branch')
+const generated = await branchCmd.handler({ rawInput: 'feature ABC-123 login refresh', cwd: root })
+check(generated.kind === 'success' && /feature\/ABC-123-login-refresh/.test(generated.text), 'gitkb-branch 生成合规分支名')
 check(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'), '硬规则提示段注册')
 check(typeof reg.listeners['tools/pre-execute'] === 'function', '门禁 waterfall 监听器挂载')
 check(reg.settings === 1, 'settings.configure 注册（volatile 表单投影）')

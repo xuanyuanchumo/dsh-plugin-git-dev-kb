@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.5.0
+version: 0.6.0
 updated: 2026-12-13
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.6.0 复核
+
+新增的 `lib/generate.js`、用户级 Profile 解析（`loadUserProfiles`/`matchProfiles`/`loadEffectiveConfig`）与 `scripts/changelog-rules.mjs` 均为本项目自有实现：Profile 的匹配与合并口径、分支名生成约束、变更日志的规则回收规则由本项目定义；未复制参考插件代码或文档正文。Git 引用规则、Conventional Commits 与 GitHub 分支命名习惯为依据自行整理。
 
 ## 0.5.0 复核
 
