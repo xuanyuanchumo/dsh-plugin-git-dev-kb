@@ -6,6 +6,8 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { registerHooks } from 'node:module'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 
 const SCHEMA_STUB = `
 const chain = () => { const f = () => f; f.default = () => f; f.volatile = () => f; f.description = () => f; return f }
@@ -119,6 +121,45 @@ const eolEmpty = await call('gitkb_check', { target: 'gitattributes', content: '
 check(eolEmpty.violations?.some((v) => v.rule_id === 'EOL-000'), 'check 空 .gitattributes 可达 EOL-000（工具入口）')
 const coEmpty = await call('gitkb_check', { target: 'codeowners', content: '' })
 check(coEmpty.violations?.some((v) => v.rule_id === 'CO-000'), 'check 空 CODEOWNERS 可达 CO-000（工具入口）')
+check(!!reg.tools.gitkb_check.parameters.properties.meta.properties.filesWarn, 'gitkb_check 声明 meta.filesWarn（团队阈值可覆盖）')
+
+// ── 自定义声明式规则（FR-CF-03 / FR-EDGE-06）──────────────────
+const customDir = mkdtempSync(join(tmpdir(), 'gitkb-smoke-'))
+mkdirSync(join(customDir, '.dsh'), { recursive: true })
+const writeCustom = (extra) => writeFileSync(join(customDir, '.dsh', 'git-dev-kb.yml'), [
+  'custom:',
+  '  rules:',
+  '    - id: X-001',
+  '      target: commit',
+  '      severity: error',
+  '      pattern: 增加',
+  '      message: 改用动词开头',
+  '      fix_hint: 写清具体动作',
+  ...extra,
+  '',
+].join('\n'))
+writeCustom([])
+const cx = await call('gitkb_check', { target: 'commit', content: 'feat(auth): 增加刷新', cwd: customDir })
+check(cx.ok === false && cx.violations.some((v) => v.rule_id === 'X-001'), '自定义规则接入 check（X-001 生效）')
+check(cx.text.includes('（自定义规则）') && cx.text.includes('第 1 行'), '自定义规则渲染行号，不出现 [kb:undefined]')
+check(!cx.text.includes('undefined'), '自定义规则输出无 undefined 引用')
+// 坏规则（未知 target）只跳过该条：同层的 X-001 照常生效，配置不整体失效
+writeCustom([
+  '    - id: X-002',
+  '      target: diff',
+  '      pattern: x',
+  '      message: 坏目标',
+])
+const cy = await call('gitkb_check', { target: 'commit', content: 'feat(auth): 增加刷新', cwd: customDir })
+check(cy.ok === false && cy.violations.some((v) => v.rule_id === 'X-001'), '坏规则被跳过，好规则照常生效')
+check(!String(cy.text).includes('配置无效'), 'custom 单条坏规则不升级为配置整层失效（FR-EDGE-06）')
+rmSync(customDir, { recursive: true, force: true })
+
+// ── /gitkb-status：宿主能力可见（FR-DSH-13）──────────────────
+const statusCmd = reg.commands.find((c) => c.name === 'gitkb-status')
+const st = await statusCmd.handler({ rawInput: '', cwd: root })
+check(/host=\S+ caps=\d+\/\d+/.test(st.text), 'status 输出 host 与 caps（能力探测可见）')
+
 
 // ── 会话接缝：inject 幂等 + 事件持久化（FR-HOST-10/12）────────
 const events = []
@@ -239,8 +280,6 @@ await vGate(shell('git commit -m "更新了代码。"'), async () => { vNext++; 
 check(vNext === 2, 'volatile enabled 翻转即时生效（无需重挂载）')
 
 // ── 配置错误行号（FR-EDGE-03）与扫描缓存（FR-CTX-04）──────────
-const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
 const badRepo = mkdtempSync(join(tmpdir(), 'gitkb-smoke-'))
 try {
   mkdirSync(join(badRepo, '.dsh'))

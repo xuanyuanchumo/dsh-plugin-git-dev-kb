@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.6.0
-updated: 2026-12-13
+version: 0.7.0
+updated: 2026-12-14
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.7.0 复核
+
+本轮新增的 `lib/host-probe.js`、`lib/custom-rules.js`、`lib/targets.js` 与 `docs/07-决策/ADR-003-声明式自定义规则.md` 均为本项目自有实现：10 项能力清单、`safeEffect`/`safeRegister` 的降级口径、`X-001…X-999` 命名空间、ReDoS 启发式（嵌套量词 / 重复通配 / 首字符重叠分支）与 10k 扫描上限由本项目定义；`engines.dsh` 去掉上界的依据来自官方市场文档 `kb/site/guide/plugin-market.md`（「缺省表示任意版本」）的本地只读引用，未复制其正文。ADR-003 的安全取舍（不执行任意脚本）为独立决策，未沿用参考插件的脚本沙箱方案。
 
 ## 0.6.0 复核
 

@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.7.0 (2026-12-14)
+
+本轮主线是「宿主升级不再逼迫本项目发版」：把 `engines.dsh` 与宿主 peer 的版本上界拿掉，改由挂载期的能力探测 + 逐面降级承担前向兼容；同时把 FR-CF-03 从「自定义规则脚本」收敛为**声明式规则包**，补上最后两条规划中需求。全部改动仍离线、只读、零新增运行时依赖。
+
+### Added
+
+- **宿主能力探测（FR-DSH-11）**：新增 `lib/host-probe.js`，挂载期检查 10 个面（`effect / on / tools / skills / commands / systemPrompt / settings / subprocess / jobs / logger`）；缺失面只写 WARN，其余功能照常。`/gitkb-status` 新增 `host=<version> caps=n/10 [missing=…]` 行；Schema 降级时追加 `configSchema=degraded`。
+- **逐面降级助手**：`safeEffect(ctx)` 在 `ctx.effect` 缺失时立即执行一次注册；`safeRegister(fn, label, logger)` 把单个注册点（工具/技能/设置页/门禁/命令/提示段）的异常收成 WARN，不再让一处失败拖垮整个插件。
+- **声明式自定义规则包（FR-CF-03 / FR-EDGE-06）**：`.dsh/git-dev-kb.yml` 新增 `custom.rules[]`，编号限 `X-001…X-999`；字段固定为 `target / severity / pattern / flags / message / fix_hint / maxMatches / enabled`。加载期静态校验编号、目标、长度、`i/m` 标志、正则可编译与 ReDoS 形态（嵌套量词 / 重复通配 / 首字符重叠分支重复），最多 16 条；坏规则逐条跳过并 WARN，内置规则与其余配置键照常。规则在 `check()` 内与内置规则同链路合并，`check.disabled` / `check.severity` 同样生效，自定义 `error` 可真正挡住门禁；命中带行号、同行去重、零宽匹配不死循环、扫描上限 10k 字符。
+- **ADR-003**：记录「自定义规则只做声明式、不执行任意脚本」的安全决策与后果边界。
+
+### Changed
+
+- **去掉宿主版本上界**：`engines.dsh` 由 `>=0.2.2-rc.1 <0.4.0` 改为 `>=0.2.2-rc.1`；四个 optional peer 同步收敛为 `>=`（cordis `>=4.1.0`、schemastery `>=3.20.0-alpha.1`、dsh/dsh-session `>=0.2.2-rc.1`）。依据是官方市场文档的本地只读口径：`engines.dsh` 缺省表示任意版本，宿主安装时二次检查。
+- **`check-install` 判据反转**：由「必须有有限上界」改为「禁止 `<` 上界、禁止 `*`、下界必须等于 `host-floor` 的 FLOOR」，并断言 `0.4.0 / 0.5.0 / 1.0.0 / 2.0.0` 与未来 peer 大版本仍可安装；同时要求 `lib/host-probe.js` 存在、10 项能力齐全、`tests/unit/host-matrix.test.mjs` 存在。
+- **Schema fail-soft**：`lib/config.js` 用 try/catch 构建；宿主 schemastery 链式 API 变化时降级为 `Schema.object({})`（不再 import 期崩溃），`schemaState()` 暴露 `degraded`。
+- 工具 schema 补声明 `meta.filesWarn`，团队可在调用时覆盖 `pr.filesWarn`，不再依赖隐藏默认。
+- 计数：测试 183 → 205、离线冒烟 50 → 57、EOL 文本 154 → 160、文档 14 → 15 篇、FR 98 → 99 条（已实现 94 / 部分 4 / 规划 0 / 非目标 1）；`verify` 仍为 14 道门，SHA256SUMS 仍 15 项。
+
+### Fixed
+
+- **`formatCheck` 对无 `doc_ref` 的规则渲染 `[kb:undefined]`**：改为「（自定义规则）」；有行号的违规同时显示「第 N 行」。
+- **文档计数漂移**：测试文档的用例表漏列 `autofix` / `rule-graph` 两个文件，且 `scan` / `check` / `repo-config` / `semver` 条数与实际不符；本轮按逐文件统计校正到 205，并补齐 `host-matrix`、`custom-rules` 两行。
+- **`docs/README.md` 导航表与版本口径停留在 0.2.0**：刷新为 0.7.0，并补「宿主上界=无」一行与 ADR-003 导航。
+- **ADR-001 测试映射仍写「待补」**：改为实际的 13 条用例覆盖 1–8 与意图识别。
+
+### 受影响规则（0.7.0）
+
+> 差异范围 `672a41a..工作区`；新增 0 / 修改 0 / 删除 0。
+
+（未检测到内置规则编号变化；自定义规则使用 `X-*` 命名空间，不进入 `rules/registry.yaml`。）
+
+### 迁移提示
+
+- 下游若在 `package.json` 或安装脚本里断言本包的 `engines.dsh` 上界，请改为只校验下限；宿主升级不再需要本项目重新发版。
+- 需要团队自定判断时，优先写 `custom.rules[]`（声明式、可静态校验）；不要期待脚本执行能力——按 ADR-003 明确不做。
+
 ## 0.6.0 (2026-12-13)
 
 本轮聚焦「配置承诺必须兑现」：把三个被接受却没人消费的配置键接通，并补上多团队 Profile、分支名生成与发布记录三条闭环。全部改动离线、只读、零新增运行时依赖。

@@ -71,3 +71,34 @@ test('mergeRules 不修改原规则对象', () => {
   assert.deepEqual(merged.commit.types, ['feat'])
   assert.equal(rules.commit.subjectMax, 72)
 })
+
+test('custom 配置：合法规则归一化，坏规则只告警、不整体失败（FR-EDGE-06）', () => {
+  withRepo([
+    'custom:',
+    '  rules:',
+    '    - id: X-001',
+    '      target: commit',
+    '      pattern: 增加',
+    '      message: 改用动词开头',
+    '    - id: X-002',
+    '      target: diff',
+    '      pattern: x',
+    '      message: 坏目标',
+    '',
+  ].join('\n'), (dir) => {
+    const { config, error, warnings } = loadRepoConfig(dir)
+    assert.equal(error, null)
+    assert.equal(config.custom.rules.length, 1)
+    assert.equal(config.custom.rules[0].id, 'X-001')
+    assert.ok(warnings.some((w) => w.includes('custom.rules[1]') && w.includes('已跳过')))
+  })
+})
+
+test('custom 配置：非映射被忽略并告警，仓库配置仍可用', () => {
+  withRepo('custom: 42\nflow: trunk\n', (dir) => {
+    const { config, error, warnings } = loadRepoConfig(dir)
+    assert.equal(error, null)
+    assert.equal(config.flow, 'trunk')
+    assert.ok(warnings.some((w) => w.includes('custom 必须是映射')))
+  })
+})

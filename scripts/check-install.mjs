@@ -61,7 +61,10 @@ ok(files.includes('cordis.patch.yml'), 'files 必须含 cordis.patch.yml')
 ok(files.includes('locale'), 'files 必须含 locale（清单 x-display 引用）')
 ok(files.includes('scripts'), 'files 建议含 scripts（安装后 selfcheck/smoke 可用）')
 
-// ── 4. 兼容闸门：engines.dsh 覆盖已验证宿主（含预发布）─────────
+// ── 4. 兼容闸门：engines.dsh 只设下限、不设上界（FR-DSH-13）────
+// 官方口径（plugin-market.md）：engines.dsh 缺省表示任意版本；宿主安装时二次检查。
+// 本项目的策略：**不用版本号预言未来**。上界是死开关——宿主一次小版本升级就会把「未验证」
+// 误判成「不可运行」，强迫使本插件发版；可运行性改由 lib/host-probe.js 的能力探测 + 逐面降级保证。
 const enginesDsh = pkg.engines?.dsh
 ok(typeof enginesDsh === 'string' && enginesDsh.length > 0, '缺 engines.dsh（SemVer 范围字符串）')
 ok(!String(enginesDsh).startsWith('workspace:'), 'engines.dsh 不能是 workspace: 协议')
@@ -69,10 +72,10 @@ if (typeof enginesDsh === 'string') {
   for (const v of VERIFIED_HOSTS.dsh) {
     ok(satisfies(v, enginesDsh), `engines.dsh "${enginesDsh}" 不覆盖已验证宿主 dsh ${v}`)
   }
-  // 前向兼容：宿主小版本升级不应强制作废本插件，范围必须覆盖整条 0.2.x / 0.3.x 线；
-  // 同时必须有有限上界，不能写成 `*` 或 `>=x` 无上界（那是虚假承诺）。
-  ok(/[<]/.test(enginesDsh), 'engines.dsh 必须有有限上界（禁止 * / 无上界写法）')
-  for (const v of ['0.2.4-rc.1', '0.2.5', '0.3.0-rc.1', '0.3.9']) {
+  ok(!/[<]/.test(enginesDsh), `engines.dsh 不能有版本上界（"${enginesDsh}"）：宿主升级不应强制作废插件，前向兼容由能力探测保证`)
+  ok(!/^\s*(\*|latest)\s*$/.test(enginesDsh), 'engines.dsh 不能是 * / latest（必须保留下限）')
+  // 前向覆盖：0.3.x / 0.4.x / 1.x / 2.x 都必须落在范围内（宿主未来升级不迫使本项目发版）。
+  for (const v of ['0.2.4-rc.1', '0.2.5', '0.3.0-rc.1', '0.3.9', '0.4.0', '0.5.0', '1.0.0', '2.0.0']) {
     ok(satisfies(v, enginesDsh), `engines.dsh "${enginesDsh}" 未前向覆盖宿主 ${v}（升级宿主即被迫发版）`)
   }
   // 安装期范围与运行时闸门必须同一口径：下界取 engines.dsh 的 `>=` 版本并与 host-floor 的 FLOOR 对齐。
@@ -83,7 +86,7 @@ if (typeof enginesDsh === 'string') {
   ok(lowerBound === floor, `engines.dsh 下界(${lowerBound}) 与运行时 FLOOR(${floor}) 必须一致`)
 }
 
-// ── 5. peer 范围覆盖桌面真实宿主包 ─────────────────────────────
+// ── 5. peer 范围只设下限，且必须声明 host-probe 依赖 ───────────
 const peers = pkg.peerDependencies ?? {}
 for (const [name, versions] of Object.entries(VERIFIED_HOSTS)) {
   const key = `@deepseek-ai/${name}`
@@ -91,8 +94,28 @@ for (const [name, versions] of Object.entries(VERIFIED_HOSTS)) {
   ok(typeof range === 'string', `缺 peer ${key}`)
   if (typeof range === 'string') {
     for (const v of versions) ok(satisfies(v, range), `peer ${key} "${range}" 不覆盖桌面真实版本 ${v}`)
+    ok(!/[<]/.test(range), `peer ${key} 不能有版本上界（"${range}"）：上界会让宿主升级后 npm 直接拒绝安装`)
   }
 }
+// 未验证过的未来大版本也必须仍可安装（真实可运行性由探测报告回答，不由版本号拒绝）。
+for (const [key, v] of [
+  ['@deepseek-ai/dsh', '1.0.0'],
+  ['@deepseek-ai/dsh-session', '1.0.0'],
+  ['@deepseek-ai/cordis', '5.0.0'],
+  ['@deepseek-ai/schemastery', '4.0.0'],
+]) {
+  const range = peers[key]
+  if (typeof range === 'string') ok(satisfies(v, range), `peer ${key} "${range}" 未覆盖未来版本 ${v}（宿主升级即被迫发版）`)
+}
+
+// 能力探测模块必须存在，且覆盖全部挂载面；没有它，去掉上界就只是「静默赌运气」。
+const probePath = path.join(ROOT, 'lib/host-probe.js')
+ok(existsSync(probePath), '缺 lib/host-probe.js（无上界策略必须配能力探测）')
+const probeSrc = existsSync(probePath) ? readFileSync(probePath, 'utf8') : ''
+for (const cap of ['effect', 'on', 'tools', 'skills', 'commands', 'systemPrompt', 'settings', 'subprocess', 'jobs', 'logger']) {
+  ok(probeSrc.includes(`${cap}:`), `host-probe 未探测能力 ${cap}`)
+}
+ok(existsSync(path.join(ROOT, 'tests', 'unit', 'host-matrix.test.mjs')), '缺 tests/unit/host-matrix.test.mjs（降级矩阵测试）')
 
 // ── 6. 导入宿主包必须声明 peer（link: 安装解析红线）────────────
 function walk(dir) {
@@ -152,4 +175,4 @@ if (errors.length) {
   console.error('check-install 失败:\n' + errors.map((e) => '  - ' + e).join('\n'))
   process.exit(1)
 }
-console.log(`check-install: 桌面安装就绪 OK（engines.dsh="${enginesDsh}"，覆盖宿主 ${VERIFIED_HOSTS.dsh.join('/')}；导入宿主包 ${[...imported].join(', ') || '无'} 均已声明 peer）。`)
+console.log(`check-install: 桌面安装就绪 OK（engines.dsh="${enginesDsh}"，无上界、下界=运行时 FLOOR；覆盖宿主 ${VERIFIED_HOSTS.dsh.join('/')}；前向兼容由 host-probe 能力探测保证；导入宿主包 ${[...imported].join(', ') || '无'} 均已声明 peer）。`)

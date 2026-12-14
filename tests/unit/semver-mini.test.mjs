@@ -23,7 +23,7 @@ test('satisfies：官方 starter 实测口径（includePrerelease）', () => {
   assert.equal(satisfies('0.2.2-rc.5', '^0.2.2'), false)
 })
 
-test('satisfies：本插件 engines.dsh 覆盖真实桌面宿主 0.2.3-alpha.2', () => {
+test('satisfies：历史 engines.dsh 形态（有限上界 + 单点预发布）仍可解析', () => {
   const range = '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2'
   assert.equal(satisfies('0.2.3-alpha.2', range), true)
   assert.equal(satisfies('0.2.2-rc.1', range), true)
@@ -32,12 +32,23 @@ test('satisfies：本插件 engines.dsh 覆盖真实桌面宿主 0.2.3-alpha.2',
   assert.equal(satisfies('0.3.0', range), false)
 })
 
+test('satisfies：无上界 engines.dsh 覆盖已验证与未来宿主（FR-DSH-13 策略）', () => {
+  const range = '>=0.2.2-rc.1'
+  for (const v of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.4-rc.1', '0.3.9', '0.4.0', '1.0.0', '2.0.0']) {
+    assert.equal(satisfies(v, range), true, `${v} 应被无上界范围覆盖`)
+  }
+  assert.equal(satisfies('0.2.1', range), false) // 下限以下仍拒绝
+  assert.equal(satisfies('0.2.2-rc.0', range), false) // 预发布序低于 rc.1
+})
+
 test('satisfies：peer 范围覆盖桌面 cordis/schemastery 真实版本', () => {
-  assert.equal(satisfies('4.2.0-alpha.1', '~4.1.0 || 4.2.0-alpha.1'), true)
-  assert.equal(satisfies('4.1.5', '~4.1.0 || 4.2.0-alpha.1'), true)
-  assert.equal(satisfies('3.20.0-alpha.1', '~3.20.0-alpha.1'), true)
-  assert.equal(satisfies('3.20.0-alpha.2', '~3.20.0-alpha.1'), true)
-  assert.equal(satisfies('0.2.3-alpha.2', '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2'), true)
+  assert.equal(satisfies('4.2.0-alpha.1', '>=4.1.0'), true)
+  assert.equal(satisfies('4.1.5', '>=4.1.0'), true)
+  assert.equal(satisfies('5.0.0', '>=4.1.0'), true) // 无上界：未来大版本仍可安装
+  assert.equal(satisfies('4.0.9', '>=4.1.0'), false)
+  assert.equal(satisfies('3.20.0-alpha.1', '>=3.20.0-alpha.1'), true)
+  assert.equal(satisfies('3.20.0-alpha.2', '>=3.20.0-alpha.1'), true)
+  assert.equal(satisfies('4.0.0', '>=3.20.0-alpha.1'), true)
 })
 
 test('satisfies：|| 与空格 AND 组合', () => {

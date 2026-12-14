@@ -18,6 +18,8 @@
 - 多团队配置：用户级 `~/.dsh/git-dev-kb.yml` 的 `default` + `profiles[]`（remote 子串 / 路径前缀匹配），合并序 builtin→user→profile→repo，`/gitkb-status` 显示来源链。
 - 分支名生成：`/gitkb-branch <type> <ABC-123|1.4.0> [slug]` 按 flow 产出合规名，同名自动顺延并附 `git switch -c`。
 - 发布可追溯：`npm run changelog:rules -- --since <上一版>` 生成受影响 rule_id 与迁移提示，`--check` 防漏标。
+- 自定义规则：`.dsh/git-dev-kb.yml` 的 `custom.rules[]` 声明 `X-001…X-999`（正则 + 固定字段，不执行脚本）；坏规则逐条跳过，规则随 check 与门禁生效。
+- 宿主前向兼容：`engines.dsh` 与宿主 peer **不设版本上界**；挂载期探测 10 项能力，缺失面只降级，`/gitkb-status` 显示 `host=… caps=…`。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
 - 需求追溯：`docs/01-需求/需求追溯矩阵.md`，`npm run docs:trace` 强制每条 `FR-*` 有归属。

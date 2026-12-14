@@ -18,6 +18,8 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - Multi-team config: user-level `~/.dsh/git-dev-kb.yml` with `default` + `profiles[]` (remote substring / path prefix); merge order builtin→user→profile→repo, with a source chain in `/gitkb-status`.
 - Branch name generator: `/gitkb-branch <type> <ABC-123|1.4.0> [slug]` follows the active flow, resolves name conflicts, and prints `git switch -c`.
 - Release traceability: `npm run changelog:rules -- --since <prev>` lists affected rule_ids and migration hints; `--check` fails on omissions.
+- Custom rules: `custom.rules[]` in `.dsh/git-dev-kb.yml` declares `X-001…X-999` (regex + fixed fields, no script execution); invalid rules are skipped individually and rules run through check and the gate.
+- Host forward compatibility: `engines.dsh` and host peers carry **no upper bound**; 10 capabilities are probed at mount time, missing ones degrade in place, and `/gitkb-status` prints `host=… caps=…`.
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
 
