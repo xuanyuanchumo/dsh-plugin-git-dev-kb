@@ -39,9 +39,12 @@
 | ci | `templates/workflows/ci.yml` | ✅ |
 | codeowners | `templates/CODEOWNERS` | ✅ |
 | commit | `templates/commit.txt` | ✅ |
+| dependency-ci | `templates/workflows/dependency-ci.yml` | ✅ |
 | dependency-update | `templates/dependency-update.md` | ✅ |
 | pr | `templates/pull_request.md` | ✅ |
+| pr-labeler | `templates/workflows/pr-labeler.yml` | ✅ |
 | release | `templates/release-note.md` | ✅ |
+| release-ci | `templates/workflows/release.yml` | ✅ |
 
 ## 一致性结论
 

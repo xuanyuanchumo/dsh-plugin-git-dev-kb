@@ -40,7 +40,7 @@ const { apply } = await import('../../lib/index.js')
 const { probeHost, readHostProbe } = await import('../../lib/host-probe.js')
 const { schemaState } = await import('../../lib/config.js')
 
-const TOOL_NAMES = ['gitkb_search', 'gitkb_read', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_feedback']
+const TOOL_NAMES = ['gitkb_search', 'gitkb_read', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_generate', 'gitkb_feedback']
 
 /** 假 harness：默认提供全部能力；overrides 用来逐项拆除。 */
 function makeCtx(overrides = {}) {
@@ -73,11 +73,11 @@ test('能力探测：完整宿主 → 10/10 无缺失', () => {
   assert.equal(schemaState().degraded, false)
 })
 
-test('完整宿主：apply 注册七工具/七命令/技能/提示段/设置页/门禁，并把探测写进状态', async () => {
+test('完整宿主：apply 注册八工具/九命令/技能/提示段/设置页/门禁，并把探测写进状态', async () => {
   const { ctx, reg } = makeCtx()
   await apply(ctx, {})
-  assert.ok(TOOL_NAMES.every((n) => reg.tools[n]), '七工具注册齐全')
-  assert.equal(reg.commands.length, 7)
+  assert.ok(TOOL_NAMES.every((n) => reg.tools[n]), '八工具注册齐全')
+  assert.equal(reg.commands.length, 9)
   assert.equal(reg.skills.length, 1)
   assert.ok(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'))
   assert.equal(reg.settings, 1)
@@ -112,7 +112,7 @@ test('没有 ctx.effect：兜底立即注册一次，工具仍可用', async () 
   const { ctx, reg } = makeCtx({ effect: undefined })
   await apply(ctx, {})
   assert.ok(TOOL_NAMES.every((n) => reg.tools[n]), '无生命周期仍完成注册')
-  assert.equal(reg.commands.length, 7)
+  assert.equal(reg.commands.length, 9)
   assert.ok(readHostProbe().missing.includes('effect'))
 })
 
@@ -125,7 +125,7 @@ test('ctx.get 对某个服务抛错：按缺失处理，不拖垮挂载', async 
   })
   await apply(ctx, {})
   assert.equal(Object.keys(reg.tools).length, 0)
-  assert.equal(reg.commands.length, 7, '其余面照常挂载')
+  assert.equal(reg.commands.length, 9, '其余面照常挂载')
   assert.ok(reg.warns.some((w) => w.includes('ctx.tools 不可用')))
   assert.ok(readHostProbe().missing.includes('tools'))
 })
@@ -136,10 +136,10 @@ test('注册点改签名（register 抛错）：单点 WARN，命令与技能不
   })
   await apply(ctx, {})
   assert.equal(Object.keys(reg.tools).length, 0)
-  assert.equal(reg.commands.length, 7)
+  assert.equal(reg.commands.length, 9)
   assert.equal(reg.skills.length, 1)
   const failed = reg.warns.filter((w) => w.includes('注册失败（宿主 API 可能已变更）'))
-  assert.equal(failed.length, 7, `七次工具注册失败都应单独告警，实际 ${failed.length}`)
+  assert.equal(failed.length, 8, `八次工具注册失败都应单独告警，实际 ${failed.length}`)
 })
 
 test('低于宿主下限：apply 拒绝激活（GITKB_HOST_FLOOR）', async () => {
@@ -151,6 +151,6 @@ test('未知宿主版本：放行（不把「测不到」当成「不兼容」�
   const { ctx, reg } = makeCtx({ hostVersion: undefined })
   delete ctx.hostVersion
   await apply(ctx, {})
-  assert.equal(reg.commands.length, 7)
+  assert.equal(reg.commands.length, 9)
   assert.equal(readHostProbe().version, null)
 })

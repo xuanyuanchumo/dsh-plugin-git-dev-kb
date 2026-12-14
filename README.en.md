@@ -9,10 +9,11 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_read`: read a full entry by id or relPath (with a line window); searches return snippets, this reads the whole rule, and out-of-tree paths are rejected.
 - `gitkb_check`: pre-checks for commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS, with diff-level `autofix` suggestions for mechanically fixable findings (suggestions only, never writes); results persisted as session events.
 - `gitkb_audit`: repo-wide hygiene audit (EOL policy, owners, CI, license, changelog) with a 0–100 score; `background:true` runs via host `ctx.jobs`, falling back to synchronous execution when unavailable.
-- `gitkb_template`: commit / PR / CODEOWNERS / workflow / release / dependency-update templates.
+- `gitkb_template`: nine templates (commit / PR / CODEOWNERS / CI / release notes / dependency update / release CI / PR labeler / dependency check).
+- `gitkb_generate`: turn the current change set into a commit message (with runnable split commands when too mixed), a four-section PR description, or a workflow skeleton; output is **validated before it is returned** and blocked when an error-level rule fails.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
 - 24 knowledge entries plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`).
-- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|branch|audit|status` commands, hard-rules prompt section.
+- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|branch|generate|commit|pr|audit|status` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
 - Multi-team config: user-level `~/.dsh/git-dev-kb.yml` with `default` + `profiles[]` (remote substring / path prefix); merge order builtin→user→profile→repo, with a source chain in `/gitkb-status`.
@@ -20,6 +21,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - Release traceability: `npm run changelog:rules -- --since <prev>` lists affected rule_ids and migration hints; `--check` fails on omissions.
 - Custom rules: `custom.rules[]` in `.dsh/git-dev-kb.yml` declares `X-001…X-999` (regex + fixed fields, no script execution); invalid rules are skipped individually and rules run through check and the gate.
 - Host forward compatibility: `engines.dsh` and host peers carry **no upper bound**; 10 capabilities are probed at mount time, missing ones degrade in place, and `/gitkb-status` prints `host=… caps=…`.
+- Real-host smoke: `npm run host:smoke` installs into a throwaway profile, asserts exactly one mount layer, then cleans up; it SKIPs explicitly when no dsh CLI is present.
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
 

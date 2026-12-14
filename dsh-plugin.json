@@ -2,7 +2,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-plugin-git-dev-kb",
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "facets": {
     "host": {
@@ -56,9 +56,10 @@
           "check",
           "audit",
           "template",
+          "generate",
           "feedback"
         ],
-        "shellPermission": "只读读取仓库文件；不写仓库、不联网；子进程仅用于只读 git log 采样（优先宿主 subprocess 服务，缺失时降级 node:child_process）。"
+        "shellPermission": "只读读取仓库文件；不写仓库、不联网；子进程仅用于只读 git 查询（rev-parse / log / diff / status，优先宿主 subprocess 服务，缺失时降级 node:child_process）。"
       }
     ],
     "x-components": [
@@ -79,6 +80,7 @@
           "gitkb_check",
           "gitkb_audit",
           "gitkb_template",
+          "gitkb_generate",
           "gitkb_feedback"
         ],
         "notes": "单包单组件；关闭某能力即不挂载对应 effect。清单描述可能的能力与权限，不真正注册工具。"

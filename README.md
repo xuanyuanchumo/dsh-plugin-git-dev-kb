@@ -9,10 +9,11 @@
 - `gitkb_read`：按 id 或 relPath 读取条目全文（支持行号窗口）——检索给片段，读全文靠它，路径越界拒绝。
 - `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验；可机改项给 diff 级 `autofix` 建议（只建议、不改文件）；结论落会话事件。
 - `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位；`background:true` 经宿主 `ctx.jobs` 后台执行，不可用时同步降级并明示。
-- `gitkb_template`：产出 commit / PR / CODEOWNERS / workflow / Release / 依赖更新模板。
+- `gitkb_template`：产出 9 类模板（commit / PR / CODEOWNERS / CI / Release 说明 / 依赖更新 / Release CI / PR 标签 / 依赖检查）。
+- `gitkb_generate`：归纳当前变更生成 commit message（过杂时给可直接执行的拆分命令）、PR 四段描述、四类 workflow 骨架；产物**先过校验再输出**，error 级不过只回违规与修法。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
 - 24 条知识条目（提交/历史/分支命名/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件/反模式）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
-- 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|audit|status` 命令 + 硬规则提示段。
+- 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|generate|commit|pr|audit|status` 命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
 - 仓库级 `.dsh/git-dev-kb.yml`：flow / type 白名单 / 分支正则 / 规则开关与 severity / 门禁参数（解析失败降级，不阻断）。
 - 多团队配置：用户级 `~/.dsh/git-dev-kb.yml` 的 `default` + `profiles[]`（remote 子串 / 路径前缀匹配），合并序 builtin→user→profile→repo，`/gitkb-status` 显示来源链。
@@ -20,6 +21,7 @@
 - 发布可追溯：`npm run changelog:rules -- --since <上一版>` 生成受影响 rule_id 与迁移提示，`--check` 防漏标。
 - 自定义规则：`.dsh/git-dev-kb.yml` 的 `custom.rules[]` 声明 `X-001…X-999`（正则 + 固定字段，不执行脚本）；坏规则逐条跳过，规则随 check 与门禁生效。
 - 宿主前向兼容：`engines.dsh` 与宿主 peer **不设版本上界**；挂载期探测 10 项能力，缺失面只降级，`/gitkb-status` 显示 `host=… caps=…`。
+- 真实宿主冒烟：`npm run host:smoke` 用临时 profile 安装并断言单挂载层，结束自动清理；无 dsh 时显式 SKIP。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
 - 需求追溯：`docs/01-需求/需求追溯矩阵.md`，`npm run docs:trace` 强制每条 `FR-*` 有归属。

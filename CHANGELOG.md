@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.8.0 (2026-12-14)
+
+本轮把生成器从「模板 + 模型自觉」补成**可判定闭环**：新增只读 git 执行器与变更集读取，commit 归纳能给出可执行的拆分命令，PR 描述按模板填满四段，workflow 骨架补齐 CI / Release / PR 标签 / 依赖检查四类；工具与命令共用同一「先校验后输出」编排（FR-GEN-02/03/04/05）。同时把真实宿主挂载段脚本化为 `npm run host:smoke`。仍然离线、只读、零新增运行时依赖。
+
+### Added
+
+- **只读 git 执行器 `lib/git-run.js`**：argv 数组、不经 shell、2s 超时、字节上限；优先宿主 `ctx.subprocess.spawn`，缺失时降级 `node:child_process.execFileSync` 并**只 WARN 一次**；退出码兼容「挂在 handle 上」与「只在 done 结算值里」两种宿主形态；任何失败返回 `{ok:false,error}`，不抛异常。`lib/scan/repo.js` 的 `rev-list --count` 与 `log -n` 采样改为复用它，消除两套 subprocess 逻辑。
+- **变更集读取 `lib/scan/changes.js`**：分支（detached 归一为 null）→ base 探测（`origin/main → origin/develop → main → develop`）→ `log base..HEAD` + `diff --name-status base...HEAD`；区间为空回落工作区（`diff HEAD` + `status --porcelain`，含未跟踪文件），输出 `source=range|worktree|none`。
+- **生成纯函数 `lib/draft.js`**：按首段目录分组、type/scope 归纳（提交众数优先，无提交时按路径推断）；文件 >12 / 范围 >3 / 类型 >2 判「过杂」，给按目录的 `git add -- <dir>/` 拆分命令（根文件按 92 字符预算切分，保证可执行且不触发 CC-003）；PR 草稿填变更摘要 / 测试说明 / 影响面 / 风险与回滚，测试与风险写**显式占位**；`fillPlaceholders` 报告未定义变量。
+- **生成编排 `lib/generate-artifacts.js`**：`generateArtifact({kind,variant,cwd,host,config,base,issue})` 统一「取变更 → 生成 → `check()` → 输出」；error 级不过则 `blocked:true`，只回违规与修法，不输出产物（FR-GEN-05）。
+- **`gitkb_generate` 工具（第 8 个）**：`kind` = commit / pr / workflow，`variant` = ci / release / pr-labeler / dependency-ci；支持 `repo_path` / `base` / `issue`；非 git 仓库 `GITKB_1001`、无变更 `GITKB_4002`、生成物不合规 `GITKB_2002`。
+- **三类 workflow 骨架**：`templates/workflows/release.yml`（tag 触发、`contents: write`、`gh release create`）、`pr-labeler.yml`（`pull-requests: write`，用 `gh pr view --json files` + 路径规则打标签，**不引第三方 action**）、`dependency-ci.yml`（lockfile 变更触发、`contents: read`、`npm audit --audit-level=high`）；全部含 permissions / concurrency / timeout-minutes，`uses:` 仅用已 pin 的 checkout / setup-node，四类骨架实测零违规。
+- **命令 `/gitkb-commit`、`/gitkb-pr`**：与工具同源，直出「校验结论 + 产物」；`/gitkb-pr` 支持 `[base] [#issue]`。
+- **真实宿主挂载冒烟 `scripts/host-smoke.mjs` / `npm run host:smoke`**：临时 profile 本地安装 → `--dump-config` 断言恰好 1 个挂载层 → 安装副本版本与仓库一致 → 删除临时 profile；无 dsh CLI 时显式 SKIP 并以 0 退出；`DSH_SMOKE_KEEP=1` 可保留现场（FR-DSH-09 的挂载段）。
+
+### Changed
+
+- `gitkb_template` 扩到 9 类（新增 `release-ci` / `pr-labeler` / `dependency-ci`），并在读取时替换 `{{DEFAULT_BRANCH}}` / `{{NODE_MAJOR}}`，调用方拿到的一定是可直接落盘的文本；残留未定义占位符报 `GITKB_3002`。
+- `templates/pull_request.md` 增加 `## 风险与回滚` 段，与 FR-GEN-03 的字段对齐。
+- 计数：工具 7 → 8、命令 7 → 9、模板 6 → 9、测试 205 → 225、离线冒烟 57 → 63、EOL 文本 160 → 170；FR 99 条（已实现 94 → 97，部分实现 4 → 1，非目标 1）。schema 固定成本 922 → 1129 tokens（预算 1200），提示段 165 不变。
+- `dsh-plugin.json` 的命名空间与组件工具列表同步到 8 个；`subprocess` 权限说明改为「只读 git 查询（rev-parse / log / diff / status）」。
+
+### Fixed
+
+- **PR 草稿吞掉 issue 关联脚注**：`replaceSection` 原先以「下一个 `##` 或文末」为段尾，导致模板最后的 `Closes #<issue>` 被覆盖；改为同时把 `Closes / Fixes / Refs` 视为边界，并在缺 `## 风险与回滚` 的旧模板上自动补段。
+- **`git-run` 退出码判定过严**：宿主 stub/旧版本把 `exitCode` 只放在 `done` 结算值里时会被误判失败；改为两处都认，退出码未知时以「有 stdout 且无 stderr」为准。
+- **`repo.js` 降级 WARN 丢失**：`countCommits` / `readRecentCommits` 改用统一执行器后，git 不可用时也要能解释「为什么走了 child_process」——WARN 提前到尝试之前，并保持只打一次。
+- **生成正文超 100 字符触发 CC-003**：改动范围与根目录拆分命令改为按行预算折叠/切分，生成物 warn=0。
+
+### 受影响规则（0.8.0）
+
+> 差异范围 `d8f7c87..工作区`；新增 0 / 修改 0 / 删除 0。
+
+（未检测到内置规则编号变化；新增 workflow 骨架沿用既有 WF-001~006，不新增规则。）
+
+### 迁移提示
+
+- 若下游脚本按「7 个工具 / 7 条命令」做断言，请改为 8 / 9；工具名与入参保持向后兼容，无破坏性变更。
+- 需要固定 base 时给 `gitkb_generate` 传 `base`；不传则自动探测，探测不到会退化为工作区模式（输出里标明 `source=worktree`）。
+- `npm run host:smoke` 是独立门（不进 verify）；CI 无宿主，本机无 dsh 时 SKIP 属预期。
+
 ## 0.7.0 (2026-12-14)
 
 本轮主线是「宿主升级不再逼迫本项目发版」：把 `engines.dsh` 与宿主 peer 的版本上界拿掉，改由挂载期的能力探测 + 逐面降级承担前向兼容；同时把 FR-CF-03 从「自定义规则脚本」收敛为**声明式规则包**，补上最后两条规划中需求。全部改动仍离线、只读、零新增运行时依赖。
