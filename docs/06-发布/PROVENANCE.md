@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.11.0
+version: 0.12.0
 updated: 2026-12-14
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,19 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.12.0 复核
+
+新增 `kb/builtin/branch/rulesets.md`、`kb/builtin/commits/hooks.md`、`kb/builtin/security/dependency-updates.md`，并更新 Actions 安全、秘密扫描、供应链、标签发布与分支保护条目。公开来源与关键口径：
+
+- GitHub Docs「Secure use reference」：`GITHUB_TOKEN` 默认只读与按 job 提权、第三方 action 固定全长 SHA 且核对上游仓库、`::add-mask::`/禁止结构化 secret/派生值登记、`pull_request_target` 与 `workflow_run` 特权触发不得 checkout 不可信代码、Environment required reviewers；https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub Docs「About rulesets / Available rules for rulesets」：分支/标签/推送 rulesets、多层规则叠加取最严格、状态检查预期来源 App、bypass 最小化、push rules 覆盖 fork 网络；https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
+- GitHub Docs「Managing environments for deployment」：required reviewers、prevent self-review、wait timer、deployment branches/tags、environment secrets；https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
+- Git SCM《Git Hooks》：客户端与服务端钩子、`pre-commit`/`commit-msg`/`pre-push`/`pre-receive` 语义与 `.git/hooks` 分发限制；https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks
+- GitHub Docs「About Dependabot version updates / Dependabot options reference」：`dependabot.yml` 必填字段、`schedule.interval`、`groups`、`open-pull-requests-limit`、安全更新独立、默认签名提交；https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates
+- npm Docs CLI v11「npm ci / config」：`npm ci` 的 lockfile 约束与冻结安装、`--ignore-scripts`、`allowScripts` 策略、`audit-level`；https://docs.npmjs.com/cli/v11/commands/npm-ci
+
+以上均为独立归纳，未复制原文；规则编号与检查器实现未在本轮变化。
 
 ## 0.11.0 复核
 

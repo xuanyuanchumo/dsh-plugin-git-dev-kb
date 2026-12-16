@@ -12,13 +12,13 @@ kb/
 ├── COVERAGE.md            builtin←team 覆盖表与六层数量（自动生成，verify 校验）
 ├── RULE-GRAPH.md          规则↔检查器↔条目↔doc_ref 一致性图（自动生成，verify 校验）
 ├── builtin/               内置条目（随插件发布，可被 team 层同 id 覆盖）
-│   ├── commits/           message-format、breaking-change、signing、rebase-linear
+│   ├── commits/           message-format、breaking-change、signing、rebase-linear、hooks
 │   ├── flows/             gitflow、github-flow、trunk-based
-│   ├── branch/            naming、protected-baseline
+│   ├── branch/            naming、protected-baseline、rulesets
 │   ├── pr/                pr-template、review-checklist
 │   ├── review/            codeowners、merge-queue
 │   ├── ci/                actions-permissions
-│   ├── security/          secret-scanning、supply-chain
+│   ├── security/          secret-scanning、supply-chain、dependency-updates
 │   ├── release/           semver-changelog、tags-releases、npm-trusted-publishing、tag-driven-pipeline
 │   ├── hygiene/           gitattributes-eol、gitignore、large-files
 │   └── anti-patterns/     direct-push-main、loosen-checks-to-pass、leaked-secret-not-rotated

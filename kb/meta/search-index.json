@@ -171,8 +171,8 @@
         "github"
       ],
       "priority": "P0",
-      "version": "1.0.0",
-      "last_reviewed": "2026-12-03",
+      "version": "1.1.0",
+      "last_reviewed": "2026-12-16",
       "owner": "devops-team",
       "tags": [
         "branch-protection",
@@ -187,8 +187,47 @@
       "applies_when": "为 main/release 等长期分支配置保护规则时",
       "layer": "builtin",
       "relPath": "builtin/branch/protected-baseline.md",
-      "body": "\n## 规则\n\n长期分支至少启用：① 必须 PR（禁止直推）；② 至少 1 个批准评审；③ 必须状态检查且勾选「Require branches to be up to date」（strict）；④ 要求线性历史（只允许 squash/rebase 合并）；⑤ 按需签名提交与合并队列。规则用 Rulesets 管理以便审计与批量下发。\n\n## 正例\n\n```\nProtect: main\n- Require a pull request before merging (1 approval)\n- Require status checks: ci / build (strict)\n- Require linear history\n- Block force pushes, restrict deletions\n```\n\n## 反例\n\n```\n只勾「Require status checks」，不要求 PR —— 管理员仍可直接 push 绕过全部检查\n```\n\n## 判定方法\n\n`gh api repos/{owner}/{repo}/branches/main/protection` 或 Rulesets 页面核对；`gitkb_check target=branch` 做命名层校验，保护配置由平台侧兜底。\n",
-      "sha256": "969c3161b1a404d2847a0108ad35d04b525dc0b902d347eb0c48dc6d0241e83c"
+      "body": "\n## 规则\n\n长期分支至少启用：① 必须 PR（禁止直推）；② 至少 1 个批准评审；③ 必须状态检查且勾选「Require branches to be up to date」（strict）；④ 要求线性历史（只允许 squash/rebase 合并）；⑤ 按需签名提交与合并队列。规则用 Rulesets 管理以便审计与批量下发。多个 ruleset 与经典保护叠加时全部生效、冲突取最严格版本；状态检查尽量指定预期来源 App，标签保护与推送限制见 `branch/rulesets`。\n\n## 正例\n\n```\nProtect: main\n- Require a pull request before merging (1 approval)\n- Require status checks: ci / build (strict)\n- Require linear history\n- Block force pushes, restrict deletions\n```\n\n## 反例\n\n```\n只勾「Require status checks」，不要求 PR —— 管理员仍可直接 push 绕过全部检查\n```\n\n## 判定方法\n\n`gh api repos/{owner}/{repo}/branches/main/protection` 或 Rulesets 页面核对；`gitkb_check target=branch` 做命名层校验，保护配置由平台侧兜底。\n",
+      "sha256": "ad89c878bf29018c8f503e91bd740f853fb536d005b55b63649ec6ba64bafd4e"
+    },
+    {
+      "id": "branch/rulesets",
+      "title": "仓库 Rulesets：分支/标签/推送规则叠加与最小绕过",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "branch",
+        "merge",
+        "release"
+      ],
+      "tool": [
+        "github",
+        "gh"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-16",
+      "owner": "devops-team",
+      "tags": [
+        "rulesets",
+        "branch-protection",
+        "tag-protection",
+        "门禁"
+      ],
+      "rule_refs": [
+        "BR-004"
+      ],
+      "deprecated_by": null,
+      "applies_when": "配置或审计 GitHub 分支/标签/推送保护、规则叠加与绕过权限时",
+      "layer": "builtin",
+      "relPath": "builtin/branch/rulesets.md",
+      "body": "\n## 规则\n\nGitHub Rulesets 同时覆盖分支、标签与推送：分支/标签 ruleset 用 `fnmatch` 选中目标（如 `main`、`v*`、`releases/**/*`），可要求 PR、审批、状态检查（strict 要求分支最新；loose 不要求，但合并后仍可能失败）、线性历史、签名提交、禁止删除/强推；标签 ruleset 用来冻结 `v*` 发布标签（禁止更新、删除、强推），与附注签名标签配合。状态检查可指定预期来源 App（需 `statuses:write` 且最近提交过 check run），防止任意写权限账号伪造 check。\n\n多个 ruleset 与旧版 branch protection 会**叠加执行**，没有优先级；同一规则冲突时取最严格版本。Rulesets 对所有读权限开放可见，便于审计而无需管理员权限。**绕过权限只给极少数 break-glass 身份**（指定团队或 GitHub App），不要给整个管理员角色；push ruleset 的绕过权限对根仓库及其整个 fork 网络生效。私有/内部仓库可用 push ruleset 限制文件路径、扩展名、路径长度和文件大小；`Require secret scanning alerts are resolved` 可阻止含未解决密钥告警的 PR 合并（公开预览）。基线保护见 `branch/protected-baseline`，发布标签约束见 `release/tags-releases`。\n\n## 正例\n\n```\nRuleset: protect-main (Active)\n- Require a pull request before merging (1 approval, dismiss stale)\n- Require status checks: ci / verify (strict, expected source: GitHub Actions)\n- Require linear history / signed commits\n- Block force pushes; Restrict deletions\nRuleset: protect-release-tags (Active)\n- Target: v*  → Restrict updates/deletions; Block force pushes\nBypass: 仅 release-app（GitHub App）；没有团队级绕过\n```\n\n## 反例\n\n```\n只在经典 branch protection 上勾选状态检查，未启用 ruleset，标签 v* 可随时覆盖\n给所有 repository admin 永久 bypass，且允许管理员绕过环境/规则\n依赖“any source”的必需状态检查，任何写权限账号都能伪造绿灯\n```\n\n## 判定方法\n\n`gh api repos/{owner}/{repo}/rulesets` 列出规则集与 bypass actors，`gh api repos/{owner}/{repo}/rules/branches/main` 查看实际生效规则；`gh ruleset check main` 可核对本地分支适用规则；`gitkb_check target=branch` 做命名层校验，保护配置由平台侧兜底。本插件只读离线，不改平台规则。\n",
+      "sha256": "07ec4f86177a182bcbaf06e3d8380cb993a7676cadfd1a124d30723ae9d066f3"
     },
     {
       "id": "ci/actions-permissions",
@@ -207,7 +246,7 @@
         "github-actions"
       ],
       "priority": "P1",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "last_reviewed": "2026-12-16",
       "owner": "devops-team",
       "tags": [
@@ -230,8 +269,8 @@
       "applies_when": "编写或评审 .github/workflows，尤其是标签发布/包发布流水线时",
       "layer": "builtin",
       "relPath": "builtin/ci/actions-permissions.md",
-      "body": "\n## 规则\n\n必须显式声明 `permissions` 且禁止 `write-all`。把写权限按 job 最小化，且不要上提到 workflow 顶层：测试/CI workflow 只给 `contents: read`；创建 GitHub Release 的 job 才给 `contents: write`；npm Trusted Publishing 的发布 job 只给 `id-token: write`（配合 `contents: read`），其他 job 不继承。第三方 action 固定到 40 位 commit SHA。\n\n配置 `concurrency` 防重复运行；CI 可 `cancel-in-progress: true`，发布/Release 必须 `cancel-in-progress: false`，避免打断进行中的发布或产生半完成资产。密钥走 secrets（或 OIDC），禁止明文；每个 job 设 `timeout-minutes`。发布构建（publish/release）不要使用包管理器缓存，显式设置 `package-manager-cache: false`，避免过期缓存污染发布物。\n\n## 正例\n\n```yaml\npermissions:\n  contents: read\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  verify:\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n  publish:\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n      - uses: actions/setup-node@<40位commit SHA>\n        with:\n          node-version: '24'\n          registry-url: https://registry.npmjs.org\n          package-manager-cache: false\n```\n\n## 反例\n\n```yaml\npermissions: write-all\nconcurrency:\n  group: release\n  cancel-in-progress: true    # 会打断进行中的发布\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo \"token=ghp_xxxxxxxxxxxxxxxxxxxx\"\n```\n\n无权限分层、未固定 SHA、明文密钥、发布可被取消。\n\n## 判定方法\n\n运行 `gitkb_check target=workflow`。WF-001 权限（含 `write-all`/过宽权限）、WF-002 action SHA、WF-003 concurrency、WF-004 密钥、WF-005 超时、WF-007 缓存 key、WF-008 job 依赖成环/悬空；发布构建的缓存与 `cancel-in-progress` 策略需在 workflow diff 中人工复核。缓存 key 必须绑定锁文件哈希或 commit SHA，否则跨分支会命中过期依赖。Trusted Publishing 配置见 `release/npm-trusted-publishing`。\n",
-      "sha256": "126bb20ab070b50242f2e156d6e0ea5a9829724e5465118c0ac7c098a1361dc7"
+      "body": "\n## 规则\n\n必须显式声明 `permissions` 且禁止 `write-all`。把写权限按 job 最小化，且不要上提到 workflow 顶层：测试/CI workflow 只给 `contents: read`；创建 GitHub Release 的 job 才给 `contents: write`；npm Trusted Publishing 的发布 job 只给 `id-token: write`（配合 `contents: read`），其他 job 不继承。第三方 action 固定到 40 位 commit SHA，并确认 SHA 来自 action 官方仓库而非 fork；`pull_request_target` 与 `workflow_run` 属于特权触发，禁止借此 checkout 不可信 PR 代码或直接信任其 artifact，能不用就不用。\n\n配置 `concurrency` 防重复运行；CI 可 `cancel-in-progress: true`，发布/Release 必须 `cancel-in-progress: false`，避免打断进行中的发布或产生半完成资产。密钥走 secrets（或 OIDC），禁止明文；非 secret 的敏感中间值用 `::add-mask::` 脱敏，派生/编码后的新值也要登记或 mask，禁止把 JSON/XML/YAML 整块塞进单个 secret（日志脱敏会失效）；未脱敏日志出现密钥要删除日志并轮换。无需写仓库的 job 建议对 `actions/checkout` 设置 `persist-credentials: false`，减少 `GITHUB_TOKEN` 留在工作区的暴露面。每个 job 设 `timeout-minutes`。发布构建（publish/release）不要使用包管理器缓存，显式设置 `package-manager-cache: false`，避免过期缓存污染发布物。\n\n## 正例\n\n```yaml\npermissions:\n  contents: read\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  verify:\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n  publish:\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n      - uses: actions/setup-node@<40位commit SHA>\n        with:\n          node-version: '24'\n          registry-url: https://registry.npmjs.org\n          package-manager-cache: false\n```\n\n## 反例\n\n```yaml\npermissions: write-all\nconcurrency:\n  group: release\n  cancel-in-progress: true    # 会打断进行中的发布\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo \"token=ghp_xxxxxxxxxxxxxxxxxxxx\"\n```\n\n无权限分层、未固定 SHA、明文密钥、发布可被取消。\n\n## 判定方法\n\n运行 `gitkb_check target=workflow`。WF-001 权限（含 `write-all`/过宽权限）、WF-002 action SHA、WF-003 concurrency、WF-004 密钥、WF-005 超时、WF-007 缓存 key、WF-008 job 依赖成环/悬空；发布构建的缓存与 `cancel-in-progress` 策略需在 workflow diff 中人工复核。缓存 key 必须绑定锁文件哈希或 commit SHA，否则跨分支会命中过期依赖。Trusted Publishing 配置见 `release/npm-trusted-publishing`。\n",
+      "sha256": "a59f247136510bbc512c035a5e5c316230ddccf06cb2dc68a7383352a359e46f"
     },
     {
       "id": "commits/breaking-change",
@@ -266,6 +305,47 @@
       "relPath": "builtin/commits/breaking-change.md",
       "body": "\n## 规则\n\n破坏性变更必须可被工具识别：在 type/scope 后加 `!`（如 `feat(api)!: ...`），并在脚注写 `BREAKING CHANGE: <说明>`。`!` 表示「有破坏性变更」，脚注负责说明「破坏了什么、如何迁移」。`BREAKING CHANGE` 只允许出现在脚注，不得写进 subject。\n\n## 正例\n\n```\nfeat(api)!: 移除 v1 分页参数\n\nBREAKING CHANGE: 删除 page/size，改用 cursor 分页；调用方需替换参数。\n```\n\n## 反例\n\n```\nfeat(api): BREAKING CHANGE 移除 v1 分页参数\n```\n\n把 `BREAKING CHANGE` 塞进 subject：发布工具无法识别，迁移说明也丢失。\n\n## 判定方法\n\n`gitkb_check target=commit`：CC-006 在 subject 含 `!` 但无 `BREAKING CHANGE:` 脚注时告警；subject 出现 `BREAKING CHANGE` 判 error。SemVer 映射：`!`/脚注 → MAJOR，`feat` → MINOR，`fix` → PATCH。\n",
       "sha256": "c50c78776314c373ba730be7baebed5d12fff5b15556ba820d1542ce06f750b3"
+    },
+    {
+      "id": "commits/hooks",
+      "title": "Git 本地钩子：pre-commit / commit-msg / pre-push 与 CI 兜底",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "commit",
+        "ci"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-16",
+      "owner": "devops-team",
+      "tags": [
+        "hooks",
+        "pre-commit",
+        "commit-msg",
+        "pre-push",
+        "本地校验"
+      ],
+      "rule_refs": [
+        "CC-001",
+        "CC-002",
+        "CC-006",
+        "SEC-001"
+      ],
+      "deprecated_by": null,
+      "applies_when": "想在本地提交前做格式/密钥/提交信息校验，或设计客户端与服务端门禁时",
+      "layer": "builtin",
+      "relPath": "builtin/commits/hooks.md",
+      "body": "\n## 规则\n\nGit 钩子分客户端（`pre-commit`、`prepare-commit-msg`、`commit-msg`、`post-commit`、`pre-push` 等）与服务端（`pre-receive`、`update`、`post-receive`）。`.git/hooks/` 不随仓库分发，应把脚本放到版本化目录（如 `.githooks/`）并用 `git config core.hooksPath .githooks` 或项目约定的安装脚本启用；Husky / Lefthook 等管理器只是包装，核心是脚本可复现、可审查。\n\n推荐分工：`pre-commit` 跑 lint/格式化/空白/密钥快速扫描，`commit-msg` 校验 Conventional Commits 与 `BREAKING CHANGE` 脚注，`pre-push` 跑快速相关测试；单次钩子保持数秒内，失败信息给出可执行的修复命令。**钩子可被 `git commit --no-verify` 绕过，绝不能作为唯一门禁**：CI 与分支保护（`gitkb_check` / 平台必需检查）必须执行同一套提交、密钥与测试规则。服务端 `pre-receive` 可拒绝非快进与做访问控制，但托管平台优先用 rulesets / CI 代替自建服务端钩子。\n\n## 正例\n\n```sh\ngit config core.hooksPath .githooks\n# .githooks/pre-commit：检查行尾/空白并扫描明文令牌\n# .githooks/commit-msg：校验 Conventional Commits 格式与 breaking footer\n# .githooks/pre-push：运行 npm test --silent\n```\n\n## 反例\n\n```\n把脚本只放在 .git/hooks/pre-commit（clone 后不存在，无法审计）\n把 pre-commit 当唯一防线，CI 不检查提交信息与密钥\n日常流程默认使用 git commit --no-verify 绕过钩子\n```\n\n## 判定方法\n\n`git config --get core.hooksPath` 与查看版本化钩子目录确认已接入；`git log -1 --format=%B` 复核提交信息。插件侧用 `gitkb_check target=commit` 检查与钩子相同的 CC-001/002/006 规则，用 `gitkb_check target=secret` 检查 SEC-001；钩子本身是本地约定，本插件只读，不安装、不修改 hooks。\n",
+      "sha256": "8278cc91ed6f1fbfc6a2081b68f8eb31a040101aa7d6c22f7ff12857fd6d14ba"
     },
     {
       "id": "commits/message-format",
@@ -764,7 +844,7 @@
         "github-actions"
       ],
       "priority": "P1",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "last_reviewed": "2026-12-16",
       "owner": "devops-team",
       "tags": [
@@ -787,8 +867,8 @@
       "applies_when": "设计或评审 v* 标签发布、GitHub Release 与包发布流水线时",
       "layer": "builtin",
       "relPath": "builtin/release/tag-driven-pipeline.md",
-      "body": "\n## 规则\n\n用 `v<version>` 标签作为唯一发布触发器，把 **CI / GitHub Release / 包发布** 拆成独立 workflow，按职责授予最小权限：`ci.yml` 只在 `main`/PR 跑只读门禁；`release.yml` 监听 `push.tags: ['v*']`，只有 release job 给 `contents: write` 创建 GitHub Release；`publish.yml` 监听 `v*`，只有 publish job 给 `id-token: write` 且保持 `contents: read`。不要把 `contents: write` 或 `id-token: write` 放到 workflow 顶层，也不要使用 `write-all`。\n\n发布 job 先校验 `tag == v<package.json version>`，再跑完整 verify、`check-release --tag` 与 `npm pack --dry-run`；发布说明从 CHANGELOG 顶部版本段提取，Release 资产附 tarball 与 `SHA256SUMS`，创建时用 `gh release create --verify-tag`。**已发布 tag 不可移动、删除或重建**；同版本已存在于 registry 时幂等跳过，已有 Release 只补传缺失资产、绝不使用 `--clobber` 覆盖。稳定版发 `latest`，SemVer 预发布版本（含 `-`）发 dist-tag `next` 并在 Release 标 prerelease。\n\n支持 `workflow_dispatch(tag, dry_run)` 手动补发既有 tag：workflow 定义从默认分支加载，checkout 该 tag 的真实内容；`dry_run=true` 只跑门禁与打包、不写 registry。发布 job 设 `concurrency` 且 `cancel-in-progress: false`（不打断进行中的发布）、`timeout-minutes`，所有 action 固定 40 位 SHA，发布构建 `package-manager-cache: false`。用仓库变量（如 `NPM_PUBLISH_ENABLED=true`）控制标签推送是否自动发 npm：未配置认证时只创建 GitHub Release，避免误触 registry；发布后轮询 `npm view` 确认 registry 可见，不只依赖 CLI 退出码。\n\n## 正例\n\n```yaml\non:\n  push:\n    tags: ['v*']\n  workflow_dispatch:\n    inputs:\n      tag: { required: true, type: string }\npermissions:\n  contents: read\nconcurrency:\n  group: release-${{ inputs.tag || github.ref_name }}\n  cancel-in-progress: false\njobs:\n  release:\n    timeout-minutes: 15\n    permissions:\n      contents: write\n    steps:\n      - run: gh release create \"$TAG\" \"$TGZ\" SHA256SUMS --verify-tag --notes-file release-notes.md\n```\n\n## 反例\n\n```yaml\npermissions: write-all\nsteps:\n  - run: gh release upload v1.2.3 app.tgz --clobber   # 覆盖既有资产\n  - run: npm publish                                   # 未校验 tag==version，未固定 SHA\n```\n\n## 判定方法\n\n`gitkb_check target=workflow` 复核 WF-001~003 / WF-005 / WF-008（最小权限、action 固定 SHA、并发、超时、job 依赖）与 WF-004（禁止明文密钥）；`git cat-file -t <tag>` / `git tag -v <tag>` 与 `gh release view <tag>` 核对标签和资产；`npm view <pkg>@<version> dist-tags` 与 `npm run check-release -- --tag vX.Y.Z` 校验 registry 状态及版本/资产闭包。本插件只读离线，不触发发布。\n",
-      "sha256": "36188af060c5a5bbc8037bec51a6e2d4a603bb22f31557844eb60b4d6f965353"
+      "body": "\n## 规则\n\n用 `v<version>` 标签作为唯一发布触发器，把 **CI / GitHub Release / 包发布** 拆成独立 workflow，按职责授予最小权限：`ci.yml` 只在 `main`/PR 跑只读门禁；`release.yml` 监听 `push.tags: ['v*']`，只有 release job 给 `contents: write` 创建 GitHub Release；`publish.yml` 监听 `v*`，只有 publish job 给 `id-token: write` 且保持 `contents: read`。不要把 `contents: write` 或 `id-token: write` 放到 workflow 顶层，也不要使用 `write-all`。\n\n发布 job 先校验 `tag == v<package.json version>`，再跑完整 verify、`check-release --tag` 与 `npm pack --dry-run`；发布说明从 CHANGELOG 顶部版本段提取，Release 资产附 tarball 与 `SHA256SUMS`，创建时用 `gh release create --verify-tag`。**已发布 tag 不可移动、删除或重建**；同版本已存在于 registry 时幂等跳过，已有 Release 只补传缺失资产、绝不使用 `--clobber` 覆盖。稳定版发 `latest`，SemVer 预发布版本（含 `-`）发 dist-tag `next` 并在 Release 标 prerelease。\n\n支持 `workflow_dispatch(tag, dry_run)` 手动补发既有 tag：workflow 定义从默认分支加载，checkout 该 tag 的真实内容；`dry_run=true` 只跑门禁与打包、不写 registry。发布 job 可绑定受保护 GitHub Environment（required reviewers、prevent self-review、wait timer、限定 deployment branches/tags）作为人工审批与密钥访问门：保护规则未通过时 job 不启动或不能访问环境 secret；`v*` 标签本身用 Rulesets 冻结更新/删除/强推（见 `branch/rulesets`）。发布 job 设 `concurrency` 且 `cancel-in-progress: false`（不打断进行中的发布）、`timeout-minutes`，所有 action 固定 40 位 SHA，发布构建 `package-manager-cache: false`。用仓库变量（如 `NPM_PUBLISH_ENABLED=true`）控制标签推送是否自动发 npm：未配置认证时只创建 GitHub Release，避免误触 registry；发布后轮询 `npm view` 确认 registry 可见，不只依赖 CLI 退出码。\n\n## 正例\n\n```yaml\non:\n  push:\n    tags: ['v*']\n  workflow_dispatch:\n    inputs:\n      tag: { required: true, type: string }\npermissions:\n  contents: read\nconcurrency:\n  group: release-${{ inputs.tag || github.ref_name }}\n  cancel-in-progress: false\njobs:\n  release:\n    timeout-minutes: 15\n    permissions:\n      contents: write\n    steps:\n      - run: gh release create \"$TAG\" \"$TGZ\" SHA256SUMS --verify-tag --notes-file release-notes.md\n```\n\n## 反例\n\n```yaml\npermissions: write-all\nsteps:\n  - run: gh release upload v1.2.3 app.tgz --clobber   # 覆盖既有资产\n  - run: npm publish                                   # 未校验 tag==version，未固定 SHA\n```\n\n## 判定方法\n\n`gitkb_check target=workflow` 复核 WF-001~003 / WF-005 / WF-008（最小权限、action 固定 SHA、并发、超时、job 依赖）与 WF-004（禁止明文密钥）；`git cat-file -t <tag>` / `git tag -v <tag>` 与 `gh release view <tag>` 核对标签和资产；`npm view <pkg>@<version> dist-tags` 与 `npm run check-release -- --tag vX.Y.Z` 校验 registry 状态及版本/资产闭包。本插件只读离线，不触发发布。\n",
+      "sha256": "f8eb840aff67b098b06d8b37c85a002a8d97e35dbc6c718c3f8d0ecca5f58545"
     },
     {
       "id": "release/tags-releases",
@@ -905,6 +985,46 @@
       "sha256": "8332de059499a666f8cee22cc02571654b2b13f7eecc196b0684de047dbde7fd"
     },
     {
+      "id": "security/dependency-updates",
+      "title": "依赖更新与可复现安装：lockfile、npm ci、Dependabot 与安装脚本",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "ci",
+        "review"
+      ],
+      "tool": [
+        "npm",
+        "github"
+      ],
+      "ci_platform": [
+        "github"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-16",
+      "owner": "devops-team",
+      "tags": [
+        "dependencies",
+        "dependabot",
+        "lockfile",
+        "npm",
+        "供应链安全"
+      ],
+      "rule_refs": [
+        "WF-007",
+        "SEC-002"
+      ],
+      "deprecated_by": null,
+      "applies_when": "维护 npm 依赖、配置 CI 安装、启用 Dependabot 或审查依赖更新 PR 时",
+      "layer": "builtin",
+      "relPath": "builtin/security/dependency-updates.md",
+      "body": "\n## 规则\n\n提交 lockfile（`package-lock.json` 或 `npm-shrinkwrap.json`），CI 用 **`npm ci`** 做可复现安装：它要求 lockfile 存在、与 `package.json` 不一致即报错、先删 `node_modules`、绝不回写 manifest/lockfile；不要用会悄悄更新 lockfile 的 `npm install`。若生成 lockfile 时用了 `--legacy-peer-deps` 等影响依赖树的参数，应写入项目 `.npmrc`（如 `legacy-peer-deps=true`）让 `npm ci` 使用同一组参数。生产安装可 `--omit=dev`；不需要安装脚本时用 `--ignore-scripts`，npm 11+ 可用 `allowScripts` 白名单策略替代粗暴放行（`--dangerously-allow-all-scripts` 不应用于常规 CI）。`npm audit --audit-level=high` 或平台依赖告警作为高危门禁，`.npmrc` 固定官方 registry 与 scope 配置，令牌仅用 `${ENV}` 占位。\n\n用 Dependabot 或 Renovate 自动提依赖更新 PR：`.github/dependabot.yml` 放在默认分支的 `.github/`，顶层 `version: 2`，按 ecosystem 配置 `directory` 或 `directories` 与 `schedule.interval`（daily/weekly/monthly）；用 `groups`（按 `dependency-type`、`update-types`、patterns）把 dev 的 minor/patch 合批，major 更新保持单独 PR 并跑完整 CI；`open-pull-requests-limit` 控制并发，避免 PR 堆积。安全更新由 Dependabot alerts 单独触发；Dependabot 默认给提交签名，但依赖 PR 仍需评审与 CI，不要自动合并 major，也不要为了“清静”屏蔽安全更新。\n\n## 正例\n\n```yaml\n# .github/dependabot.yml\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: \"/\"\n    schedule: { interval: weekly }\n    open-pull-requests-limit: 5\n    groups:\n      dev-minor:\n        dependency-type: development\n        update-types: [minor, patch]\n```\n\n```sh\nnpm ci --ignore-scripts      # 无需 install scripts 的 CI；否则使用 allowScripts 白名单\nnpm audit --audit-level=high\n```\n\n## 反例\n\n```\n仓库不提交 package-lock.json，CI 直接 npm install\nCI 里运行 npm install 并提交变化的 lockfile\n为了让依赖 PR 变绿而 auto-merge 所有 major，并关闭安全更新 PR\n```\n\n## 判定方法\n\n在干净克隆中运行 `npm ci` 并检查 `git status --porcelain package-lock.json` 无变化；`npm audit --audit-level=high` 与 `npm ls --omit=dev` 复核；检查 `.github/dependabot.yml` 有 `version: 2`、npm ecosystem、schedule 与 groups 策略。workflow 侧用 `gitkb_check target=workflow` 检查 WF-007（缓存 key 绑定锁文件哈希）与 WF-002（action 固定 SHA），`target=secret` 检查 SEC-002。本插件只读离线，不联网、不更新依赖。\n",
+      "sha256": "3d3b3307327ef2764e22184d83be12f3e8cdeeb19c3f5b6ca0217b9d16ff5875"
+    },
+    {
       "id": "security/secret-scanning",
       "title": "凭据防泄漏：推送保护、最小权限与轮换",
       "type": "rule",
@@ -923,8 +1043,8 @@
         "github"
       ],
       "priority": "P0",
-      "version": "1.0.0",
-      "last_reviewed": "2026-12-03",
+      "version": "1.1.0",
+      "last_reviewed": "2026-12-16",
       "owner": "devops-team",
       "tags": [
         "secret",
@@ -940,8 +1060,8 @@
       "applies_when": "涉及令牌、密钥、连接串的提交与流水线配置",
       "layer": "builtin",
       "relPath": "builtin/security/secret-scanning.md",
-      "body": "\n## 规则\n\n凭据一律走 Secrets/Vault，禁止明文入库；启用 Secret scanning 与 Push protection，让平台在 push 时拦截并留痕。一旦泄漏：先吊销轮换，再清理历史（`git filter-repo`），最后排查使用记录——只删文件不等于止损。令牌按最小权限发放，优先细粒度 PAT / OIDC 短期凭证，禁止把 JSON/XML 整块塞进单个 secret（脱敏会失效）。\n\n## 正例\n\n```yaml\nenv:\n  TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n```\n\n## 反例\n\n```js\nconst token = \"ghp_XXXXXXXXXXXXXXXXXXXX\";  // 明文入库\n```\n\n## 判定方法\n\n`gitkb_check target=secret` 做静态模式匹配（SEC-001 私钥块、SEC-002 平台令牌/云 AK、SEC-003 内网地址）；平台侧另行核对 Push protection 是否开启；`git log -p -S <片段>` 排查历史残留。\n",
-      "sha256": "24622e86755de9bc0c60bdf37e336409c65e64c888e8915340d0e6816f027dbe"
+      "body": "\n## 规则\n\n凭据一律走 Secrets/Vault，禁止明文入库；启用 Secret scanning 与 Push protection，让平台在 push 时拦截并留痕。一旦泄漏：先吊销轮换，再清理历史（`git filter-repo`），最后排查使用记录——只删文件不等于止损。令牌按最小权限发放，优先细粒度 PAT / OIDC 短期凭证，禁止把 JSON/XML 整块塞进单个 secret（脱敏会失效）；非 secret 的敏感中间值用 `::add-mask::`，派生或编码后的值同样要登记/脱敏。日志脱敏只在 runner 可访问该 secret 时可靠，未脱敏日志出现密钥必须删除日志并轮换。可在 Rulesets 启用 `Require secret scanning alerts are resolved`（公开预览）阻止含未解决密钥告警的 PR 合并，见 `branch/rulesets`。\n\n## 正例\n\n```yaml\nenv:\n  TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n```\n\n## 反例\n\n```js\nconst token = \"ghp_XXXXXXXXXXXXXXXXXXXX\";  // 明文入库\n```\n\n## 判定方法\n\n`gitkb_check target=secret` 做静态模式匹配（SEC-001 私钥块、SEC-002 平台令牌/云 AK、SEC-003 内网地址）；平台侧另行核对 Push protection 是否开启；`git log -p -S <片段>` 排查历史残留。\n",
+      "sha256": "908309e43de121de780d2cdb44dc21fc7a7e400b61a75035c4870ec77d9a1ad2"
     },
     {
       "id": "security/supply-chain",
@@ -962,7 +1082,7 @@
         "github"
       ],
       "priority": "P1",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "last_reviewed": "2026-12-16",
       "owner": "devops-team",
       "tags": [
@@ -982,8 +1102,8 @@
       "applies_when": "发布二进制、镜像或 npm 包，需要向使用方证明来源时",
       "layer": "builtin",
       "relPath": "builtin/security/supply-chain.md",
-      "body": "\n## 规则\n\n对**要交付给他人运行**的产物生成 artifact attestation：它是密码学签名的声明，绑定工作流、仓库、提交 SHA、触发事件与 OIDC 身份；默认达到 SLSA v1.0 Build Level 2，改用组织内 reusable workflow 隔离构建可到 Level 3。公开仓库走 Sigstore 公共实例并写入透明日志。可附带 SBOM（SPDX 或 CycloneDX）。不要给测试构建、源码、文档、图片签名——签了也要有人验证才有意义。\n\n**npm 包**优先通过 Trusted Publishing（GitHub OIDC，发布 job 声明 `id-token: write`）发布：公开仓库 + 公开包会自动生成 SLSA provenance v1，也可在 `npm publish --access public --provenance` 显式声明；本地长期令牌直发没有 provenance。发布后用 `npm view <pkg>@<ver> dist.attestations` 或 npmjs 包页的 Verified provenance 核对；配置与首次发布验证时限见 `release/npm-trusted-publishing`。只发 `SHA256SUMS` 只能证明文件未被改动，不能证明由谁构建。\n\n## 正例\n\n```yaml\npermissions:\n  contents: read\n  id-token: write\nsteps:\n  - uses: actions/setup-node@<40位commit SHA>\n    with:\n      node-version: '24'\n      registry-url: https://registry.npmjs.org\n      package-manager-cache: false\n  - run: npm publish --access public --provenance\n```\n\n```\nnpm view my-pkg@1.2.3 dist.attestations --json\ngh attestation verify dist/app.tgz --repo org/repo\n```\n\n## 反例\n\n```\n只发 SHA256SUMS 就宣称“可溯源”      # 校验和无签名身份，可被替换\nnpm publish --access public           # 本地令牌直发，无 provenance\n给每次 PR 测试构建都签名              # 噪音，且无人验证\n```\n\n## 判定方法\n\nnpm 包用 `npm view <pkg>@<ver> dist.attestations --json` 查看 `predicateType` 为 SLSA provenance v1，并在 npmjs 包页确认 Verified provenance；其他产物用 `gh attestation verify <artifact> --repo <org/repo>` 验证签名与来源；构建日志确认 `id-token: write`（WF-001）与 action 固定 SHA（WF-002）。本插件只读离线，不生成证明、不联网。\n",
-      "sha256": "87a36f41c68d50832d9508ce10a54c85955042f548811d86ea9dbcc9e456e92f"
+      "body": "\n## 规则\n\n对**要交付给他人运行**的产物生成 artifact attestation：它是密码学签名的声明，绑定工作流、仓库、提交 SHA、触发事件与 OIDC 身份；默认达到 SLSA v1.0 Build Level 2，改用组织内 reusable workflow 隔离构建可到 Level 3。公开仓库走 Sigstore 公共实例并写入透明日志。可附带 SBOM（SPDX 或 CycloneDX）。不要给测试构建、源码、文档、图片签名——签了也要有人验证才有意义。\n\n**npm 包**优先通过 Trusted Publishing（GitHub OIDC，发布 job 声明 `id-token: write`）发布：公开仓库 + 公开包会自动生成 SLSA provenance v1，也可在 `npm publish --access public --provenance` 显式声明；本地长期令牌直发没有 provenance。发布后用 `npm view <pkg>@<ver> dist.attestations` 或 npmjs 包页的 Verified provenance 核对；配置与首次发布验证时限见 `release/npm-trusted-publishing`。依赖安装同样是供应链入口：CI 用 lockfile + `npm ci`，按需 `--ignore-scripts` 或 npm 11 `allowScripts` 白名单，依赖更新与审计见 `security/dependency-updates`。只发 `SHA256SUMS` 只能证明文件未被改动，不能证明由谁构建。\n\n## 正例\n\n```yaml\npermissions:\n  contents: read\n  id-token: write\nsteps:\n  - uses: actions/setup-node@<40位commit SHA>\n    with:\n      node-version: '24'\n      registry-url: https://registry.npmjs.org\n      package-manager-cache: false\n  - run: npm publish --access public --provenance\n```\n\n```\nnpm view my-pkg@1.2.3 dist.attestations --json\ngh attestation verify dist/app.tgz --repo org/repo\n```\n\n## 反例\n\n```\n只发 SHA256SUMS 就宣称“可溯源”      # 校验和无签名身份，可被替换\nnpm publish --access public           # 本地令牌直发，无 provenance\n给每次 PR 测试构建都签名              # 噪音，且无人验证\n```\n\n## 判定方法\n\nnpm 包用 `npm view <pkg>@<ver> dist.attestations --json` 查看 `predicateType` 为 SLSA provenance v1，并在 npmjs 包页确认 Verified provenance；其他产物用 `gh attestation verify <artifact> --repo <org/repo>` 验证签名与来源；构建日志确认 `id-token: write`（WF-001）与 action 固定 SHA（WF-002）。本插件只读离线，不生成证明、不联网。\n",
+      "sha256": "2a58e5cd0669749d946eff4bf5c638ba65b5efd49aa3c2b9be1d575112720471"
     }
   ]
 }

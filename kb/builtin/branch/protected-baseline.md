@@ -7,8 +7,8 @@ stage: [merge, review]
 tool: [git, gh]
 ci_platform: [github]
 priority: P0
-version: 1.0.0
-last_reviewed: 2026-12-03
+version: 1.1.0
+last_reviewed: 2026-12-16
 owner: devops-team
 tags: [branch-protection, rulesets, 门禁]
 rule_refs: [BR-004, PR-004]
@@ -18,7 +18,7 @@ applies_when: 为 main/release 等长期分支配置保护规则时
 
 ## 规则
 
-长期分支至少启用：① 必须 PR（禁止直推）；② 至少 1 个批准评审；③ 必须状态检查且勾选「Require branches to be up to date」（strict）；④ 要求线性历史（只允许 squash/rebase 合并）；⑤ 按需签名提交与合并队列。规则用 Rulesets 管理以便审计与批量下发。
+长期分支至少启用：① 必须 PR（禁止直推）；② 至少 1 个批准评审；③ 必须状态检查且勾选「Require branches to be up to date」（strict）；④ 要求线性历史（只允许 squash/rebase 合并）；⑤ 按需签名提交与合并队列。规则用 Rulesets 管理以便审计与批量下发。多个 ruleset 与经典保护叠加时全部生效、冲突取最严格版本；状态检查尽量指定预期来源 App，标签保护与推送限制见 `branch/rulesets`。
 
 ## 正例
 

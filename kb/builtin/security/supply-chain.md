@@ -7,7 +7,7 @@ stage: [ci, release]
 tool: [gh, npm]
 ci_platform: [github]
 priority: P1
-version: 1.1.0
+version: 1.2.0
 last_reviewed: 2026-12-16
 owner: devops-team
 tags: [supply-chain, attestation, slsa, sbom, npm, provenance]
@@ -20,7 +20,7 @@ applies_when: 发布二进制、镜像或 npm 包，需要向使用方证明来�
 
 对**要交付给他人运行**的产物生成 artifact attestation：它是密码学签名的声明，绑定工作流、仓库、提交 SHA、触发事件与 OIDC 身份；默认达到 SLSA v1.0 Build Level 2，改用组织内 reusable workflow 隔离构建可到 Level 3。公开仓库走 Sigstore 公共实例并写入透明日志。可附带 SBOM（SPDX 或 CycloneDX）。不要给测试构建、源码、文档、图片签名——签了也要有人验证才有意义。
 
-**npm 包**优先通过 Trusted Publishing（GitHub OIDC，发布 job 声明 `id-token: write`）发布：公开仓库 + 公开包会自动生成 SLSA provenance v1，也可在 `npm publish --access public --provenance` 显式声明；本地长期令牌直发没有 provenance。发布后用 `npm view <pkg>@<ver> dist.attestations` 或 npmjs 包页的 Verified provenance 核对；配置与首次发布验证时限见 `release/npm-trusted-publishing`。只发 `SHA256SUMS` 只能证明文件未被改动，不能证明由谁构建。
+**npm 包**优先通过 Trusted Publishing（GitHub OIDC，发布 job 声明 `id-token: write`）发布：公开仓库 + 公开包会自动生成 SLSA provenance v1，也可在 `npm publish --access public --provenance` 显式声明；本地长期令牌直发没有 provenance。发布后用 `npm view <pkg>@<ver> dist.attestations` 或 npmjs 包页的 Verified provenance 核对；配置与首次发布验证时限见 `release/npm-trusted-publishing`。依赖安装同样是供应链入口：CI 用 lockfile + `npm ci`，按需 `--ignore-scripts` 或 npm 11 `allowScripts` 白名单，依赖更新与审计见 `security/dependency-updates`。只发 `SHA256SUMS` 只能证明文件未被改动，不能证明由谁构建。
 
 ## 正例
 

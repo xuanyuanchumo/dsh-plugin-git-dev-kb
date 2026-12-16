@@ -1,13 +1,13 @@
 {
   "kbVersion": "0.2.0",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "verifiedAgainst": "0.3.0-rc.2",
   "sourceRepo": "git+https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git",
   "sourceCommit": "scaffold",
   "builtAt": "2026-12-12T18:13:11.686Z",
-  "entryCount": 26,
+  "entryCount": 29,
   "layers": {
-    "builtin": 26,
+    "builtin": 29,
     "team": 0
   }
 }

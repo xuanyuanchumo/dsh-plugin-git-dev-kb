@@ -1,12 +1,12 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
   "kbVersion": "0.2.0",
-  "entryCount": 26,
+  "entryCount": 29,
   "layers": {
-    "builtin": 26,
+    "builtin": 29,
     "team": 0
   },
-  "effective": 26,
+  "effective": 29,
   "overrides": [],
   "teamOnly": [],
   "contentLayers": [
@@ -14,11 +14,12 @@
       "id": "L1",
       "name": "分支与流程模型",
       "teamOnly": false,
-      "count": 5,
+      "count": 6,
       "ok": true,
       "entries": [
         "branch/naming",
         "branch/protected-baseline",
+        "branch/rulesets",
         "flows/gitflow",
         "flows/github-flow",
         "flows/trunk-based"
@@ -28,10 +29,11 @@
       "id": "L2",
       "name": "提交规范",
       "teamOnly": false,
-      "count": 4,
+      "count": 5,
       "ok": true,
       "entries": [
         "commits/breaking-change",
+        "commits/hooks",
         "commits/message-format",
         "commits/rebase-linear",
         "commits/signing"
@@ -54,7 +56,7 @@
       "id": "L4",
       "name": "CI/CD 与工程设施",
       "teamOnly": false,
-      "count": 10,
+      "count": 11,
       "ok": true,
       "entries": [
         "ci/actions-permissions",
@@ -65,6 +67,7 @@
         "release/semver-changelog",
         "release/tag-driven-pipeline",
         "release/tags-releases",
+        "security/dependency-updates",
         "security/secret-scanning",
         "security/supply-chain"
       ]

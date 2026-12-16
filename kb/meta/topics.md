@@ -3,9 +3,9 @@
 > 用途：按**任务场景**快速定位条目，路径相对知识库根 `kb/`（绝对路径由技能正文注入，不在此写死）。
 > 每个场景：**核心** = 先读；**扩展** = 需要细节或反例时再读。命中后仍需用 `gitkb_check` / `gitkb_audit` 复核。
 
-## 1. 写 commit message
+## 1. 写 commit message / 本地校验
 - 核心：`builtin/commits/message-format.md`（type 白名单、subject ≤72、空行、body 行宽）
-- 扩展：`builtin/commits/breaking-change.md`（`!` 与 `BREAKING CHANGE` 脚注）、`builtin/commits/signing.md`（签名提交）
+- 扩展：`builtin/commits/breaking-change.md`（`!` 与 `BREAKING CHANGE` 脚注）、`builtin/commits/signing.md`（签名提交）、`builtin/commits/hooks.md`（pre-commit / commit-msg / pre-push 与 CI 兜底）
 
 ## 2. 整理提交历史
 - 核心：`builtin/commits/rebase-linear.md`（交互式 rebase、`--force-with-lease`、冲突三路径）
@@ -21,15 +21,15 @@
 
 ## 5. 合并与主干健康
 - 核心：`builtin/review/merge-queue.md`（FIFO、`merge_group`、失败移出）
-- 扩展：`builtin/branch/protected-baseline.md`（必需检查与线性历史）
+- 扩展：`builtin/branch/protected-baseline.md`（必需检查与线性历史）、`builtin/branch/rulesets.md`（规则叠加、预期状态来源、标签/推送 ruleset）
 
 ## 6. 配 GitHub Actions
-- 核心：`builtin/ci/actions-permissions.md`（permissions 分层、SHA 固定、并发、超时、发布缓存禁用）
-- 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）、`builtin/release/tag-driven-pipeline.md`（标签驱动的发布 workflow 职责分离）
+- 核心：`builtin/ci/actions-permissions.md`（permissions 分层、SHA 固定、并发、超时、发布缓存禁用、日志脱敏与特权触发风险）
+- 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）、`builtin/branch/rulesets.md`、`builtin/release/tag-driven-pipeline.md`（标签驱动的发布 workflow 职责分离）、`builtin/security/dependency-updates.md`（Dependabot 与 `npm ci`）
 
 ## 7. 密钥与供应链风险
 - 核心：`builtin/security/secret-scanning.md`
-- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
+- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/security/dependency-updates.md`（lockfile、安装脚本与依赖更新）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
 
 ## 8. 发布、版本号与 npm 发包
 - 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog、next/latest 通道）
@@ -44,7 +44,11 @@
 - 扩展：`builtin/hygiene/gitignore.md`（避免产物入库）
 
 ## 11. 长期分支保护与合规
-- 核心：`builtin/branch/protected-baseline.md`
+- 核心：`builtin/branch/protected-baseline.md`、`builtin/branch/rulesets.md`
 - 扩展：`builtin/review/codeowners.md`、`builtin/pr/review-checklist.md`
+
+## 12. 依赖更新与可复现安装
+- 核心：`builtin/security/dependency-updates.md`（lockfile、`npm ci`、Dependabot groups、安装脚本白名单）
+- 扩展：`builtin/security/supply-chain.md`（provenance / SBOM）、`builtin/ci/actions-permissions.md`（缓存 key 与最小权限）
 
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。

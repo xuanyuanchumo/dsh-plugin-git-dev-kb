@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.12.0 (2026-12-16)
+
+检索 GitHub / Git / npm 官方文档补齐知识库缺口：新增 **3 条**内置条目（知识条目 26→29，L1 5→6、L2 4→5、L4 10→11），并更新 5 条既有条目；不改规则与检查器（规则 44 不变）。
+
+### Added
+
+- `branch/rulesets`（1.0.0）：GitHub Rulesets 分支/标签/推送规则叠加（全部生效、冲突取最严格版本）、状态检查预期来源 App、最小 bypass、push ruleset 路径/扩展名/大小与 fork 网络、`v*` 标签冻结。
+- `commits/hooks`（1.0.0）：Git 客户端/服务端钩子、`core.hooksPath` 版本化目录、pre-commit / commit-msg / pre-push 分工、`--no-verify` 绕过与 CI/分支保护兜底。
+- `security/dependency-updates`（1.0.0）：lockfile 与 `npm ci` 可复现安装、`--ignore-scripts` / `allowScripts`、`npm audit --audit-level=high`、`.github/dependabot.yml`（schedule、groups、open-pull-requests-limit、安全更新）。
+
+### Changed
+
+- 更新 `ci/actions-permissions`（1.2.0：日志 `::add-mask::`/结构化 secret/派生值、`pull_request_target` 与 `workflow_run` 不可信代码风险、action SHA 来源、checkout `persist-credentials: false`）；`release/tag-driven-pipeline`（1.1.0：受保护 GitHub Environment 审批与标签 ruleset 冻结）；`security/secret-scanning`（1.1.0：脱敏边界、日志删除与轮换、secret scanning 告警合并规则）；`security/supply-chain`（1.2.0：依赖安装入口与安装脚本）；`branch/protected-baseline`（1.1.0：ruleset 叠加与状态检查来源）。
+- 更新 `kb/meta/topics.md`（新增场景 12 依赖更新）、`kb/README.md` 目录树、`docs/01-需求/附录-工程与落地.md` 官方依据/覆盖矩阵（GitHub Secure use、Rulesets、Git Hooks、Dependabot、npm ci/config、Environments）、`docs/06-发布/PROVENANCE.md` 复核记录，以及 README/设计/测试文档计数（26→29、EOL 182→185）。
+
+### 受影响规则（0.12.0）
+
+> 未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题；新增条目引用既有 BR-004、CC-001/002/006、SEC-001/002、WF-002/007。受影响知识条目：`branch/rulesets`、`branch/protected-baseline`、`commits/hooks`、`ci/actions-permissions`、`security/dependency-updates`、`security/secret-scanning`、`security/supply-chain`、`release/tag-driven-pipeline`。
+
+### 迁移提示
+
+- 知识库内容更新，不改变运行时行为与判定规则；升级后 `gitkb_search` 可按「rulesets」「git hooks」「dependabot」「npm ci」「allowScripts」等关键词检索到新内容。无需迁移配置或数据。
+
 ## 0.11.0 (2026-12-16)
 
 本轮把 0.10.0/0.10.1 发布闭环经验沉淀入知识库：新增 **npm Trusted Publishing** 与 **标签驱动发布流水线** 2 条内置条目（知识条目 24→26，L4 8→10），并修订发布/版本/CI 权限/供应链 4 条既有条目；不改检查器与规则编号（规则 44 不变）。
