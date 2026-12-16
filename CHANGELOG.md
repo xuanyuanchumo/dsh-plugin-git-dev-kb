@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.1 (2026-12-16)
+
+发布工程闭环补丁：不改运行时行为、规则或知识条目，仅补齐 npm / GitHub Release 运维闭环与发布文档，并通过首个 npm Trusted Publishing（OIDC）自动发布验证连接。
+
+### Changed
+
+- **发布配置落地**：npm 包 `dsh-plugin-git-dev-kb` 已公开 `0.10.0`（`latest`）；npmjs Trusted Publisher 已绑定 `xuanyuanchumo/dsh-plugin-git-dev-kb` 的 `publish.yml`（允许 `npm publish`）；GitHub 仓库变量 `NPM_PUBLISH_ENABLED=true` 已设置，后续推送 `v*` 标签将自动触发 `release.yml` 与 `publish.yml`。
+- **发布工作流加固**：`release.yml` / `publish.yml` 的 `actions/setup-node` 显式设置 `package-manager-cache: false`，禁止发布构建使用包管理器缓存（对齐 npm Trusted Publishing 官方安全建议）。
+- **文档同步**：`README.md` 与 `docs/06-发布/发布流程.md` 更新 `v0.10.0` 实际发布记录、`0.10.0` Staged Publishing 审批事实、Trusted Publisher 2 天验证时限与后续 `v*` 标签自动发布流程；`docs/01-需求/附录-工程与落地.md`、`docs/04-开发/内部架构.md` 的版本引用同步至 `0.10.1`。
+
+### 受影响规则（0.10.1）
+
+> 本轮未改动任何规则、检查器实现或知识条目；规则总数保持 44、知识条目 24 条不变。
+
+### 迁移提示
+
+- 无运行时行为变更。后续发布按 `docs/06-发布/发布流程.md` 推送 `v*` 标签即可自动创建 GitHub Release 与 npm 发布（OIDC provenance）；本地 `NPM_TK` 仅作兜底，不再作为自动发布前提。
+
 ## 0.10.0 (2026-12-16)
 
 本轮单独落地 **0.10.0 本地可观测性（NFR-OBS-01/02/03）**：在“仓库与宿主配置只读、零网络、零外发”的前提下，新增仅写用户目录自有目录的本地日志与统计，支持脱敏、30 天留存、手动清理与可配置关闭（关闭后零本地持久化）。无新增运行时依赖，无规则/知识条目改动。
