@@ -20,6 +20,10 @@
 - **配置与状态可见**：`/gitkb-status` 追加 `observability=on|off retentionDays=N`；`lib/index.js` 挂载时创建并注入可观测实例，门禁 `onDecision`、宿主能力缺失、Schema 降级、后台任务降级、配置失效均接入对应事件/降级计数。
 - **文档同步**：详细设计新增 §22（边界与权限、数据模型、脱敏规则、留存/关闭/清理语义、接入点与性能/健壮性、测试）；需求追溯矩阵 §14 将 NFR-OBS-01/02/03 标为已实现并更新 §13 排期；测试文档、发布流程、附录工程计数同步（264 测试 / 74 冒烟 / 177 EOL / 10 命令）。
 
+### Fixed
+
+- **CI 标签触发**：`.github/workflows/ci.yml` 的 `on.push` 补齐 `tags: ['v*']`，使 `v*` 标签真正触发 `release-closure`（verify + check:release + npm pack --dry-run）；此前仅监听 `main` 分支，标签推送不会触发发布门禁。
+
 ### 计数
 
 - 测试 252 → 264（新增可观测性 12 条）；离线冒烟 63 → 74（+11）；EOL 文本 172 → 177（+5 新文件）；命令 9 → 10；工具 8、模板 9、知识条目 24、规则 44、schema 1161 tokens 不变。
