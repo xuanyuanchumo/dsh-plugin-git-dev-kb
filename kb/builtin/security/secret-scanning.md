@@ -10,6 +10,8 @@ priority: P0
 version: 1.1.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection, https://docs.github.com/en/actions/reference/security/secure-use]
 tags: [secret, 供应链安全, token]
 rule_refs: [SEC-001, SEC-002, SEC-003]
 deprecated_by: null

@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-11-20
 owner: devops-team
+authority: mixed
+sources: [https://docs.github.com/en/get-started/using-github/github-flow]
 tags: [pr, 评审, 模板]
 rule_refs: [PR-001, PR-002, PR-003, PR-004]
 deprecated_by: null

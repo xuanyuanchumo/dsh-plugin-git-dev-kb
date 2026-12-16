@@ -12,7 +12,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_template`: nine templates (commit / PR / CODEOWNERS / CI / release notes / dependency update / release CI / PR labeler / dependency check).
 - `gitkb_generate`: turn the current change set into a commit message (with runnable split commands when too mixed), a four-section PR description, or a workflow skeleton; output is **validated before it is returned** and blocked when an error-level rule fails.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
-- 29 knowledge entries (commit, history, local hooks, branch naming, rulesets, PR, review, merge queue, CI, supply chain, dependency updates, release, npm trusted publishing, tag-driven release pipeline, line endings, ignore, large files, anti-patterns) plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`).
+- 30 knowledge entries (commit, history, local hooks, branch naming, rulesets, PR, review, merge queue, CI, supply chain, dependency updates, release, npm trusted publishing, tag-driven release pipeline, DSH marketplace listing, line endings, ignore, large files, anti-patterns); each entry marks its basis with `authority` (`official`, `practice`, or `mixed`), and official/mixed entries carry official `sources` URLs, plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`).
 - Skill `git-dev-kb`, `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
@@ -20,7 +20,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - Branch name generator: `/gitkb-branch <type> <ABC-123|1.4.0> [slug]` follows the active flow, resolves name conflicts, and prints `git switch -c`.
 - Release traceability: `npm run changelog:rules -- --since <prev>` lists affected rule_ids and migration hints; `--check` fails on omissions.
 - Custom rules: `custom.rules[]` in `.dsh/git-dev-kb.yml` declares `X-001…X-999` (regex + fixed fields, no script execution); invalid rules are skipped individually and rules run through check and the gate.
-- Host forward compatibility: `engines.dsh` and host peers carry **no upper bound**; 10 capabilities are probed at mount time, missing ones degrade in place, and `/gitkb-status` prints `host=… caps=…`.
+- Host forward compatibility: `engines.dsh` and host peers carry **no upper bound**; peer ranges add explicit `||` prerelease branches for verified host tuples (node-semver's matching-tuple prerelease rule); 10 capabilities are probed at mount time, missing ones degrade in place, and `/gitkb-status` prints `host=… caps=…`.
 - Real-host smoke: `npm run host:smoke` installs into a throwaway profile, asserts exactly one mount layer, then cleans up; it SKIPs explicitly when no dsh CLI is present.
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
@@ -29,7 +29,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 
 ## Installation
 
-Compatible with DSH `0.2.2-rc.1` and newer (`engines.dsh` = `>=0.2.2-rc.1`, **lower bound only, no upper bound**; verified against desktop host `0.3.0-rc.2`; `npm run install:check` asserts future `1.0.0` / `2.0.0` remain installable, with runtime capability probing degrading per facet). Zero runtime dependencies, offline.
+Compatible with DSH `0.2.2-rc.1` and newer (`engines.dsh` = `>=0.2.2-rc.1`, **lower bound only, no upper bound**; peer ranges cover verified prerelease hosts via explicit `||` branches while stable releases stay open; verified against desktop host `0.3.0-rc.2`; `npm run install:check` asserts peers under strict node-semver semantics and future `1.0.0` / `2.0.0` remain installable, with runtime capability probing degrading per facet). Zero runtime dependencies, offline.
 
 ```bash
 # CLI: forwarded to pnpm, installed into the profile and auto-added to bundles
@@ -92,11 +92,11 @@ Scripts and tests import only the pure core + node built-ins, so they run offlin
 ## Related plugins
 
 - [`dsh-plugin-dev-kb`](https://github.com/xuanyuanchumo/dsh-plugin-dev-kb): the official DSH plugin-development knowledge base (this plugin's convention reference).
-- More community plugins: [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) (`dsh-plugin` topic).
+- More community plugins: [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) (`dsh-plugin` topic); this project's listing PR: [#23649](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/23649), with the submission conventions captured in knowledge entry `release/dsh-plugin-marketplace`.
 
 ## AI-generated content disclosure
 
-Knowledge entries, rules and parts of the docs are AI-assisted, then manually traced entry-by-entry against official Git / GitHub / Conventional Commits sources (each `sources` carries an official URL and retrieval date). Code and gates are verified by offline smoke tests and dual-platform CI. Content is for engineering reference; defer to official docs and team conventions for key decisions.
+Knowledge entries, rules and parts of the docs are AI-assisted, then manually traced entry-by-entry against official Git / GitHub / npm / Standard / awesome-dsh-plugin sources (each entry marks `authority` as `official` / `practice` / `mixed`; official and mixed entries carry official `sources` URLs and `last_reviewed` shows the review date). Code and gates are verified by offline smoke tests and dual-platform CI. Content is for engineering reference; defer to official docs and team conventions for key decisions.
 
 ## Line endings
 

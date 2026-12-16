@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners]
 tags: [codeowners, 评审, 权限]
 rule_refs: [CO-001, CO-002, CO-003]
 deprecated_by: null

@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github]
 tags: [lfs, 仓库体积, 大文件]
 rule_refs: []
 deprecated_by: null

@@ -10,7 +10,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { satisfies } from '../lib/semver-mini.js'
+import { satisfies, satisfiesStrict } from '../lib/semver-mini.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
@@ -87,17 +87,21 @@ if (typeof enginesDsh === 'string') {
 }
 
 // ── 5. peer 范围只设下限，且必须声明 host-probe 依赖 ───────────
+// peerDependencies 由 npm/pnpm 按 node-semver 默认语义解析：预发布宿主只有落在
+// 同元组、带预发布标签的 || 分支里才算满足（awesome-dsh-plugin contributing.md 警告）。
 const peers = pkg.peerDependencies ?? {}
 for (const [name, versions] of Object.entries(VERIFIED_HOSTS)) {
   const key = `@deepseek-ai/${name}`
   const range = peers[key]
   ok(typeof range === 'string', `缺 peer ${key}`)
   if (typeof range === 'string') {
-    for (const v of versions) ok(satisfies(v, range), `peer ${key} "${range}" 不覆盖桌面真实版本 ${v}`)
+    for (const v of versions) ok(satisfiesStrict(v, range), `peer ${key} "${range}" 不覆盖桌面真实版本 ${v}（node-semver 预发布规则；需显式 || 同元组分支）`)
     ok(!/[<]/.test(range), `peer ${key} 不能有版本上界（"${range}"）：上界会让宿主升级后 npm 直接拒绝安装`)
   }
 }
-// 未验证过的未来大版本也必须仍可安装（真实可运行性由探测报告回答，不由版本号拒绝）。
+// 未验证过的未来稳定大版本也必须仍可安装（真实可运行性由探测报告回答，不由版本号拒绝）。
+// 注意：node-semver 无法用有限范围表达“任意未来预发布元组”，因此 peer 覆盖已验证预发布列车
+// + 所有未来稳定版本；宿主开启新预发布列车时再追加显式 || 分支（经验与规范边界）。
 for (const [key, v] of [
   ['@deepseek-ai/dsh', '1.0.0'],
   ['@deepseek-ai/dsh-session', '1.0.0'],
@@ -105,7 +109,7 @@ for (const [key, v] of [
   ['@deepseek-ai/schemastery', '4.0.0'],
 ]) {
   const range = peers[key]
-  if (typeof range === 'string') ok(satisfies(v, range), `peer ${key} "${range}" 未覆盖未来版本 ${v}（宿主升级即被迫发版）`)
+  if (typeof range === 'string') ok(satisfiesStrict(v, range), `peer ${key} "${range}" 未覆盖未来版本 ${v}（宿主升级即被迫发版）`)
 }
 
 // 能力探测模块必须存在，且覆盖全部挂载面；没有它，去掉上界就只是「静默赌运气」。
@@ -176,7 +180,7 @@ if (process.argv.includes('--detect-host')) {
       }
       if (name === 'dsh') ok(satisfies(pkg.version, enginesDsh), `本机桌面宿主 dsh ${pkg.version} 不被 engines.dsh 覆盖`)
       const peer = peers[`@deepseek-ai/${name}`]
-      if (peer) ok(satisfies(pkg.version, peer), `本机桌面宿主 ${name} ${pkg.version} 不被 peer ${peer} 覆盖`)
+      if (peer) ok(satisfiesStrict(pkg.version, peer), `本机桌面宿主 ${name} ${pkg.version} 不被 peer ${peer} 覆盖（node-semver 预发布规则）`)
       console.log(`--detect-host: 桌面宿主 ${name} ${pkg.version} ✓ 被 engines.dsh / peer 覆盖`)
     }
   } else {

@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-12-13
 owner: devops-team
+authority: mixed
+sources: [https://docs.github.com/en/actions/reference/security/secure-use]
 tags: [反模式, CI, 权限, 绕过, continue-on-error]
 rule_refs: [WF-001, WF-006]
 deprecated_by: null

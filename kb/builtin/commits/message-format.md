@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-11-20
 owner: devops-team
+authority: official
+sources: [https://www.conventionalcommits.org/en/v1.0.0/]
 tags: [commit, conventional-commits, 格式]
 rule_refs: [CC-001, CC-002, CC-003, CC-004, CC-005]
 deprecated_by: null

@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-12-13
 owner: security-team
+authority: official
+sources: [https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection, https://docs.github.com/en/actions/reference/security/secure-use]
 tags: [反模式, 密钥, 泄露, 轮换, 历史]
 rule_refs: [SEC-001, SEC-002]
 deprecated_by: null

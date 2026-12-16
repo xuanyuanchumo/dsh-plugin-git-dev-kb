@@ -10,6 +10,7 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: practice
 tags: [trunk, 主干开发, 短分支, 特性开关]
 rule_refs: [BR-001, BR-004]
 deprecated_by: null

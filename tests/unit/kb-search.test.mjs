@@ -25,6 +25,7 @@ function makeKb(entries = []) {
       `version: ${e.version}`,
       'last_reviewed: 2026-12-01',
       'owner: team',
+      `authority: ${e.authority ?? 'practice'}`,
       `tags: [${e.tag ?? 'gitflow'}]`,
       'rule_refs: []',
       `deprecated_by: ${e.deprecatedBy ?? 'null'}`,
@@ -144,6 +145,32 @@ test('同主题折叠并列出 related', () => {
 test('tool 过滤生效', () => {
   const r = search('权限', { ci_platform: 'github-actions' })
   assert.ok(r.hits.every((h) => h.applicability.ci_platform.includes('any') || h.applicability.ci_platform.includes('github-actions')))
+})
+
+test('检索结果带 authority 并可过滤官方规范/工程实践', () => {
+  const r = search('权限', {}, { topK: 20 })
+  assert.ok(r.hits.length > 0)
+  assert.ok(r.hits.every((h) => ['official', 'practice', 'mixed'].includes(h.authority)))
+  const official = search('权限', { authority: 'official' }, { topK: 20 })
+  assert.ok(official.hits.length > 0)
+  assert.ok(official.hits.every((h) => h.authority === 'official'))
+  const practice = search('gitflow', { authority: 'practice' }, { topK: 20 })
+  assert.ok(practice.hits.every((h) => h.authority === 'practice'))
+})
+
+test('团队覆盖条目保留团队 authority', () => {
+  const root = makeKb([
+    { layer: 'builtin', id: 'flows/gitflow', title: '内置 GitFlow', version: '1.0.0', authority: 'practice' },
+    { layer: 'team', id: 'flows/gitflow', title: '团队 GitFlow', version: '2.0.0', authority: 'mixed' },
+  ])
+  try {
+    clearIndexCache()
+    const r = search('gitflow', {}, { kbRoot: root, topK: 5 })
+    assert.equal(r.hits.find((h) => h.id === 'flows/gitflow')?.authority, 'mixed')
+  } finally {
+    clearIndexCache()
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 // 回归（真实端到端实测）：元词「规范」曾把无关条目抬到第一，标题复数形态也拿不到标题分。

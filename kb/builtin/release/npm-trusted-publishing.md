@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.npmjs.com/trusted-publishers, https://docs.npmjs.com/staged-publishing]
 tags: [npm, trusted-publishing, oidc, provenance, 发布, 供应链]
 rule_refs: [WF-001, WF-002, WF-004, SEC-002]
 deprecated_by: null

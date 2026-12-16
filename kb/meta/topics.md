@@ -2,6 +2,7 @@
 
 > 用途：按**任务场景**快速定位条目，路径相对知识库根 `kb/`（绝对路径由技能正文注入，不在此写死）。
 > 每个场景：**核心** = 先读；**扩展** = 需要细节或反例时再读。命中后仍需用 `gitkb_check` / `gitkb_audit` 复核。
+> 依据标记：`official` = 官方规范/标准，`practice` = 工程实践/团队经验，`mixed` = 两者结合；`gitkb_search` / `gitkb_read` 结果会带出该标记。
 
 ## 1. 写 commit message / 本地校验
 - 核心：`builtin/commits/message-format.md`（type 白名单、subject ≤72、空行、body 行宽）
@@ -50,5 +51,9 @@
 ## 12. 依赖更新与可复现安装
 - 核心：`builtin/security/dependency-updates.md`（lockfile、`npm ci`、Dependabot groups、安装脚本白名单）
 - 扩展：`builtin/security/supply-chain.md`（provenance / SBOM）、`builtin/ci/actions-permissions.md`（缓存 key 与最小权限）
+
+## 13. DSH 插件市场收录（awesome-dsh-plugin）
+- 核心：`builtin/release/dsh-plugin-marketplace.md`（fork + PR、字段白名单、`dsh.bundle` / topic / 仓库年龄前置条件、发布后核验）
+- 扩展：`builtin/release/npm-trusted-publishing.md`（npm 发布与 peer 预发布范围边界）、`builtin/security/supply-chain.md`、`builtin/release/tag-driven-pipeline.md`
 
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。

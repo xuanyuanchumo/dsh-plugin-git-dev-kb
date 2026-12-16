@@ -10,6 +10,8 @@ priority: P1
 version: 1.1.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: mixed
+sources: [https://semver.org/, https://keepachangelog.com/en/1.1.0/]
 tags: [release, semver, changelog, tag, 预发布]
 rule_refs: [CC-006, WF-001]
 deprecated_by: null

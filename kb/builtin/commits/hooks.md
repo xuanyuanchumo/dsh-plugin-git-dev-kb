@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks]
 tags: [hooks, pre-commit, commit-msg, pre-push, 本地校验]
 rule_refs: [CC-001, CC-002, CC-006, SEC-001]
 deprecated_by: null

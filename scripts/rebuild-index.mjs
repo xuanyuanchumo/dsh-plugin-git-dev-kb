@@ -71,20 +71,22 @@ const builtAt = (process.argv.includes('--touch') ? new Date() : (epoch ?? (sour
 writeFileSync(path.join(KB, 'meta', 'search-index.json'), JSON.stringify({ builtAt, entries }, null, 2) + '\n')
 writeFileSync(path.join(KB, 'meta', 'rules.json'), JSON.stringify(compileRules(), null, 2) + '\n')
 
-/** 生成人类可读的条目索引：页面 ↔ 文件 ↔ 优先级，便于评审与查漏。 */
+const AUTHORITY_LABEL = { official: '官方规范', practice: '工程实践', mixed: '官方+实践' }
+
+/** 生成人类可读的条目索引：页面 ↔ 依据 ↔ 优先级 ↔ 文件，便于评审与查漏。 */
 function renderIndex(list) {
   const rows = [...list]
     .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-    .map((e) => `| \`${e.id}\` | ${e.title} | ${e.priority} | ${e.version} | \`${e.relPath}\` |`)
+    .map((e) => `| \`${e.id}\` | ${e.title} | ${AUTHORITY_LABEL[e.authority] ?? '工程实践'} | ${e.priority} | ${e.version} | \`${e.relPath}\` |`)
   const builtin = list.filter((e) => e.layer === 'builtin').length
   return [
     '# 知识条目索引',
     '',
     '> 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。',
-    `> 共 ${list.length} 条（builtin ${builtin} / team ${list.length - builtin}），按 id 排序。`,
+    `> 共 ${list.length} 条（builtin ${builtin} / team ${list.length - builtin}），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。`,
     '',
-    '| id | 标题 | 优先级 | 版本 | 路径 |',
-    '| --- | --- | --- | --- | --- |',
+    '| id | 标题 | 依据 | 优先级 | 版本 | 路径 |',
+    '| --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
   ].join('\n')

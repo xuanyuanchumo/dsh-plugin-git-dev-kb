@@ -10,6 +10,8 @@ priority: P0
 version: 1.1.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches, https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets]
 tags: [branch-protection, rulesets, 门禁]
 rule_refs: [BR-004, PR-004]
 deprecated_by: null

@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-11-20
 owner: devops-team
+authority: mixed
+sources: [https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches, https://git-scm.com/docs/gitworkflows]
 tags: [反模式, 主干, 保护分支]
 rule_refs: [BR-004]
 deprecated_by: null

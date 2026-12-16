@@ -10,6 +10,7 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-11-20
 owner: devops-team
+authority: practice
 tags: [gitflow, 分支模型, 命名]
 rule_refs: [BR-001, BR-004]
 deprecated_by: null

@@ -10,6 +10,8 @@ priority: P1
 version: 1.2.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/actions/reference/security/secure-use, https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments]
 tags: [actions, ci, 权限, 安全, 发布]
 rule_refs: [WF-001, WF-002, WF-003, WF-004, WF-005, WF-007, WF-008]
 deprecated_by: null

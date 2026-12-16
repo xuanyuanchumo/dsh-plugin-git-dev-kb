@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parse, compare, satisfies } from '../../lib/semver-mini.js'
+import { parse, compare, satisfies, satisfiesStrict } from '../../lib/semver-mini.js'
 
 test('parse：完整版本与预发布/构建元数据', () => {
   assert.deepEqual(parse('0.2.3-alpha.2').prerelease, ['alpha', '2'])
@@ -55,4 +55,31 @@ test('satisfies：|| 与空格 AND 组合', () => {
   assert.equal(satisfies('1.5.0', '>=1.0.0 <2.0.0 || >=3.0.0'), true)
   assert.equal(satisfies('2.5.0', '>=1.0.0 <2.0.0 || >=3.0.0'), false)
   assert.equal(satisfies('3.1.0', '>=1.0.0 <2.0.0 || >=3.0.0'), true)
+})
+
+test('satisfiesStrict：node-semver 默认预发布只认同元组带预发布标签的比较符', () => {
+  // 与 awesome-dsh-plugin contributing.md 实测一致：宽松范围在 node-semver 下不匹配预发布宿主。
+  assert.equal(satisfies('0.1.0-rc.6', '>=0.0.1-rc.1 <0.2.0'), true)
+  assert.equal(satisfiesStrict('0.1.0-rc.6', '>=0.0.1-rc.1 <0.2.0'), false)
+  assert.equal(satisfiesStrict('0.1.0-rc.6', '>=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0'), true)
+  assert.equal(satisfiesStrict('0.2.2-rc.5', '>=0.2.2-rc.1'), true)
+  assert.equal(satisfiesStrict('0.2.3-alpha.2', '>=0.2.2-rc.1'), false)
+  const peerRange = '>=0.2.2-rc.1 || >=0.2.3-0 || >=0.3.0-0'
+  for (const v of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.2', '0.3.0-rc.2', '0.3.9', '1.0.0', '2.0.0']) {
+    assert.equal(satisfiesStrict(v, peerRange), true, `应覆盖 ${v}`)
+  }
+  assert.equal(satisfiesStrict('0.2.1', peerRange), false)
+  assert.equal(satisfiesStrict('0.2.2-rc.0', peerRange), false)
+  // 有限范围无法预言未知预发布元组；这是 node-semver 的语义边界，未来稳定版仍开放。
+  assert.equal(satisfiesStrict('0.4.0-rc.1', peerRange), false)
+})
+
+test('satisfiesStrict：peer 范围显式 || 分支覆盖已验证预发布宿主与未来稳定版', () => {
+  assert.equal(satisfiesStrict('4.2.0-alpha.1', '>=4.1.0'), false)
+  const cordis = '>=4.1.0 || >=4.2.0-0'
+  for (const v of ['4.1.5', '4.2.0-alpha.1', '4.2.0', '5.0.0']) assert.equal(satisfiesStrict(v, cordis), true, v)
+  assert.equal(satisfiesStrict('4.0.9', cordis), false)
+  assert.equal(satisfiesStrict('3.20.0-alpha.1', '>=3.20.0-alpha.1'), true)
+  assert.equal(satisfiesStrict('3.20.0-alpha.2', '>=3.20.0-alpha.1'), true)
+  assert.equal(satisfiesStrict('4.0.0', '>=3.20.0-alpha.1'), true)
 })

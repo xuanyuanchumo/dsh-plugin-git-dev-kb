@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "DSH 插件：团队 Git/GitHub 工程规范知识库 + 只读前置校验 + 可选提交门禁。离线、零运行时依赖、可溯源。",
   "keywords": [
     "dsh",
@@ -78,9 +78,9 @@
     "changelog:rules": "node scripts/changelog-rules.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.1.0",
-    "@deepseek-ai/dsh": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-session": ">=0.2.2-rc.1",
+    "@deepseek-ai/cordis": ">=4.1.0 || >=4.2.0-0",
+    "@deepseek-ai/dsh": ">=0.2.2-rc.1 || >=0.2.3-0 || >=0.3.0-0",
+    "@deepseek-ai/dsh-session": ">=0.2.2-rc.1 || >=0.2.3-0 || >=0.3.0-0",
     "@deepseek-ai/schemastery": ">=3.20.0-alpha.1"
   },
   "peerDependenciesMeta": {

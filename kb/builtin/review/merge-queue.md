@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue]
 tags: [merge-queue, merge_group, 主干健康]
 rule_refs: [BR-004]
 deprecated_by: null

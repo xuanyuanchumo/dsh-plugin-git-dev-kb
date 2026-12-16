@@ -12,7 +12,7 @@
 - `gitkb_template`：产出 9 类模板（commit / PR / CODEOWNERS / CI / Release 说明 / 依赖更新 / Release CI / PR 标签 / 依赖检查）。
 - `gitkb_generate`：归纳当前变更生成 commit message（过杂时给可直接执行的拆分命令）、PR 四段描述、四类 workflow 骨架；产物**先过校验再输出**，error 级不过只回违规与修法。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
-- 29 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/发布/npm 可信发布/标签发布流水线/行尾/忽略/大文件/反模式）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
+- 30 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/发布/npm 可信发布/标签发布流水线/DSH 插件市场收录/行尾/忽略/大文件/反模式）；每条用 `authority` 区分官方规范（official）、工程实践（practice）或两者结合（mixed），official/mixed 附 `sources` 官方依据链接 + 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
 - 团队层 `kb/team/**` 同 id 覆盖内置条目，安装后增删改即时生效，无需重建索引。
 - 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
@@ -21,7 +21,7 @@
 - 分支名生成：`/gitkb-branch <type> <ABC-123|1.4.0> [slug]` 按 flow 产出合规名，同名自动顺延并附 `git switch -c`。
 - 发布可追溯：`npm run changelog:rules -- --since <上一版>` 生成受影响 rule_id 与迁移提示，`--check` 防漏标。
 - 自定义规则：`.dsh/git-dev-kb.yml` 的 `custom.rules[]` 声明 `X-001…X-999`（正则 + 固定字段，不执行脚本）；坏规则逐条跳过，规则随 check 与门禁生效。
-- 宿主前向兼容：`engines.dsh` 与宿主 peer **不设版本上界**；挂载期探测 10 项能力，缺失面只降级，`/gitkb-status` 显示 `host=… caps=…`。
+- 宿主前向兼容：`engines.dsh` 与宿主 peer **不设版本上界**；peer 用显式 `||` 预发布分支覆盖已验证宿主元组（node-semver 同元组预发布规则），挂载期探测 10 项能力，缺失面只降级，`/gitkb-status` 显示 `host=… caps=…`。
 - 真实宿主冒烟：`npm run host:smoke` 用临时 profile 安装并断言单挂载层，结束自动清理；无 dsh 时显式 SKIP。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
@@ -31,7 +31,7 @@
 
 ## 安装
 
-兼容 DSH `0.2.2-rc.1` 及以后版本（`engines.dsh` = `>=0.2.2-rc.1`，**只设下限、无上界**；已对桌面宿主 `0.3.0-rc.2` 验证；`npm run install:check` 断言未来 `1.0.0` / `2.0.0` 仍可安装，运行期由能力探测逐面降级）。零运行时依赖、离线可用。
+兼容 DSH `0.2.2-rc.1` 及以后版本（`engines.dsh` = `>=0.2.2-rc.1`，**只设下限、无上界**；peer 通过显式 `||` 分支覆盖已验证预发布宿主，稳定版永远开放；已对桌面宿主 `0.3.0-rc.2` 验证；`npm run install:check` 按 node-semver 严格规则断言 peer 与未来 `1.0.0` / `2.0.0` 仍可安装，运行期由能力探测逐面降级）。零运行时依赖、离线可用。
 
 ```bash
 # CLI：转发到 pnpm，在 profile 目录安装并自动追加进 bundles
@@ -128,11 +128,11 @@ gate:
 ## 相关插件
 
 - [`dsh-plugin-dev-kb`](https://github.com/xuanyuanchumo/dsh-plugin-dev-kb)：DSH 官方插件开发知识库（本插件的规范参考来源）。
-- 更多社区插件见 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)（`dsh-plugin` topic）。
+- 更多社区插件见 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)（`dsh-plugin` topic）；本项目收录 PR：[#23649](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/23649)，投稿规范已沉淀为知识条目 `release/dsh-plugin-marketplace`。
 
 ## AI 生成声明
 
-本插件的知识库条目、规则与部分文档由 AI 辅助生成，并经人工对照 Git / GitHub / Conventional Commits 官方来源逐条溯源（每条 `sources` 附官方 URL 与检索日期）；代码与门禁经离线冒烟与 CI 双平台验证。内容仅供工程参考，关键决策请以官方文档与团队规范为准。
+本插件的知识库条目、规则与部分文档由 AI 辅助生成，并经人工对照 Git / GitHub / npm / Standard / awesome-dsh-plugin 官方来源逐条溯源（每条用 `authority` 标注 `official` / `practice` / `mixed`；official 与 mixed 条目的 `sources` 附官方 URL，复核日期见 `last_reviewed`）；代码与门禁经离线冒烟与 CI 双平台验证。内容仅供工程参考，关键决策请以官方文档与团队规范为准。
 
 ## 许可
 

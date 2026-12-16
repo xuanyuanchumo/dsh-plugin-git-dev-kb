@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: mixed
+sources: [https://git-scm.com/book/en/v2/Git-Branching-Rebasing, https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches]
 tags: [rebase, 线性历史, force-with-lease]
 rule_refs: [BR-004, PR-004]
 deprecated_by: null

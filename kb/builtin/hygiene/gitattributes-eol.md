@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://git-scm.com/docs/gitattributes]
 tags: [eol, gitattributes, 换行]
 rule_refs: [EOL-001, EOL-002, EOL-003]
 deprecated_by: null

@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates, https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference, https://docs.npmjs.com/cli/v11/commands/npm-ci]
 tags: [dependencies, dependabot, lockfile, npm, 供应链安全]
 rule_refs: [WF-007, SEC-002]
 deprecated_by: null

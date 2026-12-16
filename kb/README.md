@@ -1,14 +1,24 @@
 # Git/GitHub 工程规范知识库
 
 面向团队日常提交、评审、发布与 CI 配置的**离线只读**知识库。内容按「一个可判定规则 = 一个条目」组织：
-每条都有 `id@version`、适用范围（flow/stage）、正反例和判定方法，末尾 `## 判定方法` 会指明用哪个工具校验。
+每条都有 `id@version`、适用范围（flow/stage）、**依据类型（official / practice / mixed）**、正反例和判定方法，末尾 `## 判定方法` 会指明用哪个工具校验。
+
+### 官方规范 vs 工程实践
+
+| `authority` | 含义 | 要求 |
+| --- | --- | --- |
+| `official` | 官方文档、平台规范或公开标准的直接要求 | `sources` 至少一条官方链接；不得把团队偏好写成厂商强制 |
+| `practice` | 工程经验、社区实践或团队约定，可按团队调整 | 不强制外部来源；正文不冒充官方规范 |
+| `mixed` | 官方约束 + 工程实践并存 | `sources` 至少一条；正文用「官方规范 / 实践建议」等小标题或标签显式分开 |
+
+检索结果（`gitkb_search`）与读取头（`gitkb_read`）都会显示依据类型；`sources` 为 `https://` 依据链接，复核日期由 `last_reviewed` 记录。
 
 ## 目录结构
 
 ```
 kb/
 ├── README.md              本文件：知识库总览与使用指南
-├── INDEX.md               全部条目索引（id / 标题 / 优先级 / 路径，自动生成）
+├── INDEX.md               全部条目索引（id / 标题 / 依据 / 优先级 / 路径，自动生成）
 ├── COVERAGE.md            builtin←team 覆盖表与六层数量（自动生成，verify 校验）
 ├── RULE-GRAPH.md          规则↔检查器↔条目↔doc_ref 一致性图（自动生成，verify 校验）
 ├── builtin/               内置条目（随插件发布，可被 team 层同 id 覆盖）
@@ -19,7 +29,7 @@ kb/
 │   ├── review/            codeowners、merge-queue
 │   ├── ci/                actions-permissions
 │   ├── security/          secret-scanning、supply-chain、dependency-updates
-│   ├── release/           semver-changelog、tags-releases、npm-trusted-publishing、tag-driven-pipeline
+│   ├── release/           semver-changelog、tags-releases、npm-trusted-publishing、tag-driven-pipeline、dsh-plugin-marketplace
 │   ├── hygiene/           gitattributes-eol、gitignore、large-files
 │   └── anti-patterns/     direct-push-main、loosen-checks-to-pass、leaked-secret-not-rotated
 ├── team/                  团队覆盖层（同 id 覆盖 builtin，冲突可追溯）
@@ -41,9 +51,10 @@ kb/
 
 ## 维护约定
 
-- 条目 frontmatter 必填：`id/title/type/flow/priority/version/last_reviewed/owner`；正文必须有 `## 规则` `## 正例` `## 反例` `## 判定方法`（`scripts/lint-kb.mjs` 强校验）。
+- 条目 frontmatter 必填：`id/title/type/flow/priority/version/last_reviewed/owner/authority`；正文必须有 `## 规则` `## 正例` `## 反例` `## 判定方法`（`scripts/lint-kb.mjs` 强校验）。
+- `authority` 只取 `official` / `practice` / `mixed`；`official` 与 `mixed` 必须提供至少一条 `https://` 的 `sources`（URL 列表，禁止空列表）；`practice` 可省略 `sources`。新条目须在正文写明依据归属，不能把经验包装成官方规范。
 - `rule_refs` 只能引用 `rules/registry.yaml` 中登记过的编号，孤链会被 lint 拒绝。
 - 增删条目后必须 `npm run kb:coverage` 重新生成 `COVERAGE.md` / `meta/coverage.json`：`verify` 会比对两者与知识库是否一致，并断言 L1–L5 每层 ≥3 条（L6 团队层只统计）。
 - 改规则 / 检查器 / `doc_ref` 后必须 `npm run kb:rules`：规则图会校验「总表 ↔ 检查器 ↔ 条目 ↔ 回链」四边一致，缺口进允许清单需写明原因。
-- 官方来源依据记录在 `meta/source.json` 与 `docs/06-发布/PROVENANCE.md`；升级 `verifiedAgainst` 前需重跑 `npm run verify`。
+- 官方来源依据逐条记录在 `sources` + `last_reviewed`，跨条目的复核记录保存在 `meta/source.json` 与 `docs/06-发布/PROVENANCE.md`；升级 `verifiedAgainst` 前需重跑 `npm run verify`。
 - 行尾统一 LF（`.gitattributes` 固化），提交前 `scripts/verify-eol.mjs` 会把关。

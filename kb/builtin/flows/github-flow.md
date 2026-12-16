@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-11-20
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/get-started/using-github/github-flow]
 tags: [github-flow, 分支模型, trunk]
 rule_refs: [BR-001]
 deprecated_by: null

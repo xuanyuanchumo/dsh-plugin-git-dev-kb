@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.12.0
-updated: 2026-12-14
+version: 0.13.0
+updated: 2026-12-16
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -28,7 +28,17 @@ derived_from: [req]
 
 ## 溯源字段
 
-每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.13.0 复核
+
+本轮为全部 30 条知识条目补齐 `authority`（官方规范 / 工程实践 / 两者结合）与 `sources` 官方依据链接，新增 `kb/builtin/release/dsh-plugin-marketplace.md`，并按 awesome-dsh-plugin 最新投稿规范落地 fork + PR（https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/23649）。公开来源与关键口径：
+
+- awesome-dsh-plugin `contributing.md` / `README.md`：收录通过 fork + PR 新增 `data/plugins/<owner>__<repo>.yml`（单 PR ≤3 条），禁止手改生成的 README；字段白名单 `url/name/category/description/icon/tarball`（不含 `npm:`）且描述含 `: ` 须加引号；仓库需有 `dsh.bundle`、创建满 1 天、带 `dsh-plugin` topic；npm 新包 24h 延迟、pnpm `allowBuilds`、`0.0.0-stage`/tarball 404、镜像 `/sync`、`repository` 必须指回收录仓库；peer 预发布范围需显式 `||` 同元组分支；https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md
+- node-semver 预发布匹配规则（同上 contributing.md 实测）：预发布版本只有在该 OR 分支存在同 `major.minor.patch` 元组且带预发布标签的比较符时才满足范围。因此 `lib/semver-mini.js` 区分 `satisfies`（`engines.dsh` 宿主 includePrerelease 闸门）与 `satisfiesStrict`（peerDependencies 的 node-semver 严格口径），`check-install` 与单测同步覆盖。
+- 其余条目录入的官方依据：Git SCM（gitworkflows / Branching Workflows / Rebasing / Signing / Tagging / Hooks / gitattributes / gitignore / git-check-ref-format）、GitHub Docs（GitHub flow / protected branches / rulesets / code owners / merge queue / releases / environments / secure use / push protection / large files / commit signature / Dependabot / artifact attestations）、npm Docs（trusted publishing / staged publishing / provenance / npm ci）、Conventional Commits 1.0.0、SemVer 2.0.0、Keep a Changelog 1.1.0、SLSA；链接逐条记录在对应条目的 `sources` 与需求附录 I.1。
+
+以上均为独立归纳，未复制原文；规则编号与检查器实现未在本轮变化。
 
 ## 0.12.0 复核
 

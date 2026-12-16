@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.13.0 (2026-12-16)
+
+知识库可追溯性与 DSH 插件市场收录闭环：全部 30 条知识条目新增 `authority`（区分官方规范 `official` / 工程实践 `practice` / 两者结合 `mixed`）与 `sources` 官方依据链接；新增 `release/dsh-plugin-marketplace` 并提交 awesome-dsh-plugin 收录 PR（#23649）；同步修正 peerDependencies 的 node-semver 预发布匹配语义。规则编号与检查器实现不变（规则 44 不变）。
+
+### Added
+
+- `release/dsh-plugin-marketplace`（1.0.0，`authority: mixed`）：awesome-dsh-plugin 最新 `contributing.md` 的 fork + PR 收录规范、单文件 `data/plugins/<owner>__<repo>.yml` 字段白名单、`dsh.bundle`/仓库 1 天/`dsh-plugin` topic 前置、CI 与人工审核、npm 发布边界（24h 延迟、`allowBuilds`、`0.0.0-stage`/tarball 404、镜像 `/sync`、`repository` 指回）与 peer 预发布范围写法。
+- 知识条目 schema 与展示：`authority` 必填枚举、`official/mixed` 必须带 `https://` `sources`（`scripts/lint-kb.mjs` 强校验）；`kb/INDEX.md` 增加「依据」列；`gitkb_search` 命中与文本格式、`gitkb_read` 头部均显示依据类型，检索内部支持 `authority` 过滤；`kb/README.md` 与 `kb/meta/topics.md` 增加官方规范 vs 工程实践说明与场景 13。
+- 官方来源逐条溯源：为 30 条条目补齐 `sources`（Git SCM、GitHub Docs、npm Docs、Conventional Commits、SemVer、Keep a Changelog、SLSA、awesome-dsh-plugin），并在 `docs/01-需求/附录-工程与落地.md` 官方依据矩阵补齐 marketplace、SemVer/Keep a Changelog 与研究依据；覆盖矩阵补齐 4 条遗漏/新增条目（共 30 条）。
+
+### Changed
+
+- **宿主兼容边界**：`lib/semver-mini.js` 新增 `satisfiesStrict` 实现 node-semver 默认预发布匹配规则（仅同 `major.minor.patch` 元组且带预发布标签的 `||` 分支可用）；`scripts/check-install.mjs` 对 peerDependencies 改用严格口径并断言已验证宿主与未来稳定版。`package.json` peer 范围更新为 cordis `>=4.1.0 || >=4.2.0-0`、dsh / dsh-session `>=0.2.2-rc.1 || >=0.2.3-0 || >=0.3.0-0`（schemastery 保持 `>=3.20.0-alpha.1`），仍无 `<` 上界。
+- 文档同步：`README.md` / `README.en.md`（30 条、依据口径、peer 预发布说明）、`docs/02-总体设计/总体设计.md`、`docs/03-详细设计/详细设计.md`（内容模型、检索字段、双语义）、`docs/04-开发/内部架构.md`、`docs/05-测试/测试与验收.md`、`docs/06-发布/发布流程.md`（市场收录流程与 PR #23649）、`docs/06-发布/PROVENANCE.md`（0.13.0 复核）、`docs/01-需求/需求追溯矩阵.md` 与 `附录-工程与落地.md` 全部同步（EOL 185→186，测试 264→268，规则/冒烟/工具数不变）。
+- 测试新增：`semver-mini.test.mjs` 增加 node-semver 预发布严格语义与 peer 分支覆盖用例；`kb-search.test.mjs` 增加 `authority` 返回、过滤与团队覆盖保留用例。
+
+### 受影响规则（0.13.0）
+
+> 未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题；新增条目 `release/dsh-plugin-marketplace` 引用既有 WF-001、WF-002、WF-008。受影响知识条目：全部 30 条新增 `authority/sources` 元数据，新增 `release/dsh-plugin-marketplace`。
+
+### 迁移提示
+
+- 无运行时配置或数据迁移；`gitkb_search` / `gitkb_read` 文本输出新增依据标注（官方规范 / 工程实践 / 官方+实践），JSON 命中新增 `authority` 字段。
+- 若已有客户端快照依赖 `gitkb_search` 输出格式，请按新标注更新断言；`gitkb_search` 额外支持内部 `filters.authority` 过滤。
+- 预发布宿主安装兼容性提升：peer 范围显式补充 `||` 预览分支且保留所有未来稳定版；未来新的预发布元组需随宿主发布列车追加分支（node-semver 语义边界，不能靠上界解决）。
+
 ## 0.12.0 (2026-12-16)
 
 检索 GitHub / Git / npm 官方文档补齐知识库缺口：新增 **3 条**内置条目（知识条目 26→29，L1 5→6、L2 4→5、L4 10→11），并更新 5 条既有条目；不改规则与检查器（规则 44 不变）。

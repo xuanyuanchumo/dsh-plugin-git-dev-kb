@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://git-scm.com/docs/gitignore]
 tags: [gitignore, 忽略规则, 仓库卫生]
 rule_refs: [AUD-003]
 deprecated_by: null

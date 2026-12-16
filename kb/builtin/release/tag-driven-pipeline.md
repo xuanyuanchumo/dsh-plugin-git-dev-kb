@@ -10,6 +10,8 @@ priority: P1
 version: 1.1.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: mixed
+sources: [https://docs.github.com/en/actions/reference/events-that-trigger-workflows, https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository, https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments]
 tags: [release, workflow, 标签, 幂等, 发布流水线, 供应链]
 rule_refs: [CC-006, WF-001, WF-002, WF-003, WF-005, WF-008]
 deprecated_by: null

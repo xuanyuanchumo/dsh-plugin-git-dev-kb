@@ -10,7 +10,9 @@ import { parseFrontmatter } from '../lib/yaml-mini.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const KB = path.join(ROOT, 'kb')
-const REQUIRED = ['id', 'title', 'type', 'flow', 'priority', 'version', 'last_reviewed', 'owner']
+const REQUIRED = ['id', 'title', 'type', 'flow', 'priority', 'version', 'last_reviewed', 'owner', 'authority']
+const AUTHORITY_VALUES = ['official', 'practice', 'mixed']
+const NEEDS_SOURCES = new Set(['official', 'mixed'])
 const SECTIONS = ['## 规则', '## 正例', '## 反例', '## 判定方法']
 
 const errors = []
@@ -34,6 +36,23 @@ for (const layer of ['builtin', 'team']) {
       const rel = path.relative(KB, full)
       for (const field of REQUIRED) {
         if (data[field] === undefined || data[field] === null) errors.push(`${rel}: 缺少字段 ${field}`)
+      }
+      if (data.authority !== undefined && !AUTHORITY_VALUES.includes(data.authority)) {
+        errors.push(`${rel}: authority 必须是 ${AUTHORITY_VALUES.join('/')} 之一（当前 ${JSON.stringify(data.authority)}）`)
+      }
+      if (data.sources !== undefined) {
+        if (!Array.isArray(data.sources) || data.sources.length === 0) {
+          errors.push(`${rel}: sources 必须是非空 URL 列表（不要留空的 sources 字段）`)
+        } else {
+          for (const src of data.sources) {
+            if (typeof src !== 'string' || !/^https:\/\/\S+$/.test(src)) {
+              errors.push(`${rel}: sources 含非法 URL ${JSON.stringify(src)}（仅接受 https）`)
+            }
+          }
+        }
+      }
+      if (NEEDS_SOURCES.has(data.authority) && (!Array.isArray(data.sources) || data.sources.length === 0)) {
+        errors.push(`${rel}: authority=${data.authority} 必须提供至少一条官方来源 sources`)
       }
       if (data.id) {
         if (ids.has(data.id) && layer === 'builtin') errors.push(`${rel}: 重复 id ${data.id}`)

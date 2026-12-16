@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-13
 owner: devops-team
+authority: mixed
+sources: [https://git-scm.com/docs/git-check-ref-format]
 tags: [branch, naming, 分支命名]
 rule_refs: [BR-000, BR-001, BR-002, BR-003]
 deprecated_by: null

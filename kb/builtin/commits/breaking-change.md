@@ -10,6 +10,8 @@ priority: P0
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://www.conventionalcommits.org/en/v1.0.0/]
 tags: [commit, breaking-change, semver]
 rule_refs: [CC-001, CC-006]
 deprecated_by: null

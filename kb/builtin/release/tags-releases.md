@@ -10,6 +10,8 @@ priority: P1
 version: 1.1.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository, https://git-scm.com/book/en/v2/Git-Basics-Tagging]
 tags: [tag, release, 发布说明, 只追加]
 rule_refs: [CC-006, WF-001, WF-002]
 deprecated_by: null

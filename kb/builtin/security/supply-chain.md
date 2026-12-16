@@ -10,6 +10,8 @@ priority: P1
 version: 1.2.0
 last_reviewed: 2026-12-16
 owner: devops-team
+authority: official
+sources: [https://docs.github.com/en/actions/concepts/security/artifact-attestations, https://docs.npmjs.com/generating-provenance-statements, https://slsa.dev/]
 tags: [supply-chain, attestation, slsa, sbom, npm, provenance]
 rule_refs: [SEC-002, WF-001, WF-002]
 deprecated_by: null

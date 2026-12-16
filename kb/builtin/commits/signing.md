@@ -10,6 +10,8 @@ priority: P1
 version: 1.0.0
 last_reviewed: 2026-12-03
 owner: devops-team
+authority: official
+sources: [https://git-scm.com/book/en/v2/Git-Tools-Signing-Your-Work, https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification]
 tags: [commit, 签名, 供应链安全]
 rule_refs: [BR-004]
 deprecated_by: null
