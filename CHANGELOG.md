@@ -42,7 +42,7 @@
 - 升级后默认开启本地可观测性，数据只落在 `~/.dsh/git-dev-kb/observability/`（每日本地日志 + `stats.json`）；不需要可在设置页或 `cordis.patch.yml` 设 `observability.enabled: false`，已有数据会在下次挂载/操作时被清理。
 - 需要用临时目录隔离运行/测试时，可设 `GITKB_HOME`（或 `GITKB_OBS_DIR` 直接指定可观测目录）。
 - 若安全评审要求“零写权限”，可将 `observability.enabled` 置 false 并移除清单中的 `plugin-data-write` 项；仓库与宿主配置读取/门禁功能不受影响。
-- 维护者首次发布到 npm：按 `docs/06-发布/发布流程.md` 配置 Trusted Publishing（或仓库 Secret `NPM_TK`）并设置仓库变量 `NPM_PUBLISH_ENABLED=true`；既有 tag 可通过 Actions → Release / Publish 手动触发补发 GitHub Release 与 npm 包。
+- 维护者首次发布到 npm：按 `docs/06-发布/发布流程.md` 配置 Trusted Publishing（或仓库 Secret `NPM_TK`）并设置仓库变量 `NPM_PUBLISH_ENABLED=true`；既有 tag 可通过 Actions → Release / Publish 手动触发补发 GitHub Release 与 npm 包。新包首个版本会进入 npm Staged Publishing：registry 先出现 `0.0.0-stage` 占位，真实版本需在 npmjs.com 的 Staged Packages 经 2FA 批准后上线。
 
 ## 0.9.1 (2026-12-14)
 
