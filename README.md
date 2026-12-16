@@ -87,6 +87,8 @@ npm run obs:clear       # 手动清理本地可观测日志与统计
 npm run check:release
 ```
 
+发布：推送 `v*` 标签自动触发 `.github/workflows/release.yml`（全量门禁 + 生成 GitHub Release，附 tarball 与 `SHA256SUMS`）与 `.github/workflows/publish.yml`（npm 发布，provenance；需在 npmjs 配置 Trusted Publishing 或仓库 Secret `NPM_TK`，并设置仓库变量 `NPM_PUBLISH_ENABLED=true`）；既有 tag 可在 Actions 手动补发。完整步骤见[发布流程](docs/06-发布/发布流程.md)。
+
 **存量会话修复**：0.2.0 及更早版本把插件记录写成了非 ignorable 的 `git-dev-kb/*`，卸载插件后宿主会拒绝加载那些会话（`unknown to this harness and not marked ignorable`）。新版本写入已修正（`plugin:` 命名空间 + ignorable），旧日志用下面这条就地迁移（自动备份 `.bak-<时间戳>`，只改事件类型与 ignorable 标记，seq 与其余内容不变）：
 
 ```

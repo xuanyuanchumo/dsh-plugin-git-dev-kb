@@ -2,10 +2,10 @@ name: CI
 
 # 本仓库自身遵守知识库里的 workflow 规则（最小权限 / SHA 固定 / concurrency / timeout），
 # 相当于对 rules/ci 的一次真实 dogfooding。
+# 普通 CI 只跑 main / PR；v* 标签由 release.yml（GitHub Release）与 publish.yml（npm 发布）接管。
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
     branches: [main]
 
@@ -34,19 +34,3 @@ jobs:
       - run: node --version
       - run: npm run verify
       - run: npm run check:release
-
-  release-closure:
-    name: release closure
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: verify
-    if: startsWith(github.ref, 'refs/tags/v')
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - run: node --version
-      - run: npm run verify
-      - run: npm run check:release
-      - run: npm pack --dry-run

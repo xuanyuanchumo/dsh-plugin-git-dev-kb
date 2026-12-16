@@ -1,0 +1,115 @@
+name: Publish
+
+# npm 发布（v* 标签驱动，带 provenance 证明）：
+# - 默认由仓库变量 NPM_PUBLISH_ENABLED=true 开启标签自动发布；未设置时标签推送只跑 release.yml，不碰 npm。
+# - 首选 npm Trusted Publishing（GitHub OIDC，无需仓库 Secret）：在 npmjs.com 包设置 → Trusted publishing
+#   添加 GitHub Actions（user xuanyuanchumo / repo dsh-plugin-git-dev-kb / workflow publish.yml /
+#   environment 留空 / 允许 npm publish）。
+# - 兜底：仓库 Secret NPM_TK（npm Automation 令牌）；本工作流把 secrets.NPM_TK 注入 .npmrc 的 ${NPM_TK}。
+# - 手动补发既有 tag：Actions → Publish → Run workflow（tag 填 vX.Y.Z；dry_run 只跑门与打包）。
+# - 已存在版本直接跳过（幂等，不覆盖既有版本）；预发布版本（含 -）发布到 dist-tag next。
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 要发布的标签名（例如 v0.10.0）
+        required: true
+        type: string
+      dry_run:
+        description: 只跑门与打包，不发布
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+  NPM_CONFIG_PROVENANCE: "true"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_AUDIT: "false"
+
+jobs:
+  publish:
+    name: publish (npm)
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.NPM_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+
+      - name: Ensure npm CLI supports trusted publishing
+        run: |
+          set -euo pipefail
+          npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Resolve tag and verify version
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag || github.ref_name }}"
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")"
+          if [[ "$tag" != "v$version" ]]; then
+            echo "::error::tag $tag 与 package.json 版本 v$version 不一致"
+            exit 1
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
+          printf 'tag=%s version=%s commit=%s\n' "$tag" "$version" "$(git rev-parse HEAD)"
+
+      - name: Gate
+        run: |
+          set -euo pipefail
+          npm run verify
+          node scripts/check-release.mjs --tag "$RELEASE_TAG"
+          npm pack --dry-run >/dev/null
+
+      - name: Publish to npm
+        if: ${{ inputs.dry_run != true }}
+        env:
+          NPM_TK: ${{ secrets.NPM_TK }}
+        run: |
+          set -euo pipefail
+          if npm view "dsh-plugin-git-dev-kb@${PACKAGE_VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "dsh-plugin-git-dev-kb@${PACKAGE_VERSION} 已发布于 registry，跳过（不覆盖既有版本）。"
+            exit 0
+          fi
+          dist_tag=latest
+          if [[ "$PACKAGE_VERSION" == *-* ]]; then dist_tag=next; fi
+          npm publish --access public --provenance --tag "$dist_tag"
+
+      - name: Verify registry state
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 36); do
+            if npm view "dsh-plugin-git-dev-kb@${PACKAGE_VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+              latest="$(npm view dsh-plugin-git-dev-kb dist-tags.latest --registry https://registry.npmjs.org 2>/dev/null || true)"
+              echo "registry 已可见：dsh-plugin-git-dev-kb@${PACKAGE_VERSION}；dist-tags.latest=${latest}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::发布后 3 分钟内 registry 仍不可见：${PACKAGE_VERSION}"
+          exit 1

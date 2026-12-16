@@ -13,20 +13,21 @@
 - **脱敏层**：`lib/observability/privacy.js` 统一脱敏 URL、内网域名（`.local/.internal/.corp/.lan/.intranet/.localdomain`）、IPv4/IPv6、凭证/Bearer/JWT/常见令牌、邮箱、绝对路径与 ≥32 位长令牌，并截断关键词（≤120）与异常原因（≤160）。
 - **清单权限**：`dsh-plugin.json` 新增受限 `plugin-data-write` 权限（reason 写明仅 `~/.dsh/git-dev-kb/observability/`）；`validate-manifest` 放宽该受限写 scope，同时继续禁止通用 `filesystem-write` / `network` / `credential`，并校验 reason 含受限目录。`selfcheck` 补新模块与脚本存在性。
 - **测试与冒烟**：新增 `tests/unit/observability.test.mjs` 12 条（脱敏、聚合、关闭零持久化与 volatile 翻转、留存裁剪、清理/只读、损坏/超限/阻塞容错、符号链接拒绝、工具/命令/CLI 接入、清单权限）；`scripts/smoke.mjs` 新增 11 项可观测性冒烟（63 → 74 项）；测试/冒烟改用系统临时目录作为 `GITKB_HOME`，不污染仓库与真实用户目录。
+- **发布工程配置**：新增 `.npmrc`（官方 `https://registry.npmjs.org/`，令牌只允许 `${NPM_TK}` 环境变量注入、禁止明文）、`package.json.publishConfig.registry` 与 `prepublishOnly` 发布闭包守卫；新增 `.github/workflows/release.yml`（`v*` 标签 / `workflow_dispatch` 生成 GitHub Release，附 tarball 与 `SHA256SUMS`，只追加补缺）与 `.github/workflows/publish.yml`（npm Trusted Publishing OIDC / `NPM_TK` 兜底、provenance、已发布版本幂等跳过、预发布发 `next`）；`scripts/check-release.mjs` 新增 `--tag` / `--notes` 及 CHANGELOG 版本段、`.npmrc` 明文令牌、发布工作流要素（SHA 固定/最小权限/标签触发）校验。
 
 ### Changed
 
 - **权限口径精确化**：需求分析、边界合规附录、总体设计、内部架构、详细设计、README 中“永不写盘”更新为“仓库与宿主配置永不写、不联网/不读凭证；唯一写权限为受限 `plugin-data-write`，仅写用户目录自有可观测目录，可关闭且关闭即清理”。
 - **配置与状态可见**：`/gitkb-status` 追加 `observability=on|off retentionDays=N`；`lib/index.js` 挂载时创建并注入可观测实例，门禁 `onDecision`、宿主能力缺失、Schema 降级、后台任务降级、配置失效均接入对应事件/降级计数。
-- **文档同步**：详细设计新增 §22（边界与权限、数据模型、脱敏规则、留存/关闭/清理语义、接入点与性能/健壮性、测试）；需求追溯矩阵 §14 将 NFR-OBS-01/02/03 标为已实现并更新 §13 排期；测试文档、发布流程、附录工程计数同步（264 测试 / 74 冒烟 / 177 EOL / 10 命令）。
+- **文档同步**：详细设计新增 §22（边界与权限、数据模型、脱敏规则、留存/关闭/清理语义、接入点与性能/健壮性、测试）；需求追溯矩阵 §14 将 NFR-OBS-01/02/03 标为已实现并更新 §13 排期；测试文档、发布流程（新增 CI/CD 发布编排与一次性配置清单）、附录工程计数同步（264 测试 / 74 冒烟 / 180 EOL / 10 命令）。
 
 ### Fixed
 
-- **CI 标签触发**：`.github/workflows/ci.yml` 的 `on.push` 补齐 `tags: ['v*']`，使 `v*` 标签真正触发 `release-closure`（verify + check:release + npm pack --dry-run）；此前仅监听 `main` 分支，标签推送不会触发发布门禁。
+- **CI/CD 发布闭环**：`ci.yml` 专注 `main`/PR 双平台门禁（`verify` + `check:release`）；补齐原 `on.push` 未含 `tags` 导致 `v*` 标签不触发发布门禁的缺口——标签发布由 `release.yml`（GitHub Release）与 `publish.yml`（npm 发布）接管，权限按 job 最小化（`contents: write` 仅 Release、`id-token: write` 仅 npm 可信发布）。
 
 ### 计数
 
-- 测试 252 → 264（新增可观测性 12 条）；离线冒烟 63 → 74（+11）；EOL 文本 172 → 177（+5 新文件）；命令 9 → 10；工具 8、模板 9、知识条目 24、规则 44、schema 1161 tokens 不变。
+- 测试 252 → 264（新增可观测性 12 条）；离线冒烟 63 → 74（+11）；EOL 文本 172 → 180（+8 新文件：可观测性 5 + `.npmrc` + `release.yml` + `publish.yml`）；命令 9 → 10；工具 8、模板 9、知识条目 24、规则 44、schema 1161 tokens 不变。
 
 ### 受影响规则（0.10.0）
 
@@ -41,6 +42,7 @@
 - 升级后默认开启本地可观测性，数据只落在 `~/.dsh/git-dev-kb/observability/`（每日本地日志 + `stats.json`）；不需要可在设置页或 `cordis.patch.yml` 设 `observability.enabled: false`，已有数据会在下次挂载/操作时被清理。
 - 需要用临时目录隔离运行/测试时，可设 `GITKB_HOME`（或 `GITKB_OBS_DIR` 直接指定可观测目录）。
 - 若安全评审要求“零写权限”，可将 `observability.enabled` 置 false 并移除清单中的 `plugin-data-write` 项；仓库与宿主配置读取/门禁功能不受影响。
+- 维护者首次发布到 npm：按 `docs/06-发布/发布流程.md` 配置 Trusted Publishing（或仓库 Secret `NPM_TK`）并设置仓库变量 `NPM_PUBLISH_ENABLED=true`；既有 tag 可通过 Actions → Release / Publish 手动触发补发 GitHub Release 与 npm 包。
 
 ## 0.9.1 (2026-12-14)
 

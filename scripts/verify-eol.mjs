@@ -21,7 +21,7 @@ const TEXT_EXT = new Set([
   '.ps1', '.sh', '.toml', '.ini', '.xml', '.csv',
 ])
 const TEXT_NAMES = new Set([
-  'LICENSE', 'NOTICE', 'CODEOWNERS', '.gitattributes', '.editorconfig', '.gitignore', 'SHA256SUMS',
+  'LICENSE', 'NOTICE', 'CODEOWNERS', '.gitattributes', '.editorconfig', '.gitignore', '.npmrc', 'SHA256SUMS',
 ])
 
 function isText(file) {

@@ -1,26 +1,86 @@
 #!/usr/bin/env node
 /**
  * 发布闭包校验（借鉴 dsh-ops check-release）：
- * manifest↔package↔files↔索引互校、无安装期执行、最小权限（只读 + 受限 plugin-data-write）、版本一致。
+ * manifest↔package↔files↔索引互校、无安装期执行、最小权限（只读 + 受限 plugin-data-write）、版本一致、
+ * 发布面（.npmrc / publishConfig / release.yml / publish.yml）合规。
  * 通过则生成 SHA256SUMS（发布权威清单）。零第三方依赖。
+ *
+ * 用法：
+ *   node scripts/check-release.mjs
+ *   node scripts/check-release.mjs --tag v0.10.0          # 额外断言 tag 与 package.json 版本一致
+ *   node scripts/check-release.mjs --notes release.md     # 把 CHANGELOG 顶部版本段写入发布说明文件
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tools } from '../lib/tools.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const argv = process.argv.slice(2)
+const arg = (name) => {
+  const index = argv.indexOf(name)
+  return index === -1 ? null : argv[index + 1] ?? null
+}
 const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const manifest = JSON.parse(readFileSync(path.join(ROOT, 'dsh-plugin.json'), 'utf8'))
 const errors = []
 
 if (pkg.version !== manifest.version) errors.push('版本不一致')
+
+// ── CHANGELOG 顶部版本段：版本号 + 受影响规则 ──────────────────
 const changelog = readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')
 const topSection = changelog.slice(changelog.search(/^## /m))
 const nextVersion = topSection.slice(1).search(/^## /m)
 const firstSection = nextVersion === -1 ? topSection : topSection.slice(0, nextVersion + 1)
+const topVersion = /^##\s+(\S+)/.exec(firstSection.trimStart())?.[1]
+if (topVersion !== pkg.version) errors.push(`CHANGELOG 顶部版本段 (${topVersion ?? '无'}) 与 package.json (${pkg.version}) 不一致`)
 if (!/受影响规则/.test(firstSection)) errors.push('CHANGELOG 顶部版本段缺少「受影响规则」（先跑 npm run changelog:rules -- --since <上一版>）')
+
+// ── 发布面：registry / 发布配置 / 工作流 ───────────────────────
+const OFFICIAL_REGISTRY = 'https://registry.npmjs.org/'
+if (pkg.publishConfig?.access !== 'public') errors.push('package.json publishConfig.access 必须为 public')
+if (pkg.publishConfig?.registry !== OFFICIAL_REGISTRY) errors.push(`package.json publishConfig.registry 必须为 ${OFFICIAL_REGISTRY}`)
+
+const npmrcPath = path.join(ROOT, '.npmrc')
+if (!existsSync(npmrcPath)) errors.push('缺少 .npmrc（统一官方 registry，令牌只从环境变量注入）')
+else {
+  const npmrc = readFileSync(npmrcPath, 'utf8')
+  if (!/^registry=https:\/\/registry\.npmjs\.org\/?\s*$/m.test(npmrc)) errors.push('.npmrc 的 registry 必须指向 https://registry.npmjs.org/')
+  for (const line of npmrc.split(/\r?\n/)) {
+    const match = /^\s*(?:\/\/[^:\s]+:)?_authToken\s*=\s*(.+?)\s*$/.exec(line)
+    if (match && !/^\$\{[A-Z0-9_]+\}$/.test(match[1])) errors.push('.npmrc 的 _authToken 只能是 ${ENV} 占位，不得写入明文令牌')
+  }
+}
+
+const WORKFLOW_CHECKS = {
+  '.github/workflows/ci.yml': ['branches: [main]', 'npm run verify', 'npm run check:release'],
+  '.github/workflows/release.yml': ['tags:', "'v*'", 'contents: write', 'gh release', 'npm pack', '--verify-tag'],
+  '.github/workflows/publish.yml': ['tags:', "'v*'", 'id-token: write', 'npm publish', '--provenance', '11.5.1'],
+}
+for (const [rel, needles] of Object.entries(WORKFLOW_CHECKS)) {
+  const file = path.join(ROOT, rel)
+  if (!existsSync(file)) {
+    errors.push(`缺少发布工作流 ${rel}`)
+    continue
+  }
+  const text = readFileSync(file, 'utf8')
+  for (const needle of needles) {
+    if (!text.includes(needle)) errors.push(`${rel} 缺少发布配置要素：${needle}`)
+  }
+  if (/write-all/.test(text)) errors.push(`${rel} 不得使用 write-all 权限`)
+  for (const keyword of ['timeout-minutes:', 'concurrency:']) {
+    if (!text.includes(keyword)) errors.push(`${rel} 缺少 ${keyword.replace(':', '')}`)
+  }
+  for (const match of text.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)) {
+    if (!/^[^@\s]+@[a-f0-9]{40}$/i.test(match[1])) errors.push(`${rel} 的 action 未固定到 40 位 SHA：${match[1]}`)
+  }
+}
+
+const releaseTag = arg('--tag')
+if (releaseTag !== null && releaseTag !== `v${pkg.version}`) {
+  errors.push(`tag ${releaseTag} 与 package.json 版本不匹配（期望 v${pkg.version}）`)
+}
 
 if (pkg.scripts?.postinstall || pkg.scripts?.preinstall || pkg.scripts?.install) errors.push('存在安装期执行脚本')
 
@@ -73,4 +133,14 @@ for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'READM
   if (existsSync(p)) sums.push(`${createHash('sha256').update(readFileSync(p)).digest('hex')}  ${rel}`)
 }
 writeFileSync(path.join(ROOT, 'SHA256SUMS'), sums.join('\n') + '\n')
-console.log(`check-release: 发布闭包 OK，SHA256SUMS 已生成（${sums.length} 项）。`)
+
+const notesPath = arg('--notes')
+if (notesPath) {
+  const target = path.resolve(ROOT, notesPath)
+  mkdirSync(path.dirname(target), { recursive: true })
+  writeFileSync(target, `${firstSection.trimEnd()}\n`)
+  console.log(`check-release: 发布说明已写入 ${notesPath}（CHANGELOG 顶部 ${pkg.version} 段）。`)
+}
+
+const tagNote = releaseTag ? `，tag ${releaseTag} 与版本一致` : ''
+console.log(`check-release: 发布闭包 OK，SHA256SUMS 已生成（${sums.length} 项${tagNote}）。`)

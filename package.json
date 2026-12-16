@@ -74,6 +74,7 @@
     "host:smoke": "node scripts/host-smoke.mjs",
     "verify": "node scripts/rebuild-index.mjs && node scripts/kb-coverage.mjs --check && node scripts/kb-rule-graph.mjs --check && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/check-trace.mjs && node scripts/check-install.mjs && node scripts/verify-eol.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/smoke.mjs && node scripts/measure-schemas.mjs",
     "prepack": "node scripts/prepack.mjs",
+    "prepublishOnly": "node scripts/check-release.mjs",
     "changelog:rules": "node scripts/changelog-rules.mjs"
   },
   "peerDependencies": {
@@ -109,6 +110,7 @@
     "url": "https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb/issues"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

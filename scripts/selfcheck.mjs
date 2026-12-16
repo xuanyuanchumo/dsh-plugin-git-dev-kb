@@ -33,7 +33,9 @@ if (patchIds.length !== 1) errors.push(`cordis.patch.yml 应恰好 insert 一个
 else if (patchIds[0] !== pkg.name) errors.push(`cordis.patch.yml 层 id "${patchIds[0]}" 与包名 "${pkg.name}" 不一致（重复挂载风险）`)
 
 const mustExist = [
-  'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig',
+  'dsh-plugin.json', 'cordis.patch.yml', '.gitattributes', '.editorconfig', '.npmrc',
+  '.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/publish.yml',
+  'scripts/check-release.mjs',
   'lib/index.js', 'lib/tools.js', 'lib/audit/repo.js', 'lib/repo-config.js', 'lib/live.js', 'lib/semver-mini.js', 'lib/ctx-get.js',
   'lib/observability/index.js', 'lib/observability/privacy.js', 'lib/observability/format.js', 'scripts/observability-report.mjs', 'skills/git-dev-kb.md',
   'kb/README.md', 'kb/INDEX.md', 'kb/COVERAGE.md', 'kb/RULE-GRAPH.md', 'kb/meta/source.json', 'kb/meta/topics.md', 'kb/meta/coverage.json', 'kb/meta/rule-graph.json',
