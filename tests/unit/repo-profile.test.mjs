@@ -7,6 +7,7 @@ import {
   deepMerge,
   describeConfigLayers,
   loadEffectiveConfig,
+  loadRepoConfig,
   loadUserProfiles,
   matchProfiles,
   readOriginUrl,
@@ -99,6 +100,26 @@ test('生效配置：仓库键压过 profile 同键', () => {
     writeFileSync(path.join(repo, '.dsh', 'git-dev-kb.yml'), 'flow: trunk\n', 'utf8')
     const res = loadEffectiveConfig(repo, { home, remote: 'git@github.com:team-a/x.git' })
     assert.equal(res.config.flow, 'trunk')
+  })
+})
+
+test('配置边界：同规则 severity 跨层覆盖会给出可追踪告警', () => {
+  sandbox((home, repo) => {
+    writeFileSync(path.join(home, '.dsh', 'git-dev-kb.yml'), 'default:\n  check:\n    severity:\n      CC-003: warn\n', 'utf8')
+    writeFileSync(path.join(repo, '.dsh', 'git-dev-kb.yml'), 'check:\n  severity:\n    CC-003: error\n', 'utf8')
+    const res = loadEffectiveConfig(repo, { home })
+    assert.equal(res.config.check.severity['CC-003'], 'error')
+    assert.ok(res.warnings.some((w) => /CC-003/.test(w) && /user-default/.test(w) && /repo/.test(w)), res.warnings.join('\n'))
+  })
+})
+
+test('配置边界：超过 256 KiB 的配置降级并给出明确错误', () => {
+  sandbox((home, repo) => {
+    writeFileSync(path.join(repo, '.dsh', 'git-dev-kb.yml'), `# ${'x'.repeat(300 * 1024)}\n`, 'utf8')
+    const res = loadRepoConfig(repo)
+    assert.ok(res.error)
+    assert.match(res.error.message, /256/)
+    assert.deepEqual(res.config, {})
   })
 })
 

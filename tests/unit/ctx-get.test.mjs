@@ -1,7 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { getService } from '../../lib/ctx-get.js'
+
+// 可观测性测试隔离（NFR-OBS）：apply 的裁剪/清理只作用于临时 home。
+process.env.GITKB_HOME = path.join(tmpdir(), `gitkb-ctx-get-home-${process.pid}`)
 
 // schemastery 是可选 peer：离线桩接，使 lib/index.js 可导入（与 smoke 同范式）。
 const SCHEMA_STUB = `
@@ -75,6 +80,6 @@ test('apply 在 inject 守卫宿主下经 ctx.get 完成挂载（hostVersion 不
   assert.ok(reg.tools.gitkb_search, '工具经 ctx.get 注册成功')
   assert.equal(Object.keys(reg.tools).length, 8)
   assert.equal(reg.skills.length, 1)
-  assert.equal(reg.commands.length, 9)
+  assert.equal(reg.commands.length, 10)
   assert.equal(reg.settings, 1)
 })

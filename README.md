@@ -13,7 +13,8 @@
 - `gitkb_generate`：归纳当前变更生成 commit message（过杂时给可直接执行的拆分命令）、PR 四段描述、四类 workflow 骨架；产物**先过校验再输出**，error 级不过只回违规与修法。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
 - 24 条知识条目（提交/历史/分支命名/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件/反模式）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
-- 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|generate|commit|pr|audit|status` 命令 + 硬规则提示段。
+- 团队层 `kb/team/**` 同 id 覆盖内置条目，安装后增删改即时生效，无需重建索引。
+- 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
 - 仓库级 `.dsh/git-dev-kb.yml`：flow / type 白名单 / 分支正则 / 规则开关与 severity / 门禁参数（解析失败降级，不阻断）。
 - 多团队配置：用户级 `~/.dsh/git-dev-kb.yml` 的 `default` + `profiles[]`（remote 子串 / 路径前缀匹配），合并序 builtin→user→profile→repo，`/gitkb-status` 显示来源链。
@@ -24,11 +25,13 @@
 - 真实宿主冒烟：`npm run host:smoke` 用临时 profile 安装并断言单挂载层，结束自动清理；无 dsh 时显式 SKIP。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
+- 本地可观测性（0.10.0，NFR-OBS-01/02/03）：脱敏本地日志（检索关键词/命中条目 ID/校验结论/门禁决策/异常）与按日统计（检索次数、校验通过率、stale 命中占比、高频违规、降级次数）仅写用户目录 `~/.dsh/git-dev-kb/observability/`，默认留存 30 天（`observability.retentionDays` 1–365 可配）；`/gitkb-observability [status|stats|clean]`、`npm run obs:report`、`npm run obs:clear` 查看/清理；`observability.enabled=false` 时不写任何本地数据并清理已有数据（零本地持久化）；默认不上报、不联网。
+- 最小权限：清单仅 `filesystem-read`（只读仓库/模板）+ 受限 `plugin-data-write`（仅上述用户目录可观测数据）；不写仓库、不写宿主配置、不读凭证。
 - 需求追溯：`docs/01-需求/需求追溯矩阵.md`，`npm run docs:trace` 强制每条 `FR-*` 有归属。
 
 ## 安装
 
-兼容 DSH `0.2.2-rc.1` 起的整条 `0.3.x` 线（`engines.dsh` = `>=0.2.2-rc.1 <0.4.0`；已对桌面宿主 `0.2.3-alpha.2` 验证；`npm run install:check` 可复现校验并断言前向覆盖）。零运行时依赖、离线可用。
+兼容 DSH `0.2.2-rc.1` 及以后版本（`engines.dsh` = `>=0.2.2-rc.1`，**只设下限、无上界**；已对桌面宿主 `0.3.0-rc.2` 验证；`npm run install:check` 断言未来 `1.0.0` / `2.0.0` 仍可安装，运行期由能力探测逐面降级）。零运行时依赖、离线可用。
 
 ```bash
 # CLI：转发到 pnpm，在 profile 目录安装并自动追加进 bundles
@@ -61,8 +64,9 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
     gate:
       enabled: true
       minSeverity: warn
-    kb:
-      language: zh
+    observability:
+      enabled: true      # 设为 false 关闭本地日志/统计并清理已有可观测数据
+      retentionDays: 30  # 1–365，按 UTC 日裁剪
 ```
 
 完整字段与默认值见 `lib/config.js` 的 Schemastery Schema 与 [详细设计](docs/03-详细设计/详细设计.md)。
@@ -72,12 +76,14 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
 npm run verify          # rebuild + kb-coverage + kb-rules + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
-npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（50 项）
+npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（74 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）
 npm run kb:coverage     # 重生成 builtin/team 覆盖报告与六层计数（改知识库后必跑）
 npm run kb:rules        # 重生成规则-设施一致性图（改规则/检查器/doc_ref 后必跑）
 npm run feedback:report # 汇总会话里的 gitkb_feedback 记录（按类型×条目计数排序）
+npm run obs:report      # 查看本地可观测统计（-- --json 接看板）
+npm run obs:clear       # 手动清理本地可观测日志与统计
 npm run check:release
 ```
 

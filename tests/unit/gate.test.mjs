@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { createGate } from '../../lib/gate/index.js'
 import { detectWriteIntent } from '../../lib/gate/intent.js'
 
@@ -100,4 +103,38 @@ test('意图识别：gh pr create 取 title + body', () => {
   const intent = detectWriteIntent(shell('gh pr create --title "feat(a): b" --body "## 测试说明"'))
   assert.equal(intent.target, 'pr')
   assert.match(intent.content, /feat\(a\): b/)
+})
+
+test('意图识别：git commit -F/--file 读取消息文件（只读）', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gitkb-intent-'))
+  try {
+    writeFileSync(path.join(dir, 'msg.txt'), 'fix(auth): 从文件读取的消息\n')
+    const short = detectWriteIntent({ name: 'shell', arguments: { command: 'git commit -F msg.txt', cwd: dir } })
+    assert.equal(short.target, 'commit')
+    assert.match(short.content, /从文件读取的消息/)
+    const long = detectWriteIntent({ name: 'shell', arguments: { command: 'git commit --file=msg.txt', cwd: dir } })
+    assert.match(long.content, /从文件读取的消息/)
+    // 桌面端 ToolExecutionInput 没有 cwd；从 SessionHeader.cwd 解析（与 resolveCwd 同一口径）。
+    const viaSession = detectWriteIntent({
+      name: 'shell',
+      arguments: { command: 'git commit -F msg.txt' },
+      agent: { session: { header: { cwd: dir } } },
+    })
+    assert.match(viaSession.content, /从文件读取的消息/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('门禁：git commit -F 的违规消息同样进入审批', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gitkb-intent-'))
+  try {
+    writeFileSync(path.join(dir, 'msg.txt'), '更新了代码。\n')
+    const gate = createGate({ enabled: true })
+    const decision = await gate({ name: 'shell', arguments: { command: 'git commit -F msg.txt', cwd: dir } }, async () => ({ kind: 'allow' }))
+    assert.equal(decision.kind, 'ask')
+    assert.match(decision.reason, /CC-001/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

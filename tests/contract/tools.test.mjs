@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { tools } from '../../lib/tools.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-// 测试隔离：不读开发者真实 ~/.dsh/git-dev-kb.yml
-process.env.GITKB_HOME = path.join(ROOT, '.tmp-no-home')
+// 测试隔离：不读开发者真实 ~/.dsh/git-dev-kb.yml，可观测数据也只写系统临时目录（NFR-OBS）。
+process.env.GITKB_HOME = mkdtempSync(path.join(tmpdir(), 'gitkb-test-home-'))
+after(() => rmSync(process.env.GITKB_HOME, { recursive: true, force: true }))
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
 
 test('八个工具齐备且命名前缀正确', () => {
@@ -64,6 +65,21 @@ test('gitkb_search 返回 hits 数组', async () => {
   assert.ok(Array.isArray(r.hits))
 })
 
+test('gitkb_search top_k 越界被夹到 1–20（宿主不校验参数时的兜底）', async () => {
+  const many = await byName.gitkb_search.execute({ query: '规范', top_k: 999 })
+  assert.ok(Array.isArray(many.hits))
+  assert.ok(many.hits.length <= 20)
+  const zero = await byName.gitkb_search.execute({ query: '规范', top_k: 0 })
+  assert.ok(Array.isArray(zero.hits))
+  assert.ok(zero.hits.length >= 1)
+})
+
+test('gitkb_search include_deprecated 参数被接受且不破坏输出契约', async () => {
+  const r = await byName.gitkb_search.execute({ query: 'commit', include_deprecated: true })
+  assert.ok(Array.isArray(r.hits))
+  assert.equal(typeof r.text, 'string')
+})
+
 test('gitkb_template 返回模板文本', async () => {
   const r = await byName.gitkb_template.execute({ kind: 'commit' })
   assert.ok(r.content.includes('type(scope)'))
@@ -113,6 +129,44 @@ test('gitkb_feedback 无会话时降级且结构合法', async () => {
 test('gitkb_feedback 缺 kind 返回错误码', async () => {
   const r = await byName.gitkb_feedback.execute({})
   assert.ok(String(r.code).startsWith('GITKB_'))
+})
+
+test('gitkb_feedback 非法 kind 返回错误码而不是持久化任意字符串', async () => {
+  const r = await byName.gitkb_feedback.execute({ kind: 'made-up' })
+  assert.equal(r.code, 'GITKB_4002')
+  assert.match(r.text, /未知反馈类型/)
+})
+
+test('gitkb_audit background：job 完成后经 agent.inject 追加摘要（FR-HOST-07）', async () => {
+  const injected = []
+  const appended = []
+  let runFn
+  const host = {
+    jobs: {
+      start(opts) {
+        runFn = opts.run
+        return 'job-test-1'
+      },
+    },
+    logger: { warn() {}, info() {} },
+  }
+  const exec = {
+    agent: { id: 'agent-1', inject: (m) => injected.push(m) },
+    callId: 'call-1',
+    rootCallId: 'call-1',
+  }
+  const r = await byName.gitkb_audit.execute({ repo_path: ROOT, background: true }, exec, host)
+  assert.equal(r.jobId, 'job-test-1')
+  const handle = runFn({
+    updateProgress() {},
+    append(s) { appended.push(s) },
+  })
+  const done = await handle.done
+  assert.equal(done.status, 'completed')
+  assert.ok(appended.some((s) => /score=/.test(s)))
+  assert.equal(injected.length, 1)
+  assert.equal(injected[0].source.kind, 'git-dev-kb-job')
+  assert.match(injected[0].content[0].text, /后台审计完成/)
 })
 
 test('gitkb_repo_scan 返回结构化结果（flow 或错误码）', async () => {

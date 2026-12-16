@@ -14,35 +14,36 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const KB = path.join(ROOT, 'kb')
 
 function collect() {
-  const entries = []
+  const byId = new Map()
   for (const layer of ['builtin', 'team']) {
     const base = path.join(KB, layer)
     if (!existsSync(base)) continue
     const walk = (dir) => {
-      for (const name of readdirSync(dir)) {
+      for (const name of readdirSync(dir).sort()) {
         const full = path.join(dir, name)
-        if (statSync(full).isDirectory()) walk(full)
-        else if (name.endsWith('.md')) {
-          const { data, body } = parseFrontmatter(readFileSync(full, 'utf8'))
-          if (!data.id) continue
-          entries.push({
-            ...data,
-            flow: data.flow ?? ['any'],
-            stage: data.stage ?? [],
-            tool: data.tool ?? [],
-            ci_platform: data.ci_platform ?? [],
-            tags: data.tags ?? [],
-            layer,
-            relPath: path.relative(KB, full).replaceAll('\\', '/'),
-            body,
-            sha256: createHash('sha256').update(readFileSync(full)).digest('hex'),
-          })
+        if (statSync(full).isDirectory()) { walk(full); continue }
+        if (!name.endsWith('.md')) continue
+        const { data, body } = parseFrontmatter(readFileSync(full, 'utf8'))
+        if (!data.id) continue
+        const entry = {
+          ...data,
+          flow: data.flow ?? ['any'],
+          stage: data.stage ?? [],
+          tool: data.tool ?? [],
+          ci_platform: data.ci_platform ?? [],
+          tags: data.tags ?? [],
+          layer,
+          relPath: path.relative(KB, full).replaceAll('\\', '/'),
+          body,
+          sha256: createHash('sha256').update(readFileSync(full)).digest('hex'),
         }
+        // FR-KB-08：同 id 团队层覆盖内置层；索引只保留生效版本，避免检索出现重复条目。
+        if (!byId.has(entry.id) || layer === 'team') byId.set(entry.id, entry)
       }
     }
     walk(base)
   }
-  return entries
+  return [...byId.values()].sort((a, b) => String(a.id).localeCompare(String(b.id)))
 }
 
 function compileRules() {

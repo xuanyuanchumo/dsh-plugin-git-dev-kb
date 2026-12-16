@@ -32,7 +32,7 @@ test('satisfies：历史 engines.dsh 形态（有限上界 + 单点预发布）�
   assert.equal(satisfies('0.3.0', range), false)
 })
 
-test('satisfies：无上界 engines.dsh 覆盖已验证与未来宿主（FR-DSH-13 策略）', () => {
+test('satisfies：无上界 engines.dsh 覆盖已验证与未来宿主（FR-DSH-11 策略）', () => {
   const range = '>=0.2.2-rc.1'
   for (const v of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.4-rc.1', '0.3.9', '0.4.0', '1.0.0', '2.0.0']) {
     assert.equal(satisfies(v, range), true, `${v} 应被无上界范围覆盖`)

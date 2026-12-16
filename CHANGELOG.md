@@ -1,5 +1,130 @@
 # Changelog
 
+## 0.10.0 (2026-12-16)
+
+本轮单独落地 **0.10.0 本地可观测性（NFR-OBS-01/02/03）**：在“仓库与宿主配置只读、零网络、零外发”的前提下，新增仅写用户目录自有目录的本地日志与统计，支持脱敏、30 天留存、手动清理与可配置关闭（关闭后零本地持久化）。无新增运行时依赖，无规则/知识条目改动。
+
+### Added
+
+- **本地日志（NFR-OBS-01）**：新增 `lib/observability/`（`index.js` / `privacy.js` / `format.js`）。`events-YYYY-MM-DD.jsonl` 按 UTC 日切分，记录 `search`（脱敏关键词、topK、命中条目 ID、stale/废弃计数）、`check`（target/ok/规则 ID/最高严重度，不记原文）、`gate`（pass/ask/fail-open/fail-closed）与 `exception`（作用域/错误码/脱敏短原因）；单日文件 512 KiB 封顶，超限停写不轮转。
+- **本地统计（NFR-OBS-02）**：`stats.json` 按日分桶原子写入（上限 256 KiB，超限丢最旧桶），聚合检索次数、命中/stale 命中占比、校验通过率、高频违规规则、降级/异常次数与门禁决策计数；仅本地存储、默认不上报。
+- **可配置关闭（NFR-OBS-03）**：插件配置新增 `observability.enabled`（默认 true，volatile）与 `observability.retentionDays`（默认 30，夹取 1–365，volatile）。关闭后不创建目录、不写任何事件/统计，并清理已有可观测目录（零本地持久化）；经 `live()` 每次取值，设置页保存即生效。
+- **留存与清理**：默认保留 30 天，写入/挂载时按 UTC 日键裁剪过期日志文件与统计桶；新增 `/gitkb-observability [status|stats|clean]` 命令与 `scripts/observability-report.mjs`（`npm run obs:report` / `npm run obs:clear`），手动清理幂等。
+- **脱敏层**：`lib/observability/privacy.js` 统一脱敏 URL、内网域名（`.local/.internal/.corp/.lan/.intranet/.localdomain`）、IPv4/IPv6、凭证/Bearer/JWT/常见令牌、邮箱、绝对路径与 ≥32 位长令牌，并截断关键词（≤120）与异常原因（≤160）。
+- **清单权限**：`dsh-plugin.json` 新增受限 `plugin-data-write` 权限（reason 写明仅 `~/.dsh/git-dev-kb/observability/`）；`validate-manifest` 放宽该受限写 scope，同时继续禁止通用 `filesystem-write` / `network` / `credential`，并校验 reason 含受限目录。`selfcheck` 补新模块与脚本存在性。
+- **测试与冒烟**：新增 `tests/unit/observability.test.mjs` 12 条（脱敏、聚合、关闭零持久化与 volatile 翻转、留存裁剪、清理/只读、损坏/超限/阻塞容错、符号链接拒绝、工具/命令/CLI 接入、清单权限）；`scripts/smoke.mjs` 新增 11 项可观测性冒烟（63 → 74 项）；测试/冒烟改用系统临时目录作为 `GITKB_HOME`，不污染仓库与真实用户目录。
+
+### Changed
+
+- **权限口径精确化**：需求分析、边界合规附录、总体设计、内部架构、详细设计、README 中“永不写盘”更新为“仓库与宿主配置永不写、不联网/不读凭证；唯一写权限为受限 `plugin-data-write`，仅写用户目录自有可观测目录，可关闭且关闭即清理”。
+- **配置与状态可见**：`/gitkb-status` 追加 `observability=on|off retentionDays=N`；`lib/index.js` 挂载时创建并注入可观测实例，门禁 `onDecision`、宿主能力缺失、Schema 降级、后台任务降级、配置失效均接入对应事件/降级计数。
+- **文档同步**：详细设计新增 §22（边界与权限、数据模型、脱敏规则、留存/关闭/清理语义、接入点与性能/健壮性、测试）；需求追溯矩阵 §14 将 NFR-OBS-01/02/03 标为已实现并更新 §13 排期；测试文档、发布流程、附录工程计数同步（264 测试 / 74 冒烟 / 177 EOL / 10 命令）。
+
+### 计数
+
+- 测试 252 → 264（新增可观测性 12 条）；离线冒烟 63 → 74（+11）；EOL 文本 172 → 177（+5 新文件）；命令 9 → 10；工具 8、模板 9、知识条目 24、规则 44、schema 1161 tokens 不变。
+
+### 受影响规则（0.10.0）
+
+> 差异范围 `HEAD..工作区`（HEAD 为 0.8.0 提交，累计覆盖尚未单独提交的 0.9.0 / 0.9.1 / 0.10.0）；0.10.0 本身未改动规则与知识条目，规则总数保持 44，累计差异如下。
+
+新增（0.9.0）：`WF-007`（actions/cache key）、`WF-008`（job needs 成环/悬空）。
+
+复核/同编号实现修改：`AUD-001`、`AUD-003`、`AUD-004`、`AUD-005`、`AUD-006`、`AUD-009`、`AUD-010`；`BR-000`、`BR-001`、`BR-002`、`BR-003`、`BR-004`；`PR-000`、`PR-001`、`PR-002`、`PR-003`、`PR-004`；`SEC-001`、`SEC-002`、`SEC-003`；`WF-001`、`WF-002`、`WF-003`、`WF-004`、`WF-005`、`WF-006`。`WF-000` 已登记于 0.8.0，仅因检查器实现 diff 被脚本保守标为新增，总表未变。受影响知识条目：`ci/actions-permissions`。
+
+### 迁移提示
+
+- 升级后默认开启本地可观测性，数据只落在 `~/.dsh/git-dev-kb/observability/`（每日本地日志 + `stats.json`）；不需要可在设置页或 `cordis.patch.yml` 设 `observability.enabled: false`，已有数据会在下次挂载/操作时被清理。
+- 需要用临时目录隔离运行/测试时，可设 `GITKB_HOME`（或 `GITKB_OBS_DIR` 直接指定可观测目录）。
+- 若安全评审要求“零写权限”，可将 `observability.enabled` 置 false 并移除清单中的 `plugin-data-write` 项；仓库与宿主配置读取/门禁功能不受影响。
+
+## 0.9.1 (2026-12-14)
+
+本轮聚焦**边界研究与加固**：修正“包已经无上界、文档仍写有限上界”的声明漂移，给知识库/配置/审计读取补上符号链接与超大文件边界，并让配置覆盖冲突可见。无新增运行时依赖，无规则新增/删除。
+
+### Added
+
+- **路径边界**：新增 `lib/path-boundary.js`，`readEntry` 与门禁 `-F` 消息文件读取在词法校验后再做 `realpath` 判定，阻止 `kb/team/link.md -> 包外文件` 这类符号链接越界；`collectEntries` / `teamSignature` 直接用 `lstat` 跳过符号链接。
+- **资源上限**：单条知识 2 MiB、仓库/用户配置 256 KiB、审计文本 1 MiB、workflow 触发分支文件 512 KiB；超限按不可读或降级处理，不把异常大输入带进解析器。
+- **配置冲突可见**：同一 `rule_id` 的 `check.severity` 跨层覆盖时生成 `configWarn`（user-default → profile → repo），`/gitkb-status` 直接展示，不再静默覆盖。
+- **回归守卫**：`tests/unit/docs.test.mjs` 断言 `engines.dsh` / peer 无 `<` 上界、README 明确无上界、边界附录工具数等于运行时 8 个，防止兼容声明再次退回有限上界。
+
+### Changed
+
+- **兼容声明统一**：README / README.en / 需求分析 / 详细设计 / 追溯矩阵 / 发布流程 / 边界附录统一为 `engines.dsh = >=0.2.2-rc.1`“只设下限、不设上界”，已验证宿主更新到 `0.3.0-rc.2`；详细设计的 peer 范围同步为实际的无上界范围。
+- **边界文档纠偏**：删除“自定义规则脚本超时”旧口径（实际为声明式正则，坏规则/ReDoS 逐条跳过）；工具数 7 → 8；缓存新鲜度改为“内置条目 verify 重建、team 层签名失效即时生效”。
+- **`check.enabled` 表述精确化**：明确删除的是仓库级配置中的死键，插件级 `check.enabled` 仍用于注册校验工具。
+- **规则文件缓存**：`loadRules` 进程内缓存 `rules.json`，门禁高频调用不重复解析；`clearRulesCache` 供测试/热更新。
+- **生成器默认分支**：`defaultBranchOf(cwd, { fallbackCurrent: false })` 不再把当前 feature 分支当默认分支；只有 main/master/trunk 或 origin/HEAD 才作为模板 `DEFAULT_BRANCH`，否则回退 main。
+
+### Fixed
+
+- 默认分支探测在“只有当前 feature 分支、无 origin/HEAD”时，生成器不再生成以 feature 分支为触发条件的 workflow。
+- 审计 `.gitattributes` / `CODEOWNERS` / workflow 读取不再跟随符号链接，避免审计报告把仓库外文件当成仓库设施。
+- 超大输入不再进入 YAML/审计解析器；配置超限返回明确的 256 KiB 错误并降级为空配置。
+
+### 计数
+
+- 测试 246 → 252（新增路径边界 3、配置边界 2、文档声明 1；Windows 无符号链接权限时 1 条跳过）；EOL 文本 170 → 172；工具 8、命令 9、模板 9、规则 44、离线冒烟 63、schema 1161 tokens 不变。
+
+### 受影响规则（0.9.1）
+
+> 差异范围 `HEAD..工作区` 同时包含尚未提交的 0.9.0 规则变更；0.9.1 本身无规则新增/删除，规则总数保持 44。
+
+新增：`WF-007`（缓存 key）、`WF-008`（needs 成环/悬空）。
+
+复核（因审计/边界代码改动进入差异）：`AUD-001`、`AUD-003`、`AUD-004`、`AUD-005`、`AUD-006`、`AUD-009`、`AUD-010`；`BR-000`、`BR-001`、`BR-002`、`BR-003`、`BR-004`；`PR-000`、`PR-001`、`PR-002`、`PR-003`、`PR-004`；`SEC-001`、`SEC-002`、`SEC-003`；`WF-000`、`WF-001`、`WF-002`、`WF-003`、`WF-004`、`WF-005`、`WF-006`。上述规则语义以 0.9.0 段为准。
+
+### 迁移提示
+
+- 若 `kb/team/**` 或仓库规范文件使用符号链接指向包外/仓外，0.9.1 起会跳过该文件；请把内容复制到知识库或仓库内。
+- 仓库/用户配置文件超过 256 KiB 会降级为空配置并给出错误；正常配置远小于该阈值。
+- 同一规则 severity 被多层配置覆盖时，`/gitkb-status` 会多出 `configWarn:` 行；这是提示，不是失败。
+- 生成器在无法确定默认分支时回退 `main`；GitFlow 仓库可通过仓库级 `flow` 与模板变量显式指定。
+
+## 0.9.0 (2026-12-14)
+
+本轮做的是**闭环审计**：把文档声称已实现、代码只走了一半的接缝补齐，并清理未消费的配置键。没有新增运行时依赖，仍然离线、只读。
+
+### Added
+
+- **团队层同 id 覆盖与运行期热更新（FR-KB-08）**：`collectEntries` / `loadIndex` / `rebuild-index` 统一按 id 合并，`kb/team/**` 覆盖 `kb/builtin/**`；索引解析后仍合并当前团队层，安装后新增/修改/删除团队条目即时生效，缓存签名覆盖团队层逐文件 mtime+size。
+- **WF-007 缓存 key / WF-008 needs 成环（FR-CK-04）**：workflow 7 类问题补齐；`needs` 支持字符串/数组，环只报一次，悬空依赖报 error。
+- **`gitkb_search.include_deprecated`（FR-KB-07）**：显式返回废弃条目并带警示；`top_k` 在工具层与 `search()` 双层夹取 1–20。
+- **门禁支持 `git commit -F/--file`**：相对 `arguments.cwd`/`exec.cwd` 解析，64 KiB 上限，只读；`-F` 与 `-m` 并存时按 Git 语义以文件为准。
+- **后台审计结束摘要（FR-HOST-07）**：job `done` 后经 `agent.inject` 追加评分/error-warn/jobId，不唤醒、只注入一次；inject 不可用静默降级。
+- **workflow 默认分支探测**：读 loose `origin/HEAD` 与 packed-refs，`templates/workflows/ci.yml` 改用 `{{DEFAULT_BRANCH}}`，master/trunk 仓库不再生成 main。
+- **真实宿主版本核实**：`check-install --detect-host` 从桌面 app.asar 读取 dsh / dsh-session / cordis / schemastery 四个版本并逐一断言 peer 覆盖；已验证 0.3.0-rc.2 / 4.2.0 / 3.20.0。
+
+### Changed
+
+- **敏感信息严重度与 `rules/registry.yaml` 对齐**：SEC-001/002 改为 error（`ok=false`），SEC-003 保持 warn；`doc_ref` 从错误的 `anti-patterns/direct-push-main` 修正为 `security/secret-scanning`；新增 ghu/ghs/ghr、`github_pat_`、AWS `ASIA`、Google API key、Slack token 模式；同规则多模式去重。
+- **WF-004 改为逐行扫描**：不再因为文件某处出现 `${{ secrets.* }}` 就跳过整份文件；注释与 secrets 行跳过，其余行照常判明文。
+- **配置卫生**：删除**仓库级**配置中未消费的 `language` 与 `check.enabled`（插件级 `check.enabled` 仍用于注册校验工具）；修正需求文档 7.5 的 `branches/rules/limits` 错键示例为实际的 `branch/check/pr` + camelCase；README 去掉不存在的 `kb.language`。
+- **计数**：规则 42 → 44、测试 225 → 246、工具 schema 1129 → 1161 tokens（预算 1200 内）；24 条知识条目、8 工具、9 命令、9 模板、63 项冒烟不变。
+
+### Fixed
+
+- `branch.patterns: {}` 不再把所有分支判成未知前缀，空对象回退 flow 预设。
+- PR 标题接受 Conventional Commits 的 `feat!:` / `feat(api)!:` 破坏性标记。
+- `gitkb_feedback.kind` 按白名单校验，非法值返回 `GITKB_4002`，不再持久化任意字符串。
+- `lib/index.js` / `host-probe` / 门禁脚本里误标的 `FR-DSH-13` 统一为需求表真实存在的 `FR-DSH-11`。
+
+### 受影响规则（0.9.0）
+
+> 差异范围 `HEAD..工作区`；新增 3 / 修改 19 / 删除 0。
+
+新增：`WF-007`（缓存 key）、`WF-008`（needs 成环/悬空）；`WF-000`（空内容/解析失败显式规则）。
+
+修改：`BR-000`、`BR-001`、`BR-002`、`BR-003`、`BR-004`（patterns 空对象回退与同文件实现复核）；`PR-000`、`PR-001`、`PR-002`、`PR-003`、`PR-004`（标题破坏性标记与同文件实现复核）；`SEC-001`、`SEC-002`、`SEC-003`（严重度/模式/doc_ref）；`WF-001`、`WF-002`、`WF-003`、`WF-004`、`WF-005`、`WF-006`（WF-004 逐行扫描与同文件实现复核）。
+
+### 迁移提示
+
+- 若仓库级 `.dsh/git-dev-kb.yml` 写过 `language` 或 `check.enabled`，它们本来就不生效，删除即可；插件级 `check.enabled` 仍有效，其余键名不变。
+- 私钥/平台令牌现在会让 `gitkb_check target=secret` 返回 `ok=false`；若只想告警，用 `check.severity` 把 `SEC-001`/`SEC-002` 改为 `warn`。
+- 新增 `WF-007`/`WF-008` 默认参与 `workflow` 校验与整仓审计；存量 workflow 可能出现新的 warn（缓存 key）或 error（needs 环/悬空），按提示修即可。
+- 团队层覆盖从「文档语义」变为实际生效；同 id 条目会优先读取 `kb/team/**`。
+
 ## 0.8.0 (2026-12-14)
 
 本轮把生成器从「模板 + 模型自觉」补成**可判定闭环**：新增只读 git 执行器与变更集读取，commit 归纳能给出可执行的拆分命令，PR 描述按模板填满四段，workflow 骨架补齐 CI / Release / PR 标签 / 依赖检查四类；工具与命令共用同一「先校验后输出」编排（FR-GEN-02/03/04/05）。同时把真实宿主挂载段脚本化为 `npm run host:smoke`。仍然离线、只读、零新增运行时依赖。

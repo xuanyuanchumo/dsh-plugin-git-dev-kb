@@ -1,6 +1,106 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { search } from '../../lib/kb-search.js'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { search, readEntry, loadIndex, clearIndexCache } from '../../lib/kb-search.js'
+
+/** 构造一个最小知识库根（builtin/team/meta）。 */
+function makeKb(entries = []) {
+  const root = mkdtempSync(path.join(tmpdir(), 'gitkb-team-'))
+  for (const layer of ['builtin', 'team', 'meta']) mkdirSync(path.join(root, layer), { recursive: true })
+  for (const e of entries) {
+    const file = path.join(root, e.layer, `${e.id.replaceAll('/', '-')}.md`)
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, [
+      '---',
+      `id: ${e.id}`,
+      `title: ${e.title}`,
+      'type: rule',
+      'flow: [any]',
+      'stage: [branch]',
+      'tool: [git]',
+      'ci_platform: []',
+      `priority: P0`,
+      `version: ${e.version}`,
+      'last_reviewed: 2026-12-01',
+      'owner: team',
+      `tags: [${e.tag ?? 'gitflow'}]`,
+      'rule_refs: []',
+      `deprecated_by: ${e.deprecatedBy ?? 'null'}`,
+      '---',
+      '',
+      '## 规则',
+      e.body ?? `${e.title} 正文`,
+      '',
+      '## 正例',
+      '正例',
+      '',
+      '## 反例',
+      '反例',
+      '',
+      '## 判定方法',
+      '判定',
+      '',
+    ].join('\n'))
+  }
+  return root
+}
+
+test('团队层同 id 覆盖内置层：检索/读取都返回团队版本（FR-KB-08）', () => {
+  const root = makeKb([
+    { layer: 'builtin', id: 'flows/gitflow', title: '内置 GitFlow', version: '1.0.0', body: '内置正文' },
+    { layer: 'team', id: 'flows/gitflow', title: '团队 GitFlow', version: '2.0.0', body: '团队正文' },
+  ])
+  try {
+    clearIndexCache()
+    const idx = loadIndex(root)
+    assert.equal(idx.entries.filter((e) => e.id === 'flows/gitflow').length, 1)
+    assert.equal(idx.entries.find((e) => e.id === 'flows/gitflow').version, '2.0.0')
+    assert.match(readEntry({ id: 'flows/gitflow', kbRoot: root }).body, /团队正文/)
+    const r = search('gitflow', {}, { kbRoot: root, topK: 5 })
+    assert.equal(r.hits.find((h) => h.id === 'flows/gitflow')?.version, '2.0.0')
+  } finally {
+    clearIndexCache()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('运行期新增 kb/team 条目无需重建索引即可检索（索引只含 builtin）', () => {
+  const root = makeKb([
+    { layer: 'builtin', id: 'commits/message-format', title: 'Commit 规范', version: '1.0.0', tag: 'commit' },
+    { layer: 'team', id: 'team/release-train', title: '团队发布列车', version: '1.0.0', tag: 'release' },
+  ])
+  try {
+    // 模拟发布包里的旧索引：只有 builtin 条目。
+    const builtin = loadIndex(root).entries.filter((e) => e.layer === 'builtin')
+    writeFileSync(path.join(root, 'meta', 'search-index.json'), JSON.stringify({ entries: builtin }))
+    clearIndexCache()
+    const r = search('发布列车', {}, { kbRoot: root, topK: 5 })
+    assert.ok(r.hits.some((h) => h.id === 'team/release-train'), '团队新增条目应被运行期合并')
+  } finally {
+    clearIndexCache()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('includeDeprecated：默认不返回，显式开启返回并带警示（FR-KB-07）', () => {
+  const root = makeKb([
+    { layer: 'builtin', id: 'old/rule', title: '旧规则', version: '1.0.0', tag: 'old', deprecatedBy: 'new/rule' },
+    { layer: 'builtin', id: 'new/rule', title: '新规则', version: '1.0.0', tag: 'new' },
+  ])
+  try {
+    clearIndexCache()
+    const normal = search('旧规则', {}, { kbRoot: root, topK: 5 })
+    assert.ok(!normal.hits.some((h) => h.id === 'old/rule'))
+    const withDeprecated = search('旧规则', {}, { kbRoot: root, topK: 5, includeDeprecated: true })
+    assert.ok(withDeprecated.hits.some((h) => h.id === 'old/rule' && h.deprecated === true))
+    assert.match(String(withDeprecated.note), /已废弃/)
+  } finally {
+    clearIndexCache()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
 test('检索 commit 命中并带 id@version', () => {
   const r = search('commit 格式')

@@ -1,4 +1,4 @@
-// 宿主兼容矩阵（FR-DSH-13 / FR-DSH-14）：engines.dsh 不设上界之后，
+// 宿主兼容矩阵（FR-DSH-11）：engines.dsh 不设上界之后，
 // 「宿主升级后还能不能跑」必须由能力探测与逐面降级回答，而不是由版本号预言。
 // 本用例在假 harness 上系统性拆掉每一个宿主能力，断言 apply() 不抛、可用的面照常注册、
 // 缺失的面只降级并告警 —— 这是「未来宿主更新后不需要马上发版本」的证据链。
@@ -6,6 +6,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { registerHooks } from 'node:module'
 
 const SCHEMA_STUB = `
@@ -34,7 +36,8 @@ registerHooks({
 })
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-process.env.GITKB_HOME = join(root, '.tmp-no-home')
+// 测试隔离：可观测数据只写系统临时目录，不触碰真实用户目录（NFR-OBS-03）。
+process.env.GITKB_HOME = mkdtempSync(join(tmpdir(), 'gitkb-host-matrix-home-'))
 
 const { apply } = await import('../../lib/index.js')
 const { probeHost, readHostProbe } = await import('../../lib/host-probe.js')
@@ -73,11 +76,11 @@ test('能力探测：完整宿主 → 10/10 无缺失', () => {
   assert.equal(schemaState().degraded, false)
 })
 
-test('完整宿主：apply 注册八工具/九命令/技能/提示段/设置页/门禁，并把探测写进状态', async () => {
+test('完整宿主：apply 注册八工具/十命令/技能/提示段/设置页/门禁，并把探测写进状态', async () => {
   const { ctx, reg } = makeCtx()
   await apply(ctx, {})
   assert.ok(TOOL_NAMES.every((n) => reg.tools[n]), '八工具注册齐全')
-  assert.equal(reg.commands.length, 9)
+  assert.equal(reg.commands.length, 10)
   assert.equal(reg.skills.length, 1)
   assert.ok(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'))
   assert.equal(reg.settings, 1)
@@ -112,7 +115,7 @@ test('没有 ctx.effect：兜底立即注册一次，工具仍可用', async () 
   const { ctx, reg } = makeCtx({ effect: undefined })
   await apply(ctx, {})
   assert.ok(TOOL_NAMES.every((n) => reg.tools[n]), '无生命周期仍完成注册')
-  assert.equal(reg.commands.length, 9)
+  assert.equal(reg.commands.length, 10)
   assert.ok(readHostProbe().missing.includes('effect'))
 })
 
@@ -125,7 +128,7 @@ test('ctx.get 对某个服务抛错：按缺失处理，不拖垮挂载', async 
   })
   await apply(ctx, {})
   assert.equal(Object.keys(reg.tools).length, 0)
-  assert.equal(reg.commands.length, 9, '其余面照常挂载')
+  assert.equal(reg.commands.length, 10, '其余面照常挂载')
   assert.ok(reg.warns.some((w) => w.includes('ctx.tools 不可用')))
   assert.ok(readHostProbe().missing.includes('tools'))
 })
@@ -136,7 +139,7 @@ test('注册点改签名（register 抛错）：单点 WARN，命令与技能不
   })
   await apply(ctx, {})
   assert.equal(Object.keys(reg.tools).length, 0)
-  assert.equal(reg.commands.length, 9)
+  assert.equal(reg.commands.length, 10)
   assert.equal(reg.skills.length, 1)
   const failed = reg.warns.filter((w) => w.includes('注册失败（宿主 API 可能已变更）'))
   assert.equal(failed.length, 8, `八次工具注册失败都应单独告警，实际 ${failed.length}`)
@@ -151,6 +154,6 @@ test('未知宿主版本：放行（不把「测不到」当成「不兼容」�
   const { ctx, reg } = makeCtx({ hostVersion: undefined })
   delete ctx.hostVersion
   await apply(ctx, {})
-  assert.equal(reg.commands.length, 9)
+  assert.equal(reg.commands.length, 10)
   assert.equal(readHostProbe().version, null)
 })

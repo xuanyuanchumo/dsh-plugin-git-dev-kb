@@ -13,7 +13,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_generate`: turn the current change set into a commit message (with runnable split commands when too mixed), a four-section PR description, or a workflow skeleton; output is **validated before it is returned** and blocked when an error-level rule fails.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
 - 24 knowledge entries plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`).
-- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|branch|generate|commit|pr|audit|status` commands, hard-rules prompt section.
+- Skill `git-dev-kb`, `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
 - Multi-team config: user-level `~/.dsh/git-dev-kb.yml` with `default` + `profiles[]` (remote substring / path prefix); merge order builtin→user→profile→repo, with a source chain in `/gitkb-status`.
@@ -24,10 +24,12 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - Real-host smoke: `npm run host:smoke` installs into a throwaway profile, asserts exactly one mount layer, then cleans up; it SKIPs explicitly when no dsh CLI is present.
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
+- Local observability (0.10.0, NFR-OBS-01/02/03): redacted local logs (search keywords, hit entry IDs, check results, gate decisions, exceptions) and per-day stats (searches, pass rate, stale hit ratio, top violations, degradation count) are written only to `~/.dsh/git-dev-kb/observability/`, kept for 30 days by default (`observability.retentionDays`, 1–365); inspect or clear via `/gitkb-observability [status|stats|clean]`, `npm run obs:report`, `npm run obs:clear`. With `observability.enabled=false`, nothing is written, nothing is created, and existing observability data is purged (zero local persistence). Local only, never reported, never networked.
+- Least privilege: the manifest declares only `filesystem-read` (read-only repo/templates) plus scoped `plugin-data-write` (only the user-owned observability directory above); no repo writes, no host config writes, no credential access.
 
 ## Installation
 
-Compatible with DSH `0.2.2-rc.1` through the whole `0.3.x` line (`engines.dsh` = `>=0.2.2-rc.1 <0.4.0`; verified against desktop host `0.2.3-alpha.2`; `npm run install:check` reproduces the gate and asserts forward coverage). Zero runtime dependencies, offline.
+Compatible with DSH `0.2.2-rc.1` and newer (`engines.dsh` = `>=0.2.2-rc.1`, **lower bound only, no upper bound**; verified against desktop host `0.3.0-rc.2`; `npm run install:check` asserts future `1.0.0` / `2.0.0` remain installable, with runtime capability probing degrading per facet). Zero runtime dependencies, offline.
 
 ```bash
 # CLI: forwarded to pnpm, installed into the profile and auto-added to bundles
@@ -59,8 +61,9 @@ Plugin config lives in the profile `cordis.patch.yml` (override by id; upgrades 
     gate:
       enabled: true
       minSeverity: warn
-    kb:
-      language: zh
+    observability:
+      enabled: true      # false disables local logs/stats and purges existing observability data
+      retentionDays: 30  # 1-365, pruned by UTC day
 ```
 
 Full fields and defaults: the Schemastery schema in `lib/config.js` and the detailed design doc.
@@ -74,6 +77,8 @@ npm run smoke
 npm run kb:coverage        # regenerate builtin/team coverage report + six-layer counts
 npm run kb:rules           # regenerate the rule-to-facility consistency graph
 npm run feedback:report    # aggregate gitkb_feedback records across session logs
+npm run obs:report         # inspect local observability stats (-- --json for dashboards)
+npm run obs:clear          # manually clear local observability logs and stats
 npm run install:check
 npm run repair:session-log -- <sessions-dir> [--dry-run]
 npm run check:release

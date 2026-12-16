@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { generateBranchName, resolveBranchConflict, slugify, branchTypesForFlow } from '../../lib/generate.js'
+import { generateArtifact } from '../../lib/generate-artifacts.js'
 
 test('slugify：大小写/空格/符号折叠为小写连字符', () => {
   assert.equal(slugify('  Login Refresh!! '), 'login-refresh')
@@ -52,4 +56,19 @@ test('冲突消解：同名顺延到 -2，origin/ 前缀视为同名', () => {
   assert.equal(resolveBranchConflict('feature/ABC-1-login', ['origin/feature/ABC-1-login']).name, 'feature/ABC-1-login-2')
   const full = ['feature/ABC-1-login', ...Array.from({ length: 8 }, (_, i) => `feature/ABC-1-login-${i + 2}`)]
   assert.deepEqual(resolveBranchConflict('feature/ABC-1-login', full), { name: 'feature/ABC-1-login', conflict: true, tries: 9 })
+})
+
+test('workflow 生成：DEFAULT_BRANCH 跟随仓库默认分支，不再硬编码 main', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'gitkb-gen-'))
+  try {
+    const git = path.join(root, '.git')
+    mkdirSync(path.join(git, 'refs', 'heads'), { recursive: true })
+    writeFileSync(path.join(git, 'HEAD'), 'ref: refs/heads/trunk\n')
+    writeFileSync(path.join(git, 'refs', 'heads', 'trunk'), '0'.repeat(40) + '\n')
+    const r = await generateArtifact({ kind: 'workflow', variant: 'ci', cwd: root })
+    assert.equal(r.ok, true)
+    assert.match(r.text, /branches: \[trunk, develop\]/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

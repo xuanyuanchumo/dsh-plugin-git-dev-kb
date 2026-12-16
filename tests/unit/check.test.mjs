@@ -149,3 +149,100 @@ test('branch.flow：trunk 只接受 feature，github-flow 接受 release/bugfix'
   assert.equal(checkBranch('bugfix/ABC-1-auth', { flow: 'github-flow' }).ok, true)
   assert.equal(checkBranch('hotfix/ABC-1-auth', { flow: 'github-flow' }).ok, false)
 })
+
+test('branch.patterns：空对象视为未配置，回退 flow 预设（不再全仓红灯）', () => {
+  assert.equal(checkBranch('feature/ABC-1-auth', { flow: 'gitflow', patterns: {} }).ok, true)
+})
+
+test('PR 标题允许 Conventional Commits 的 ! 破坏性标记', () => {
+  const r = checkPr('feat(api)!: 移除分页参数\n\n## 测试说明\n\n## 影响面\n\nCloses #1')
+  assert.equal(r.ok, true)
+})
+
+test('workflow：缓存 key 未绑定锁文件哈希判 WF-007 warn', () => {
+  const yaml = [
+    'permissions:',
+    '  contents: read',
+    'concurrency:',
+    '  group: ci',
+    'jobs:',
+    '  build:',
+    '    timeout-minutes: 10',
+    '    steps:',
+    '      - uses: actions/cache@v4',
+    '        with:',
+    '          key: node-cache',
+  ].join('\n')
+  const r = check('workflow', yaml)
+  assert.ok(r.violations.some((v) => v.rule_id === 'WF-007' && v.severity === 'warn'))
+})
+
+test('workflow：缓存 key 含 hashFiles 不报 WF-007', () => {
+  const yaml = [
+    'permissions:',
+    '  contents: read',
+    'concurrency:',
+    '  group: ci',
+    'jobs:',
+    '  build:',
+    '    timeout-minutes: 10',
+    '    steps:',
+    '      - uses: actions/cache@11bd71901bbe5b1630ceea73d27597364c9af683',
+    '        with:',
+    "          key: \${{ runner.os }}-deps-\${{ hashFiles('**/pnpm-lock.yaml') }}",
+  ].join('\n')
+  const r = check('workflow', yaml)
+  assert.ok(!r.violations.some((v) => v.rule_id === 'WF-007'))
+})
+
+test('workflow：job needs 成环判 WF-008 error', () => {
+  const yaml = [
+    'permissions:',
+    '  contents: read',
+    'jobs:',
+    '  a:',
+    '    needs: b',
+    '    timeout-minutes: 5',
+    '    steps:',
+    '      - run: echo a',
+    '  b:',
+    '    needs: a',
+    '    timeout-minutes: 5',
+    '    steps:',
+    '      - run: echo b',
+  ].join('\n')
+  const r = check('workflow', yaml)
+  assert.equal(r.ok, false)
+  assert.ok(r.violations.some((v) => v.rule_id === 'WF-008' && v.severity === 'error'))
+})
+
+test('workflow：needs 引用不存在的 job 判 WF-008', () => {
+  const yaml = 'permissions:\n  contents: read\njobs:\n  a:\n    needs: ghost\n    timeout-minutes: 5\n    steps:\n      - run: echo a'
+  const r = check('workflow', yaml)
+  assert.ok(r.violations.some((v) => v.rule_id === 'WF-008' && /ghost/.test(v.message)))
+})
+
+test('workflow：同文件其他行用了 secrets 也不能掩盖明文密钥', () => {
+  const yaml = [
+    'permissions:',
+    '  contents: read',
+    'jobs:',
+    '  a:',
+    '    timeout-minutes: 5',
+    '    steps:',
+    '      - run: echo token=ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890',
+    '      - run: echo ${{ secrets.OK }}',
+  ].join('\n')
+  const r = check('workflow', yaml)
+  assert.ok(r.violations.some((v) => v.rule_id === 'WF-004'))
+})
+
+test('secret：私钥/令牌为 error，内网地址为 warn（与 registry 一致）', () => {
+  const key = check('secret', '-----BEGIN OPENSSH PRIVATE KEY-----\nabc')
+  assert.equal(key.ok, false)
+  assert.equal(key.violations.find((v) => v.rule_id === 'SEC-001')?.severity, 'error')
+  assert.equal(key.violations.find((v) => v.rule_id === 'SEC-001')?.doc_ref, 'security/secret-scanning')
+  const ip = check('secret', 'host=192.168.1.10')
+  assert.equal(ip.ok, true)
+  assert.equal(ip.violations.find((v) => v.rule_id === 'SEC-003')?.severity, 'warn')
+})

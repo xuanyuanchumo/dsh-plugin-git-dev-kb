@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 发布闭包校验（借鉴 dsh-ops check-release）：
- * manifest↔package↔files↔索引互校、无安装期执行、只读权限、版本一致。
+ * manifest↔package↔files↔索引互校、无安装期执行、最小权限（只读 + 受限 plugin-data-write）、版本一致。
  * 通过则生成 SHA256SUMS（发布权威清单）。零第三方依赖。
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'

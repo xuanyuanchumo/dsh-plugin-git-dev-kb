@@ -1,8 +1,8 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
   "kbVersion": "0.2.0",
-  "ruleCount": 42,
-  "implCount": 42,
+  "ruleCount": 44,
+  "implCount": 44,
   "entryCount": 24,
   "byGroup": {
     "audit": {
@@ -48,9 +48,9 @@
       "allowlisted": 0
     },
     "workflow": {
-      "total": 7,
-      "implemented": 7,
-      "documented": 6,
+      "total": 9,
+      "implemented": 9,
+      "documented": 8,
       "allowlisted": 1
     }
   },
@@ -109,7 +109,8 @@
     "commits/message-format",
     "hygiene/gitattributes-eol",
     "pr/pr-template",
-    "review/codeowners"
+    "review/codeowners",
+    "security/secret-scanning"
   ],
   "templates": [
     {

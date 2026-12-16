@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { inferFlow, scanRepo, collectBranches, readHead, resolveGitDir, applyFlowOverride, planSampling, describeSampling, BIG_REPO_COMMIT_THRESHOLD, BIG_REPO_COMMIT_SAMPLE } from '../../lib/scan/repo.js'
+import { inferFlow, scanRepo, collectBranches, readHead, resolveGitDir, applyFlowOverride, planSampling, describeSampling, defaultBranchOf, BIG_REPO_COMMIT_THRESHOLD, BIG_REPO_COMMIT_SAMPLE } from '../../lib/scan/repo.js'
 
 /** 造一个只有 .git 元数据的假仓库（不需要真实 git 二进制）。 */
 function makeRepo(shape) {
@@ -174,4 +174,42 @@ test('flow 配置覆盖：声明优先于推断，targetBranch 按模型取', ()
   assert.equal(applyFlowOverride(inferred, 'trunk'), inferred)
   assert.equal(applyFlowOverride(inferred, 'unknown'), inferred)
   assert.equal(applyFlowOverride({ ok: false }, 'gitflow').ok, false)
+})
+
+test('FR-CTX-02：workflow 触发 develop/release 作为 GitFlow 弱信号可见', () => {
+  const r = inferFlow({ branches: ['main'], defaultBranch: 'main', workflowBranches: ['main', 'develop'] })
+  assert.equal(r.signals.workflow, 0.2)
+  assert.ok(r.signals.gitflow >= 0.2)
+})
+
+test('scanRepo：读取 workflow on.push 分支并进入信号', async () => {
+  const { root } = makeRepo({ loose: ['main'] })
+  try {
+    mkdirSync(path.join(root, '.github', 'workflows'), { recursive: true })
+    writeFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'on:\n  push:\n    branches: [main, develop]\npermissions:\n  contents: read\n')
+    const r = await scanRepo({ cwd: root })
+    assert.deepEqual(r.workflowBranches.sort(), ['develop', 'main'])
+    assert.equal(r.signals.workflow, 0.2)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('defaultBranchOf：优先 main/master/trunk，其次 origin/HEAD 符号引用', () => {
+  const a = makeRepo({ loose: ['main', 'develop'] })
+  const b = makeRepo({ head: 'ref: refs/heads/feature/x\n', loose: ['feature/x'] })
+  const c = makeRepo({ head: 'ref: refs/heads/feature/x\n', loose: ['feature/x'] })
+  try {
+    assert.equal(defaultBranchOf(a.root), 'main')
+    mkdirSync(path.join(b.git, 'refs', 'remotes', 'origin'), { recursive: true })
+    writeFileSync(path.join(b.git, 'refs', 'remotes', 'origin', 'HEAD'), 'ref: refs/remotes/origin/trunk\n')
+    assert.equal(defaultBranchOf(b.root), 'trunk')
+    // 只有当前 feature 分支、没有 origin/HEAD 时：扫描可回退当前分支，生成器必须回退 main。
+    assert.equal(defaultBranchOf(c.root), 'feature/x')
+    assert.equal(defaultBranchOf(c.root, { fallbackCurrent: false }), null)
+  } finally {
+    rmSync(a.root, { recursive: true, force: true })
+    rmSync(b.root, { recursive: true, force: true })
+    rmSync(c.root, { recursive: true, force: true })
+  }
 })

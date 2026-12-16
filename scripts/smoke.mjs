@@ -6,7 +6,7 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { registerHooks } from 'node:module'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
 const SCHEMA_STUB = `
@@ -36,7 +36,8 @@ registerHooks({
 })
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-process.env.GITKB_HOME = join(root, '.tmp-no-home')
+// 可观测性测试隔离（NFR-OBS）：日志与统计只写系统临时目录，不污染仓库与真实用户目录。
+process.env.GITKB_HOME = mkdtempSync(join(tmpdir(), 'gitkb-smoke-home-'))
 const failures = []
 let passed = 0
 const check = (ok, label) => { console.log(`${ok ? '✅' : '❌'} ${label}`); if (ok) passed++; else failures.push(label) }
@@ -74,7 +75,7 @@ await apply(ctx, {})
 const TOOL_NAMES = ['gitkb_search', 'gitkb_read', 'gitkb_check', 'gitkb_repo_scan', 'gitkb_audit', 'gitkb_template', 'gitkb_generate', 'gitkb_feedback']
 check(TOOL_NAMES.every((n) => reg.tools[n]), `八工具注册齐全（${Object.keys(reg.tools).length}）`)
 check(reg.skills.length === 1 && !reg.skills[0].content.includes('{{KB_ROOT}}'), '技能注册且 {{KB_ROOT}} 已替换')
-check(reg.commands.length === 9, `九命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
+check(reg.commands.length === 10, `十命令注册（${reg.commands.map((c) => c.name).join('/')}）`)
 const branchCmd = reg.commands.find((c) => c.name === 'gitkb-branch')
 const generated = await branchCmd.handler({ rawInput: 'feature ABC-123 login refresh', cwd: root })
 check(generated.kind === 'success' && /feature\/ABC-123-login-refresh/.test(generated.text), 'gitkb-branch 生成合规分支名')
@@ -166,10 +167,37 @@ check(cy.ok === false && cy.violations.some((v) => v.rule_id === 'X-001'), '坏�
 check(!String(cy.text).includes('配置无效'), 'custom 单条坏规则不升级为配置整层失效（FR-EDGE-06）')
 rmSync(customDir, { recursive: true, force: true })
 
-// ── /gitkb-status：宿主能力可见（FR-DSH-13）──────────────────
+// ── /gitkb-status：宿主能力可见（FR-DSH-11）──────────────────
 const statusCmd = reg.commands.find((c) => c.name === 'gitkb-status')
 const st = await statusCmd.handler({ rawInput: '', cwd: root })
 check(/host=\S+ caps=\d+\/\d+/.test(st.text), 'status 输出 host 与 caps（能力探测可见）')
+check(/observability=on retentionDays=30/.test(st.text), 'status 输出可观测性开关与留存周期')
+
+// ── 本地可观测性（NFR-OBS-01/02/03）────────────────────────────
+const obsCmd = reg.commands.find((c) => c.name === 'gitkb-observability')
+const obsStatus = await obsCmd.handler({ rawInput: 'status', cwd: root })
+check(/observability: on/.test(obsStatus.text) && /dir: /.test(obsStatus.text), '/gitkb-observability status 显示目录与开关')
+const obsStats = await obsCmd.handler({ rawInput: 'stats' })
+check(/检索: \d+ 次/.test(obsStats.text) && /校验: \d+ 次/.test(obsStats.text), '/gitkb-observability stats 输出检索/校验/降级统计')
+const obsDir = join(process.env.GITKB_HOME, '.dsh', 'git-dev-kb', 'observability')
+check(existsSync(join(obsDir, 'stats.json')), '默认开启时统计落盘到用户目录（GITKB_HOME 隔离）')
+const obsLogFiles = existsSync(obsDir) ? readdirSync(obsDir).filter((n) => /^events-\d{4}-\d{2}-\d{2}\.jsonl$/.test(n)) : []
+check(obsLogFiles.length >= 1, '默认开启时日志按 UTC 日文件落盘')
+const obsLogText = obsLogFiles.map((n) => readFileSync(join(obsDir, n), 'utf8')).join('')
+check(obsLogText.includes('"type":"search"') && obsLogText.includes('"type":"check"'), '本地日志包含 search/check 事件')
+check(!obsLogText.includes('修复刷新') && !obsLogText.includes('fix(a): ok'), '本地日志不含 commit 原文（只存规则 ID 与结论）')
+const obsCleaned = await obsCmd.handler({ rawInput: 'clean' })
+check(obsCleaned.kind === 'success' && /已清理/.test(obsCleaned.text) && !existsSync(obsDir), '/gitkb-observability clean 手动清理本地目录')
+// 关闭开关：不创建目录、不写任何本地数据；已有数据在关闭后被清理（零本地持久化）
+const offObs = makeCtx()
+await apply(offObs.ctx, { observability: { enabled: false } })
+const offSearch = await offObs.reg.tools.gitkb_search.execute({ query: 'PR 模板' }, {}, {})
+const offCheck = await offObs.reg.tools.gitkb_check.execute({ target: 'commit', content: 'fix(a): ok' }, {}, {})
+check(Array.isArray(offSearch.hits) && offCheck.ok === true, '关闭可观测性后检索/校验照常工作')
+check(!existsSync(obsDir), 'observability.enabled=false 时不创建日志/统计目录（零本地持久化）')
+const offObsCmd = offObs.reg.commands.find((c) => c.name === 'gitkb-observability')
+const offStatus = await offObsCmd.handler({ rawInput: 'status' })
+check(/observability: off/.test(offStatus.text), '/gitkb-observability status 显示关闭态')
 
 
 // ── 会话接缝：inject 幂等 + 事件持久化（FR-HOST-10/12）────────
@@ -305,6 +333,7 @@ const warm1 = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
 const warm2 = await sreg.tools.gitkb_repo_scan.execute({ cwd: root })
 check(warm1.ok && warm2.cached === true && /缓存/.test(warm2.text), '二次扫描命中缓存并在文本中标注')
 
+try { rmSync(process.env.GITKB_HOME, { recursive: true, force: true }) } catch {}
 if (failures.length) {
   console.error(`\n${failures.length} 项失败`)
   process.exit(1)

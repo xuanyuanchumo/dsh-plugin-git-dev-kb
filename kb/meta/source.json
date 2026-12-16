@@ -1,7 +1,7 @@
 {
   "kbVersion": "0.2.0",
-  "version": "0.8.0",
-  "verifiedAgainst": "0.2.3-alpha.2",
+  "version": "0.10.0",
+  "verifiedAgainst": "0.3.0-rc.2",
   "sourceRepo": "git+https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git",
   "sourceCommit": "scaffold",
   "builtAt": "2026-12-12T18:13:11.686Z",

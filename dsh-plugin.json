@@ -2,7 +2,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-plugin-git-dev-kb",
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.8.0",
+  "version": "0.10.0",
   "license": "MIT",
   "facets": {
     "host": {
@@ -22,7 +22,12 @@
     {
       "name": "git-dev-kb.fs.read",
       "scope": "filesystem-read",
-      "reason": "只读读取 .git 元数据、.github/workflows 与模板文件，用于上下文识别与规范校验；不写任何文件。"
+      "reason": "只读读取 .git 元数据、.github/workflows 与模板文件，用于上下文识别与规范校验；不写仓库、不写宿主配置。"
+    },
+    {
+      "name": "git-dev-kb.obs.data",
+      "scope": "plugin-data-write",
+      "reason": "NFR-OBS-01/02 本地可观测性：仅在用户目录 ~/.dsh/git-dev-kb/observability/ 写入脱敏的本地日志与统计；可经设置关闭，关闭后清理且零本地持久化；不写仓库、不写任意路径。"
     }
   ],
   "contributes": {

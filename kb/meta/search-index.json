@@ -221,14 +221,16 @@
         "WF-002",
         "WF-003",
         "WF-004",
-        "WF-005"
+        "WF-005",
+        "WF-007",
+        "WF-008"
       ],
       "deprecated_by": null,
       "applies_when": "编写或评审 .github/workflows 时",
       "layer": "builtin",
       "relPath": "builtin/ci/actions-permissions.md",
-      "body": "\n## 规则\n\n必须显式声明 permissions 且非 write-all。第三方 action 固定到 40 位 commit SHA。配置 concurrency 防重复运行。密钥走 secrets，禁止明文。每个 job 设 timeout-minutes。\n\n## 正例\n\n```\npermissions:\n  contents: read\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  build:\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n```\n\n## 反例\n\n```\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo \"token=ghp_xxxxxxxxxxxxxxxxxxxx\"\n```\n\n无 permissions、未固定 SHA、明文密钥。\n\n## 判定方法\n\n运行 `gitkb_check target=workflow`。WF-001 权限、WF-002 SHA、WF-003 concurrency、WF-004 密钥、WF-005 超时。\n",
-      "sha256": "dcea7f81ced7a79d95e7c8b9a480cf050ba4a733ba991a39df05c69986e1b8ae"
+      "body": "\n## 规则\n\n必须显式声明 permissions 且非 write-all。第三方 action 固定到 40 位 commit SHA。配置 concurrency 防重复运行。密钥走 secrets，禁止明文。每个 job 设 timeout-minutes。\n\n## 正例\n\n```\npermissions:\n  contents: read\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  build:\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n```\n\n## 反例\n\n```\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo \"token=ghp_xxxxxxxxxxxxxxxxxxxx\"\n```\n\n无 permissions、未固定 SHA、明文密钥。\n\n## 判定方法\n\n运行 `gitkb_check target=workflow`。WF-001 权限、WF-002 SHA、WF-003 concurrency、WF-004 密钥、WF-005 超时、WF-007 缓存 key、WF-008 job 依赖成环/悬空。缓存 key 必须绑定锁文件哈希或 commit SHA，否则跨分支会命中过期依赖。\n",
+      "sha256": "050d217eb125a294e0e4838daed6047f0089bba5016023ee6e6ab53cf509c985"
     },
     {
       "id": "commits/breaking-change",

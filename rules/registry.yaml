@@ -84,6 +84,12 @@ workflow:
   - id: WF-006
     severity: warn
     summary: 使用 pull_request_target（可触达 secrets 与写权限）
+  - id: WF-007
+    severity: warn
+    summary: actions/cache 的 key 缺失或未绑定锁文件哈希/commit SHA
+  - id: WF-008
+    severity: error
+    summary: job needs 依赖成环或引用不存在的 job
 
 secret:
   - id: SEC-001
