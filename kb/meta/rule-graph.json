@@ -3,7 +3,7 @@
   "kbVersion": "0.2.0",
   "ruleCount": 44,
   "implCount": 44,
-  "entryCount": 24,
+  "entryCount": 26,
   "byGroup": {
     "audit": {
       "total": 7,

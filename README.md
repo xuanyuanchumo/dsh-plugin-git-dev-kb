@@ -12,7 +12,7 @@
 - `gitkb_template`：产出 9 类模板（commit / PR / CODEOWNERS / CI / Release 说明 / 依赖更新 / Release CI / PR 标签 / 依赖检查）。
 - `gitkb_generate`：归纳当前变更生成 commit message（过杂时给可直接执行的拆分命令）、PR 四段描述、四类 workflow 骨架；产物**先过校验再输出**，error 级不过只回违规与修法。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
-- 24 条知识条目（提交/历史/分支命名/PR/评审/合并队列/CI/供应链/发布/行尾/忽略/大文件/反模式）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
+- 26 条知识条目（提交/历史/分支命名/PR/评审/合并队列/CI/供应链/发布/npm 可信发布/标签发布流水线/行尾/忽略/大文件/反模式）+ 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
 - 团队层 `kb/team/**` 同 id 覆盖内置条目，安装后增删改即时生效，无需重建索引。
 - 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。

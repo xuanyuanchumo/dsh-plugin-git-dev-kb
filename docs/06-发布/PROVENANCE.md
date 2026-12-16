@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.10.1
+version: 0.11.0
 updated: 2026-12-14
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version`；`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.11.0 复核
+
+新增 `kb/builtin/release/npm-trusted-publishing.md` 与 `kb/builtin/release/tag-driven-pipeline.md`、修订发布/CI 权限/供应链 4 条条目，依据公开官方文档（npm Docs「Trusted publishing for npm packages」「Staged publishing for npm packages」与 GitHub Docs 的 Actions 权限/发布说明）自行归纳，未复制原文；npm OIDC 2 天验证时限、Staged Publishing 占位与 2FA 审批、provenance 自动生成条件等口径以官方文档与本仓库 0.10.0/0.10.1 实测为据。
 
 ## 0.7.0 复核
 

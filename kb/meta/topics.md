@@ -24,16 +24,16 @@
 - 扩展：`builtin/branch/protected-baseline.md`（必需检查与线性历史）
 
 ## 6. 配 GitHub Actions
-- 核心：`builtin/ci/actions-permissions.md`（permissions、SHA 固定、并发、超时）
-- 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）
+- 核心：`builtin/ci/actions-permissions.md`（permissions 分层、SHA 固定、并发、超时、发布缓存禁用）
+- 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）、`builtin/release/tag-driven-pipeline.md`（标签驱动的发布 workflow 职责分离）
 
 ## 7. 密钥与供应链风险
 - 核心：`builtin/security/secret-scanning.md`
-- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / SBOM）、`builtin/ci/actions-permissions.md`
+- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
 
-## 8. 发布与版本号
-- 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog）
-- 扩展：`builtin/release/tags-releases.md`（附注签名标签、Release 资产）、`builtin/commits/breaking-change.md`
+## 8. 发布、版本号与 npm 发包
+- 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog、next/latest 通道）
+- 扩展：`builtin/release/tags-releases.md`（附注/签名标签、Release 只追加资产）、`builtin/release/tag-driven-pipeline.md`（ci/release/publish 分离、门禁、幂等）、`builtin/release/npm-trusted-publishing.md`（Trusted Publishing、provenance、Staged Publishing 首次审批）、`builtin/commits/breaking-change.md`
 
 ## 9. 跨平台行尾与仓库卫生
 - 核心：`builtin/hygiene/gitattributes-eol.md`（LF 默认、批处理 CRLF、二进制）

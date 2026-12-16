@@ -19,7 +19,7 @@ kb/
 │   ├── review/            codeowners、merge-queue
 │   ├── ci/                actions-permissions
 │   ├── security/          secret-scanning、supply-chain
-│   ├── release/           semver-changelog、tags-releases
+│   ├── release/           semver-changelog、tags-releases、npm-trusted-publishing、tag-driven-pipeline
 │   ├── hygiene/           gitattributes-eol、gitignore、large-files
 │   └── anti-patterns/     direct-push-main、loosen-checks-to-pass、leaked-secret-not-rotated
 ├── team/                  团队覆盖层（同 id 覆盖 builtin，冲突可追溯）

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.11.0 (2026-12-16)
+
+本轮把 0.10.0/0.10.1 发布闭环经验沉淀入知识库：新增 **npm Trusted Publishing** 与 **标签驱动发布流水线** 2 条内置条目（知识条目 24→26，L4 8→10），并修订发布/版本/CI 权限/供应链 4 条既有条目；不改检查器与规则编号（规则 44 不变）。
+
+### Added
+
+- `release/npm-trusted-publishing`（1.0.0）：npm Trusted Publishing OIDC 配置（GitHub Actions、workflow 文件名、`id-token: write`、Node ≥22.14 + npm CLI ≥11.5.1、`package-manager-cache: false`）、新连接 2 天内首次成功发布验证、Staged Publishing `0.0.0-stage` 占位与 2FA 审批、provenance/SLSA v1 复核、`.npmrc` 官方 registry 与 `${ENV}` 令牌占位、验证后禁用 bypass 2FA 令牌建议。
+- `release/tag-driven-pipeline`（1.0.0）：标签驱动发布流水线职责分离（ci/release/publish 各自最小权限）、`tag == v<package.json version>` 门禁、`workflow_dispatch` + `dry_run`、tag 不可变、已有版本幂等跳过与 Release 只追加资产、预发布 `next` dist-tag、`concurrency` 不可取消发布、`--verify-tag` 与 registry 可见性轮询。
+- `kb/meta/topics.md` 场景 6/7/8 与 `kb/README.md` 目录树同步接入新条目。
+
+### Changed
+
+- 修订 `release/tags-releases`（1.1.0：附注/签名标签、`--verify-tag`、只追加资产）；`release/semver-changelog`（1.1.0：预发布 `next`/`latest` 通道、CHANGELOG↔版本↔tag 对齐）；`ci/actions-permissions`（1.1.0：job 级最小权限分层、发布不可取消、发布缓存禁用）；`security/supply-chain`（1.1.0：npm OIDC provenance 与复核命令）。
+- `docs/01-需求/附录-工程与落地.md`、`需求追溯矩阵.md`、`总体设计.md`、`详细设计.md`、`测试与验收.md`、`README(.en).md`、`docs/06-发布/PROVENANCE.md` 同步知识条目计数（24→26）、EOL 文件计数（180→182）、官方依据与复核记录。
+
+### 受影响规则（0.11.0）
+
+> 未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题；新增条目引用既有 WF-001/WF-002/WF-003/WF-004/WF-005/WF-008、CC-006、SEC-002，受影响知识条目：`release/tags-releases`、`release/semver-changelog`、`release/npm-trusted-publishing`、`release/tag-driven-pipeline`、`ci/actions-permissions`、`security/supply-chain`。
+
+### 迁移提示
+
+- 知识库内容升级不改变运行时行为与判定规则；升级后 `gitkb_search` 可按「npm 可信发布」「标签发布流水线」「provenance」等关键词检索到新条目。无需迁移配置或数据。
+
 ## 0.10.1 (2026-12-16)
 
 发布工程闭环补丁：不改运行时行为、规则或知识条目，仅补齐 npm / GitHub Release 运维闭环与发布文档，并通过首个 npm Trusted Publishing（OIDC）自动发布验证连接。
