@@ -12,7 +12,7 @@ import {
   observabilityDir,
 } from '../../lib/observability/index.js'
 import { sanitizeQuery, sanitizeText } from '../../lib/observability/privacy.js'
-import { formatStatsLine, formatStatus } from '../../lib/observability/format.js'
+import { formatStatsLine, formatStatsReport, formatStatus } from '../../lib/observability/format.js'
 import { tools } from '../../lib/tools.js'
 import { mountCommands } from '../../lib/commands/index.js'
 
@@ -288,6 +288,53 @@ test('工具接入：gitkb_search/gitkb_check 写入脱敏日志与统计，不�
   assert.equal(stats.checks, 1)
   assert.equal(stats.checksPassed, 0)
   assert.ok(stats.violations.some((v) => v.ruleId === 'CC-001'))
+})
+
+test('工具接入：空命中与非法参数分别计入 emptySearches / invalidArgs，事件标记 empty 与 scope=args', async (t) => {
+  const dir = tempDir(t)
+  const obs = createObservability({ dir, now: () => NOW })
+  const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
+  const emptyRes = await byName.gitkb_search.execute({ query: '完全不存在的中文问题 火星基地 量子咖啡' }, {}, { observability: obs })
+  assert.equal(emptyRes.hits.length, 0)
+  const badFilter = await byName.gitkb_search.execute({ query: 'commit', filters: { stage: 'commits' } }, {}, { observability: obs })
+  assert.equal(badFilter.code, 'GITKB_4002')
+  const missing = await byName.gitkb_check.execute({}, {}, { observability: obs })
+  assert.equal(missing.code, 'GITKB_4002')
+  const readMissing = await byName.gitkb_read.execute({}, {}, { observability: obs })
+  assert.equal(readMissing.code, 'GITKB_4002')
+  const events = jsonLines(readLog(dir))
+  const searchEvents = events.filter((e) => e.type === 'search')
+  assert.equal(searchEvents.length, 1)
+  assert.equal(searchEvents[0].empty, true)
+  assert.deepEqual(searchEvents[0].hits, [])
+  const argEvents = events.filter((e) => e.type === 'exception')
+  assert.equal(argEvents.length, 3)
+  assert.ok(argEvents.every((e) => e.scope === 'args' && e.code === 'GITKB_4002'))
+  const stats = obs.readStats()
+  assert.equal(stats.searches, 1)
+  assert.equal(stats.emptySearches, 1)
+  assert.equal(stats.exceptions, 3)
+  assert.equal(stats.invalidArgs, 3)
+  assert.equal(stats.degraded, 0)
+  assert.match(formatStatsLine(stats), /空命中 1 次/)
+  assert.match(formatStatsLine(stats), /非法参数 3 次/)
+  const status = { enabled: true, stats, dir, retentionDays: 30, logFiles: 1, logBytes: 1 }
+  assert.match(formatStatsReport(status), /空命中 1 次/)
+  assert.match(formatStatsReport(status), /非法参数 3 次/)
+})
+
+test('统计向后兼容：旧 stats.json 缺少 emptySearches/invalidArgs 时按 0 聚合', (t) => {
+  const dir = tempDir(t, 'gitkb-obs-legacy-')
+  writeFileSync(path.join(dir, 'stats.json'), JSON.stringify({
+    days: { '2026-12-16': { searches: 2, hits: 3, checks: 1, checksPassed: 1 } },
+  }))
+  const obs = createObservability({ dir, now: () => NOW })
+  const stats = obs.readStats()
+  assert.equal(stats.searches, 2)
+  assert.equal(stats.emptySearches, 0)
+  assert.equal(stats.invalidArgs, 0)
+  assert.equal(stats.exceptions, 0)
+  assert.equal(typeof formatStatsLine(stats), 'string')
 })
 
 test('命令接入：/gitkb-observability status|stats|clean 与 /gitkb-status 展示开关', async (t) => {

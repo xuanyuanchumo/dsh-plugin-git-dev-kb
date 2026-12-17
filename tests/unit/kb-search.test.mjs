@@ -193,3 +193,64 @@ test('纯元词查询仍返回结果（过滤有兜底）', () => {
   const r = search('规范', {}, { topK: 3 })
   assert.ok(r.hits.length > 0)
 })
+
+test('相关性门槛：噪声查询零命中且不返回无关兜底条目，并给出查询建议', () => {
+  for (const q of [
+    '完全不存在的中文问题 火星基地 量子咖啡',
+    '可观测性 日志 数据保留 必要性',
+    '单一真相源 权威 数据源',
+    '测试 覆盖率 门禁 构建',
+  ]) {
+    const r = search(q, {}, { topK: 3 })
+    assert.deepEqual(r.hits, [], `不应误命中：${q}`)
+    assert.match(String(r.note), /未命中/)
+    assert.match(String(r.note), /更具体|放宽|移除/)
+  }
+})
+
+test('相关性正例集：典型自然语言问题命中预期条目', () => {
+  const cases = [
+    ['commit 格式', 'commits/message-format'],
+    ['PR 模板', 'pr/pr-template'],
+    ['PR 标题', 'pr/pr-template'],
+    ['密钥泄露', 'security/secret-scanning'],
+    ['分支保护 rulesets', 'branch/protected-baseline'],
+    ['ESLint 行尾 CRLF', 'hygiene/gitattributes-eol'],
+    ['workflow 权限', 'ci/actions-permissions'],
+    ['CODEOWNERS 目录属主', 'review/codeowners'],
+    ['合并队列', 'review/merge-queue'],
+  ]
+  for (const [query, expected] of cases) {
+    const r = search(query, {}, { topK: 3 })
+    assert.ok(r.hits.length > 0, `不应空命中：${query}`)
+    assert.equal(r.hits[0].id, expected, `排序不符：${query} → ${r.hits.map((h) => h.id).join(',')}`)
+  }
+})
+
+test('过滤校验：非法键/值返回错误提示，下划线与大小写归一，any/空等价省略', async () => {
+  const { validateFilters } = await import('../../lib/kb-search.js')
+  const badValue = validateFilters({ ci_platform: 'github_actions' })
+  assert.equal(badValue.ok, true)
+  assert.deepEqual(badValue.filters, { ci_platform: 'github-actions' })
+  const unknownKey = validateFilters({ floww: 'gitflow' })
+  assert.equal(unknownKey.ok, false)
+  assert.match(unknownKey.message, /floww/)
+  assert.match(unknownKey.fallback, /flow/)
+  const badStage = validateFilters({ stage: 'commits' })
+  assert.equal(badStage.ok, false)
+  assert.match(badStage.fallback, /release/)
+  assert.equal(validateFilters({ flow: 'any', tool: '' }).filters.flow, undefined)
+  assert.deepEqual(validateFilters({ flow: 'any', tool: '' }).filters, {})
+  assert.equal(validateFilters(null).ok, true)
+  assert.equal(validateFilters([]).ok, false)
+  // 直接调用 search 也执行同样校验，非法过滤不再静默退化为全量任意结果。
+  const direct = search('workflow 权限', { stage: 'commits' })
+  assert.deepEqual(direct.hits, [])
+  assert.match(String(direct.note), /过滤条件无效/)
+})
+
+test('flow 过滤生效且命中条目标注 flow', () => {
+  const r = search('workflow 权限', { flow: 'github-flow' })
+  assert.ok(Array.isArray(r.hits))
+  assert.ok(r.hits.every((h) => h.applicability.flow.includes('any') || h.applicability.flow.includes('github-flow')))
+})

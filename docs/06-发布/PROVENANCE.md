@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.13.0
+version: 0.14.0
 updated: 2026-12-16
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.14.0 复核
+
+本轮针对 DSH 中的无效/浪费工具调用做实现与契约治理，未新增或修改知识条目与规则（30 条、44 条保持不变）：`gitkb_generate` 旧输出包含值为 `undefined` 的 `variant/blocked/tooMixed/code` 自有属性，在 DSH 桌面 `0.3.0-rc.3` 运行时 `dsh-tools` 的 `snapshotJsonValue` 校验下报 `ToolOutputError/INVALID_TOOL_OUTPUT`；据此为全部 8 个工具统一 `compactJson` 无损 JSON 输出，并在 `scripts/host-smoke.mjs` 中对安装副本的 14 个输出分支做真实运行时复核（实测结论，非官方文本引用）。检索相关性门槛、过滤枚举校验、技能最小调用路径、可观测性 `emptySearches`/`invalidArgs` 与技能描述预算均为本项目自有设计与实现；DSH 官方工具输出契约与 Cordis 服务契约沿用 0.13.0 已记录的 `dsh-plugin-dev-kb` 官方文档镜像口径，未复制代码或文档正文。
 
 ## 0.13.0 复核
 

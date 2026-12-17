@@ -1,39 +1,50 @@
 {
-  "frozenAt": "2026-12-03T07:48:13.346Z",
+  "frozenAt": "2026-12-17T04:06:49.380Z",
   "rows": [
     {
       "name": "gitkb_search",
-      "bytes": 552,
-      "tokens": 138
+      "bytes": 1020,
+      "tokens": 255
+    },
+    {
+      "name": "gitkb_read",
+      "bytes": 567,
+      "tokens": 142
     },
     {
       "name": "gitkb_check",
-      "bytes": 513,
-      "tokens": 129
+      "bytes": 748,
+      "tokens": 187
     },
     {
       "name": "gitkb_repo_scan",
-      "bytes": 230,
-      "tokens": 58
+      "bytes": 275,
+      "tokens": 69
     },
     {
       "name": "gitkb_audit",
-      "bytes": 579,
-      "tokens": 145
+      "bytes": 404,
+      "tokens": 101
     },
     {
       "name": "gitkb_template",
-      "bytes": 325,
-      "tokens": 82
+      "bytes": 394,
+      "tokens": 99
+    },
+    {
+      "name": "gitkb_generate",
+      "bytes": 719,
+      "tokens": 180
     },
     {
       "name": "gitkb_feedback",
-      "bytes": 562,
-      "tokens": 141
+      "bytes": 497,
+      "tokens": 125
     }
   ],
-  "toolsTokens": 693,
-  "promptTokens": 165,
+  "toolsTokens": 1158,
+  "promptTokens": 192,
+  "skillDescTokens": 45,
   "budget": {
     "toolsTokens": 1200,
     "promptTokens": 400,

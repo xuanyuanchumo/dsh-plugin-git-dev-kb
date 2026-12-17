@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.14.0 (2026-12-17)
+
+治理 DSH 中的无效/浪费工具调用：修复 `gitkb_generate` 输出携带 `undefined` 自有属性触发宿主 `INVALID_TOOL_OUTPUT` 的确定性缺陷；收窄技能触发面并改为按意图最小调用路径；检索增加概念相关性门槛、过滤枚举校验与零命中空结果；可观测性增补空命中/非法参数指标；补齐 schema/技能描述预算与真机安装副本工具契约冒烟。知识条目保持 30 条、规则与检查器保持 44 条不变。
+
+### Added
+
+- 工具输出无损 JSON 契约测试（`tests/contract/tools.test.mjs`）：等价模拟 DSH `snapshotJsonValue`，遍历 8 个工具的成功/错误/空结果分支（含 `gitkb_generate` 四类 workflow、commit/pr、非 git 目录、缺参等 26 个用例）断言无 `undefined` 自有属性、非有限数、`-0` 与非普通对象。
+- 检索正负评测集与过滤契约测试：噪声查询（如「完全不存在的中文问题 火星基地 量子咖啡」「测试 覆盖率 门禁 构建」）零误命中；典型自然语言查询 Top1 命中预期条目；过滤非法键/值报错、下划线/大小写归一、`any`/空省略、`authority` 过滤。
+- 可观测性增补 `emptySearches`（零命中检索次数，事件带 `empty:true`）与 `invalidArgs`（`scope=args` 非法入参次数，只记工具名与错误类别不记原文）；统计摘要与 `obs:report` 展示，旧 `stats.json` 缺字段按 0 兼容聚合。
+- `scripts/host-smoke.mjs` 第 4 步：用独立 Node 进程导入临时 profile 安装副本的 `lib/tools.js`，验证 8 工具 14 个输出分支均为无损 JSON；`scripts/measure-schemas.mjs` 实测技能目录 `description` token（预算 250，当前 45）。
+
+### Fixed
+
+- **`gitkb_generate` 触发 `INVALID_TOOL_OUTPUT`（P0）**：旧输出固定包含值为 `undefined` 的 `variant/blocked/tooMixed/code` 自有属性，DSH 0.3.0-rc.3 `dsh-tools` 经 `snapshotJsonValue` 校验后每次调用都变成工具错误，模型因此重试或回退。现 `textResult` 统一经 `compactJson` 递归剔除普通对象/数组中的 `undefined` 自有属性，`gitkb_generate` 仅输出已定义的可选字段，全工具成功/错误/空结果分支无损 JSON 回归通过。
+- **检索排序与误命中**：修复 `scoreEntry` 中标签命中权重误用标题命中计数的缺陷（标题/标签分别计分），新增意图覆盖率（`title+tags+id` 概念命中比例 ×8）使「PR 模板」优先命中 `pr/pr-template`；噪声查询不再因常见二元组打分返回无关条目，零命中不再返回任意兜底 3 条（改为空 `hits` + 查询建议）。
+- **技能编排冗余**：旧技能描述过宽且正文要求「固定执行序（不可跳步）」，纯问答也会强制 `repo_scan`/`check`、生成物再次 `check`、每轮登记 `feedback`、后台审计轮询 `job_output`。现技能 description 收窄为「仓库流程需对照团队规范或提交前自检时加载；通用编程问答不用」；正文改为按意图最小路径；硬规则改为「自己编写或改动过的产物用 `gitkb_check`，`gitkb_generate` 未手工改动可沿用内置校验」；仓库上下文注入与后台审计文案明示无需每轮重扫/轮询。
+
+### Changed
+
+- `gitkb_search` schema/运行时：`filters` 增加 `authority` 枚举并收紧 `additionalProperties:false`；`stage/ci_platform/tool/authority` 全部暴露枚举；非法键/值返回 `GITKB_4002` + 可选值 `fallback` 并记录 `exception(scope=args)`；query 空/缺参同样记录；文本输出显示 `相关度 X.XX`，`confidence<0.5` 提示低相关。
+- 错误提示与参数契约：`gitkb_read` 缺参/未找到带检索建议；`gitkb_check` 说明各 target 的 `content` 格式；`gitkb_template` 未知 kind 带可选列表；`gitkb_audit` / `gitkb_generate` schema 统一为 `cwd`（运行时继续兼容旧 `repo_path`）；`gitkb_feedback` 明确仅在用户要求或确认误判/过期时调用。
+- 精简工具/字段描述并冻结完整 8 工具预算：工具合计 1158 token（预算 1200；旧基线只冻结 6 工具 693 token，本轮首次纳入 `gitkb_read`/`gitkb_generate`），提示段 165→192 token（预算 400），技能 description 实测 45 token（预算 250）；`docs/05-测试/schema-baseline.json` 重新冻结为 8 工具 + 技能描述 + 提示段完整基线。
+- 测试与冒烟：测试 268→279（新增工具契约 5、检索 4、可观测性 2），离线冒烟 74→84（检索排序/零命中/过滤归一与非法提示/schema 过滤字段/audit cwd/generate 缺参与无 undefined/template 未知 kind/read 缺参），EOL 保持 186 个文本文件。
+- 文档同步：`需求分析`（FR-RT-01/02/03/05、FR-SK-01/02、FR-DSH-04、§6.9 预算与 NFR-OBS 口径）、`需求追溯矩阵`、`总体设计`、`详细设计`、`内部架构`、`测试与验收`、`附录-工程与落地`、`附录-边界与合规`、`README(.en).md`、`PROVENANCE`、`发布流程`。
+
+### 受影响规则（0.14.0）
+
+> 未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题；知识条目保持 30 条。受影响面为工具输出契约、检索行为、技能编排、可观测性统计字段与 schema 基线。
+
+### 迁移提示
+
+- `gitkb_search` 零命中现在返回 `hits: []` + `note` 查询建议（不再有 3 条任意兜底）；依赖旧兜底行为的调用方/断言需更新。
+- `gitkb_search` 非法过滤键/值现在返回 `GITKB_4002` 结构化错误（旧实现忽略未知键或过滤为 0 后回退任意条目）；`ci_platform: "github_actions"` 等大小写/下划线写法会归一为 `github-actions`。
+- `gitkb_audit` / `gitkb_generate` 的 schema 推荐参数由 `repo_path` 改为 `cwd`，运行时仍兼容 `repo_path`；新调用请使用 `cwd`。
+- 工具输出不再包含值为 `undefined` 的自有属性（JSON 语义等价，仅影响直接检查对象键的宿主/脚本）；`gitkb_search` 文本命中标记新增相关度，低相关追加提示。
+- 可观测性 `stats.json` 新增 `emptySearches`/`invalidArgs` 日桶字段，旧文件读取时自动按 0 补齐；`scripts/measure-schemas.mjs` 现在要求技能 `description` 存在且 ≤250 token。
+
 ## 0.13.0 (2026-12-16)
 
 知识库可追溯性与 DSH 插件市场收录闭环：全部 30 条知识条目新增 `authority`（区分官方规范 `official` / 工程实践 `practice` / 两者结合 `mixed`）与 `sources` 官方依据链接；新增 `release/dsh-plugin-marketplace` 并提交 awesome-dsh-plugin 收录 PR（#23649）；同步修正 peerDependencies 的 node-semver 预发布匹配语义。规则编号与检查器实现不变（规则 44 不变）。

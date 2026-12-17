@@ -186,3 +186,120 @@ test('工具 description 不泄漏内部实现路径', () => {
     assert.ok(!t.description.includes('node_modules'))
   }
 })
+
+/**
+ * 与 DSH 0.3.0-rc.3 `dsh-util-values` 的 snapshotJsonValue 等价的无损 JSON 检查：
+ * 拒绝 undefined 自有属性、非有限数、-0、函数/符号/bigint 与非普通对象。
+ * 宿主发现非法值会抛 ToolOutputError / INVALID_TOOL_OUTPUT，模型侧表现为工具调用失败并重试。
+ */
+function assertLosslessJson(value, at = '$') {
+  if (value === undefined) throw new assert.AssertionError({ message: `${at} 为 undefined` })
+  if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) {
+    throw new assert.AssertionError({ message: `${at} 为非法数值 ${String(value)}` })
+  }
+  if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') {
+    throw new assert.AssertionError({ message: `${at} 为不可 JSON 化类型 ${typeof value}` })
+  }
+  if (value === null || typeof value !== 'object') return
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => assertLosslessJson(item, `${at}[${i}]`))
+    return
+  }
+  const proto = Object.getPrototypeOf(value)
+  if (proto !== Object.prototype && proto !== null) {
+    throw new assert.AssertionError({ message: `${at} 不是普通对象` })
+  }
+  for (const [key, item] of Object.entries(value)) assertLosslessJson(item, `${at}.${key}`)
+}
+
+test('全部 8 个工具的成功/错误/空结果分支输出均为无损 JSON（P0 回归）', async () => {
+  const noGitDir = mkdtempSync(path.join(tmpdir(), 'gitkb-nogit-json-'))
+  const cases = [
+    ['gitkb_search', { query: 'PR 模板' }],
+    ['gitkb_search', { query: '完全不存在的中文问题 火星基地 量子咖啡' }],
+    ['gitkb_search', {}],
+    ['gitkb_search', { query: 'workflow 权限', filters: { ci_platform: 'github_actions' } }],
+    ['gitkb_search', { query: 'workflow 权限', filters: { bogus: 'x' } }],
+    ['gitkb_read', { id: 'commits/message-format' }],
+    ['gitkb_read', {}],
+    ['gitkb_read', { id: 'no-such/entry' }],
+    ['gitkb_check', { target: 'commit', content: 'fix(auth): 修复刷新' }],
+    ['gitkb_check', { target: 'commit', content: '更新了代码。' }],
+    ['gitkb_check', {}],
+    ['gitkb_repo_scan', { cwd: ROOT }],
+    ['gitkb_audit', { cwd: ROOT }],
+    ['gitkb_template', { kind: 'commit' }],
+    ['gitkb_template', { kind: 'no-such-kind' }],
+    ['gitkb_generate', { kind: 'workflow', variant: 'ci' }],
+    ['gitkb_generate', { kind: 'workflow', variant: 'release' }],
+    ['gitkb_generate', { kind: 'workflow', variant: 'pr-labeler' }],
+    ['gitkb_generate', { kind: 'workflow', variant: 'dependency-ci' }],
+    ['gitkb_generate', { kind: 'commit', cwd: ROOT }],
+    ['gitkb_generate', { kind: 'pr', cwd: ROOT }],
+    ['gitkb_generate', { kind: 'commit', cwd: noGitDir }],
+    ['gitkb_generate', {}],
+    ['gitkb_feedback', { kind: 'outdated', entry_id: 'builtin/flows/gitflow' }],
+    ['gitkb_feedback', {}],
+    ['gitkb_feedback', { kind: 'made-up' }],
+  ]
+  try {
+    for (const [name, args] of cases) {
+      const out = await byName[name].execute(args)
+      assert.equal(typeof out.text, 'string', `${name} 缺 text`)
+      assertLosslessJson(out, `${name}(${JSON.stringify(args)})`)
+      assert.equal(typeof JSON.parse(JSON.stringify(out)).text, 'string')
+    }
+  } finally {
+    rmSync(noGitDir, { recursive: true, force: true })
+  }
+})
+
+test('gitkb_generate 各类输出均不携带 undefined 自有属性（修复 INVALID_TOOL_OUTPUT）', async () => {
+  for (const args of [
+    { kind: 'workflow', variant: 'ci' },
+    { kind: 'workflow', variant: 'release' },
+    { kind: 'workflow', variant: 'pr-labeler' },
+    { kind: 'workflow', variant: 'dependency-ci' },
+  ]) {
+    const out = await byName.gitkb_generate.execute(args)
+    for (const key of Object.keys(out)) {
+      assert.notEqual(out[key], undefined, `${JSON.stringify(args)} 的 ${key} 为 undefined`)
+    }
+    assertLosslessJson(out, JSON.stringify(args))
+  }
+})
+
+test('检索过滤契约：非法值报错并带可选值提示；下划线/大小写归一；authority 可过滤', async () => {
+  const bad = await byName.gitkb_search.execute({ query: 'workflow 权限', filters: { stage: 'commits' } })
+  assert.equal(bad.code, 'GITKB_4002')
+  assert.match(String(bad.text), /stage/)
+  assert.match(String(bad.text), /branch/)
+  const unknown = await byName.gitkb_search.execute({ query: 'workflow 权限', filters: { branch: 'main' } })
+  assert.equal(unknown.code, 'GITKB_4002')
+  assert.match(String(unknown.text), /flow/)
+  const normalized = await byName.gitkb_search.execute({ query: 'workflow 权限', filters: { ci_platform: 'GitHub_Actions' } })
+  assert.ok(Array.isArray(normalized.hits))
+  assert.ok(normalized.hits.length > 0)
+  assert.ok(normalized.hits.every((h) => h.applicability.ci_platform.includes('any') || h.applicability.ci_platform.includes('github-actions')))
+  const official = await byName.gitkb_search.execute({ query: '权限', filters: { authority: 'official' }, top_k: 20 })
+  assert.ok(official.hits.length > 0)
+  assert.ok(official.hits.every((h) => h.authority === 'official'))
+})
+
+test('检索零命中返回空 hits 与查询建议，不再返回无关兜底条目', async () => {
+  const r = await byName.gitkb_search.execute({ query: '完全不存在的中文问题 火星基地 量子咖啡' })
+  assert.equal(r.hits.length, 0)
+  assert.equal(typeof r.note, 'string')
+  assert.match(r.note, /未命中/)
+  assert.match(String(r.text), /未命中/)
+})
+
+test('gitkb_template 未知类型错误带可选值列表；gitkb_read 缺参带检索建议', async () => {
+  const tpl = await byName.gitkb_template.execute({ kind: 'nope' })
+  assert.equal(tpl.code, 'GITKB_4002')
+  assert.match(String(tpl.text), /commit/)
+  assert.match(String(tpl.text), /pr-labeler/)
+  const read = await byName.gitkb_read.execute({})
+  assert.equal(read.code, 'GITKB_4002')
+  assert.match(String(read.text), /gitkb_search/)
+})

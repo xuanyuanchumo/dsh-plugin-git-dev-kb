@@ -5,7 +5,7 @@
 ## 能力
 
 - `gitkb_repo_scan`：只读识别仓库 flow 与目标分支；每会话首次扫描后经 `agent.inject` 注入仓库上下文（可关）。
-- `gitkb_search`：三路融合检索（上下文过滤 / 离线语义组 / BM25），结果带适用条件、置信度与 `[kb:id@version]` 溯源。
+- `gitkb_search`：三路融合检索（上下文过滤 / 离线语义组 / BM25 + 标题/标签/意图覆盖率），结果带适用条件、置信度、相关度与 `[kb:id@version]` 溯源；过滤枚举受控（`flow/stage/ci_platform/tool/authority`，非法键/值报错带可选值），概念覆盖率不足的噪声查询返回空 `hits` + 查询建议而不是无关兜底条目。
 - `gitkb_read`：按 id 或 relPath 读取条目全文（支持行号窗口）——检索给片段，读全文靠它，路径越界拒绝。
 - `gitkb_check`：对 commit / branch / pr / workflow / secret / .gitattributes / CODEOWNERS 做前置校验；可机改项给 diff 级 `autofix` 建议（只建议、不改文件）；结论落会话事件。
 - `gitkb_audit`：整仓盘点规范设施（行尾策略、属主、CI、许可证、变更日志），输出 0–100 评分与定位；`background:true` 经宿主 `ctx.jobs` 后台执行，不可用时同步降级并明示。
@@ -14,7 +14,7 @@
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
 - 30 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/发布/npm 可信发布/标签发布流水线/DSH 插件市场收录/行尾/忽略/大文件/反模式）；每条用 `authority` 区分官方规范（official）、工程实践（practice）或两者结合（mixed），official/mixed 附 `sources` 官方依据链接 + 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
 - 团队层 `kb/team/**` 同 id 覆盖内置条目，安装后增删改即时生效，无需重建索引。
-- 技能 `git-dev-kb` + `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 命令 + 硬规则提示段。
+- 技能 `git-dev-kb`（description 收窄触发面，按意图走最小调用路径：纯知识问答只检索；生成物未手工改动不重复 `gitkb_check`）+ `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 共 10 条命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
 - 仓库级 `.dsh/git-dev-kb.yml`：flow / type 白名单 / 分支正则 / 规则开关与 severity / 门禁参数（解析失败降级，不阻断）。
 - 多团队配置：用户级 `~/.dsh/git-dev-kb.yml` 的 `default` + `profiles[]`（remote 子串 / 路径前缀匹配），合并序 builtin→user→profile→repo，`/gitkb-status` 显示来源链。
@@ -22,10 +22,10 @@
 - 发布可追溯：`npm run changelog:rules -- --since <上一版>` 生成受影响 rule_id 与迁移提示，`--check` 防漏标。
 - 自定义规则：`.dsh/git-dev-kb.yml` 的 `custom.rules[]` 声明 `X-001…X-999`（正则 + 固定字段，不执行脚本）；坏规则逐条跳过，规则随 check 与门禁生效。
 - 宿主前向兼容：`engines.dsh` 与宿主 peer **不设版本上界**；peer 用显式 `||` 预发布分支覆盖已验证宿主元组（node-semver 同元组预发布规则），挂载期探测 10 项能力，缺失面只降级，`/gitkb-status` 显示 `host=… caps=…`。
-- 真实宿主冒烟：`npm run host:smoke` 用临时 profile 安装并断言单挂载层，结束自动清理；无 dsh 时显式 SKIP。
+- 真实宿主冒烟：`npm run host:smoke` 用临时 profile 安装并断言单挂载层、版本一致，并用独立进程验证安装副本 8 工具 14 个分支输出均为无损 JSON（防宿主 `INVALID_TOOL_OUTPUT`），结束自动清理；无 dsh 时显式 SKIP。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
-- 本地可观测性（0.10.0，NFR-OBS-01/02/03）：脱敏本地日志（检索关键词/命中条目 ID/校验结论/门禁决策/异常）与按日统计（检索次数、校验通过率、stale 命中占比、高频违规、降级次数）仅写用户目录 `~/.dsh/git-dev-kb/observability/`，默认留存 30 天（`observability.retentionDays` 1–365 可配）；`/gitkb-observability [status|stats|clean]`、`npm run obs:report`、`npm run obs:clear` 查看/清理；`observability.enabled=false` 时不写任何本地数据并清理已有数据（零本地持久化）；默认不上报、不联网。
+- 本地可观测性（0.10.0 起，NFR-OBS-01/02/03）：脱敏本地日志（检索关键词/命中条目 ID/校验结论/门禁决策/异常）与按日统计（检索次数、空命中 `emptySearches`、校验通过率、stale 命中占比、高频违规、降级/非法参数 `invalidArgs` 次数）仅写用户目录 `~/.dsh/git-dev-kb/observability/`，默认留存 30 天（`observability.retentionDays` 1–365 可配）；`/gitkb-observability [status|stats|clean]`、`npm run obs:report`、`npm run obs:clear` 查看/清理；`observability.enabled=false` 时不写任何本地数据并清理已有数据（零本地持久化）；默认不上报、不联网。
 - 最小权限：清单仅 `filesystem-read`（只读仓库/模板）+ 受限 `plugin-data-write`（仅上述用户目录可观测数据）；不写仓库、不写宿主配置、不读凭证。
 - 需求追溯：`docs/01-需求/需求追溯矩阵.md`，`npm run docs:trace` 强制每条 `FR-*` 有归属。
 
@@ -76,7 +76,7 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
 npm run verify          # rebuild + kb-coverage + kb-rules + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
-npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall（74 项）
+npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall + 工具契约回归（84 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）
 npm run kb:coverage     # 重生成 builtin/team 覆盖报告与六层计数（改知识库后必跑）
