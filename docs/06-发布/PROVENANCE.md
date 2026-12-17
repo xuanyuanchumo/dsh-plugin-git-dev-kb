@@ -3,7 +3,7 @@ title: 内容溯源
 doc_id: prov
 status: current
 version: 0.14.0
-updated: 2026-12-16
+updated: 2026-12-17
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
