@@ -1,12 +1,12 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
   "kbVersion": "0.2.0",
-  "entryCount": 30,
+  "entryCount": 31,
   "layers": {
-    "builtin": 30,
+    "builtin": 31,
     "team": 0
   },
-  "effective": 30,
+  "effective": 31,
   "overrides": [],
   "teamOnly": [],
   "contentLayers": [
@@ -56,10 +56,11 @@
       "id": "L4",
       "name": "CI/CD 与工程设施",
       "teamOnly": false,
-      "count": 12,
+      "count": 13,
       "ok": true,
       "entries": [
         "ci/actions-permissions",
+        "engineering/code-boundaries",
         "hygiene/gitattributes-eol",
         "hygiene/gitignore",
         "hygiene/large-files",

@@ -12,7 +12,7 @@
 - `gitkb_template`：产出 9 类模板（commit / PR / CODEOWNERS / CI / Release 说明 / 依赖更新 / Release CI / PR 标签 / 依赖检查）。
 - `gitkb_generate`：归纳当前变更生成 commit message（过杂时给可直接执行的拆分命令）、PR 四段描述、四类 workflow 骨架；产物**先过校验再输出**，error 级不过只回违规与修法。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
-- 30 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/发布/npm 可信发布/标签发布流水线/DSH 插件市场收录/行尾/忽略/大文件/反模式）；每条用 `authority` 区分官方规范（official）、工程实践（practice）或两者结合（mixed），official/mixed 附 `sources` 官方依据链接 + 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。
+- 31 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/发布/npm 可信发布/标签发布流水线/DSH 插件市场收录/行尾/忽略/大文件/反模式/代码边界）；每条用 `authority` 区分官方规范（official）、工程实践（practice）或两者结合（mixed），official/mixed 附 `sources` 官方依据链接 + 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。其中 `engineering/code-boundaries` 明确标注为工程实践：单文件硬上限 400 行 / 预警 300 行，按领域与职责边界拆分，`npm run boundaries:check` 自动门禁（并入 `verify`）。
 - 团队层 `kb/team/**` 同 id 覆盖内置条目，安装后增删改即时生效，无需重建索引。
 - 技能 `git-dev-kb`（description 收窄触发面，按意图走最小调用路径：纯知识问答只检索；生成物未手工改动不重复 `gitkb_check`）+ `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 共 10 条命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
@@ -25,6 +25,7 @@
 - 真实宿主冒烟：`npm run host:smoke` 用临时 profile 安装并断言单挂载层、版本一致，并用独立进程验证安装副本 8 工具 14 个分支输出均为无损 JSON（防宿主 `INVALID_TOOL_OUTPUT`），结束自动清理；无 dsh 时显式 SKIP。
 - 可选提交门禁（默认关闭，fail-open）：支持按命令类型 `gate.targets` 开关；违规走官方 `ask` 委托宿主审批。
 - 设置表单：可调参数 `.volatile()` 投影到宿主设置页，保存即生效（revision 乐观锁由宿主执行）。
+- 输入与链接边界：超长 query（>1000 字符）、校验正文（>512 KiB）、反馈说明（>500 字）返回 `GITKB_4003`（计入 `invalidArgs` 且不落原文）；配置 / `.git` / `.github/workflows` 若为符号链接或真实路径越界则拒绝或跳过，不读取仓库外文件。
 - 本地可观测性（0.10.0 起，NFR-OBS-01/02/03）：脱敏本地日志（检索关键词/命中条目 ID/校验结论/门禁决策/异常）与按日统计（检索次数、空命中 `emptySearches`、校验通过率、stale 命中占比、高频违规、降级/非法参数 `invalidArgs` 次数）仅写用户目录 `~/.dsh/git-dev-kb/observability/`，默认留存 30 天（`observability.retentionDays` 1–365 可配）；`/gitkb-observability [status|stats|clean]`、`npm run obs:report`、`npm run obs:clear` 查看/清理；`observability.enabled=false` 时不写任何本地数据并清理已有数据（零本地持久化）；默认不上报、不联网。
 - 最小权限：清单仅 `filesystem-read`（只读仓库/模板）+ 受限 `plugin-data-write`（仅上述用户目录可观测数据）；不写仓库、不写宿主配置、不读凭证。
 - 需求追溯：`docs/01-需求/需求追溯矩阵.md`，`npm run docs:trace` 强制每条 `FR-*` 有归属。
@@ -75,7 +76,8 @@ dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 
 ```
 npm run rebuild-index   # 重建索引与规则编译产物（可复现，--touch 才刷新时间戳）
-npm run verify          # rebuild + kb-coverage + kb-rules + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + test + smoke + budget
+npm run verify          # rebuild + kb-coverage + kb-rules + selfcheck + lint-kb + manifest + version + docs + trace + install + eol + boundaries + test + smoke + budget
+npm run boundaries:check # 单文件行数门禁：lib/ scripts/ tests/ 下手写 .js/.mjs 硬上限 400 行（>300 预警），超限非零退出
 npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall + 工具契约回归（84 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
 npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）

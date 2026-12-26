@@ -1,7 +1,7 @@
 # 规则-设施一致性报告
 
 > 由 `scripts/kb-rule-graph.mjs` 自动生成，请勿手工编辑；改规则或检查器后运行 `npm run kb:rules`。
-> 规则 44 条，检查器覆盖 44 条，知识条目 30 条，问题 0 个。
+> 规则 44 条，检查器覆盖 44 条，知识条目 31 条，问题 0 个。
 
 ## 分组一致性（需求 FR-GV-02）
 
@@ -36,15 +36,7 @@
 
 | kind | 文件 | 状态 |
 | --- | --- | --- |
-| ci | `templates/workflows/ci.yml` | ✅ |
-| codeowners | `templates/CODEOWNERS` | ✅ |
-| commit | `templates/commit.txt` | ✅ |
-| dependency-ci | `templates/workflows/dependency-ci.yml` | ✅ |
-| dependency-update | `templates/dependency-update.md` | ✅ |
-| pr | `templates/pull_request.md` | ✅ |
-| pr-labeler | `templates/workflows/pr-labeler.yml` | ✅ |
-| release | `templates/release-note.md` | ✅ |
-| release-ci | `templates/workflows/release.yml` | ✅ |
+| — | — | — |
 
 ## 一致性结论
 

@@ -56,4 +56,8 @@
 - 核心：`builtin/release/dsh-plugin-marketplace.md`（fork + PR、字段白名单、`dsh.bundle` / topic / 仓库年龄前置条件、发布后核验）
 - 扩展：`builtin/release/npm-trusted-publishing.md`（npm 发布与 peer 预发布范围边界）、`builtin/security/supply-chain.md`、`builtin/release/tag-driven-pipeline.md`
 
+## 14. 代码规模与模块边界（单文件行数）
+- 核心：`builtin/engineering/code-boundaries.md`（400 行硬上限 / 300 行预警线、按领域与职责拆分、薄门面保持公共 API、禁止 `utils.js` 杂物间与机械切分）
+- 扩展：`builtin/ci/actions-permissions.md`（CI 门禁落地）、`builtin/pr/review-checklist.md`（评审清单）
+
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。
