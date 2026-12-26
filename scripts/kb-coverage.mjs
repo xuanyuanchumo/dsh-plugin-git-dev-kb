@@ -33,7 +33,7 @@ export const LAYERS = [
   { id: 'L1', name: '分支与流程模型', dirs: ['flows', 'branch'] },
   { id: 'L2', name: '提交规范', dirs: ['commits'] },
   { id: 'L3', name: 'PR 与评审规范', dirs: ['pr', 'review'] },
-  { id: 'L4', name: 'CI/CD 与工程设施', dirs: ['ci', 'security', 'release', 'hygiene'] },
+  { id: 'L4', name: 'CI/CD 与工程设施', dirs: ['ci', 'security', 'release', 'hygiene', 'engineering'] },
   { id: 'L5', name: '反模式与故障案例', dirs: ['anti-patterns'] },
   { id: 'L6', name: '团队特有约定', dirs: ['team'], teamOnly: true },
 ]

@@ -1,7 +1,7 @@
 # 知识条目索引
 
 > 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。
-> 共 30 条（builtin 30 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
+> 共 31 条（builtin 31 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
 
 | id | 标题 | 依据 | 优先级 | 版本 | 路径 |
 | --- | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@
 | `commits/message-format` | Conventional Commits 提交信息格式 | 官方规范 | P0 | 1.0.0 | `builtin/commits/message-format.md` |
 | `commits/rebase-linear` | 整理提交历史：交互式 rebase 与安全强推 | 官方+实践 | P1 | 1.0.0 | `builtin/commits/rebase-linear.md` |
 | `commits/signing` | 提交签名（GPG / SSH）与验证 | 官方规范 | P1 | 1.0.0 | `builtin/commits/signing.md` |
+| `engineering/code-boundaries` | 单文件行数与模块边界：按领域和职责拆分代码 | 工程实践 | P1 | 1.0.0 | `builtin/engineering/code-boundaries.md` |
 | `flows/gitflow` | GitFlow 分支模型与命名规范 | 工程实践 | P0 | 1.0.0 | `builtin/flows/gitflow.md` |
 | `flows/github-flow` | GitHub Flow 轻量分支模型 | 官方规范 | P1 | 1.0.0 | `builtin/flows/github-flow.md` |
 | `flows/trunk-based` | 主干开发（Trunk-Based Development）与短生命周期分支 | 工程实践 | P1 | 1.0.0 | `builtin/flows/trunk-based.md` |

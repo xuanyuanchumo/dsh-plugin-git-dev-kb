@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.15.0 (2026-12-26)
+
+开发边界与安全加固：新增工程实践知识条目 `engineering/code-boundaries` 与单文件行数门禁 `npm run boundaries:check`（硬上限 400 行 / 预警 300 行，接入 `verify`）；按领域/职责边界拆分检索、工具、配置、可观测性与扫描五个超长模块（保留薄门面与全部既有公共导出）；新增输入资源上限 `GITKB_4003` 并在工具与命令统一记录非法参数/配置降级；拒绝配置、`.git`、`.github/workflows` 符号链接越界读取。规则与检查器保持 44 条不变，知识条目 30→31。
+
+### Added
+
+- 知识条目 `kb/builtin/engineering/code-boundaries.md`（id `engineering/code-boundaries`，`authority: practice`）：明确「无统一官方强制行数标准」，把社区常见 300–500 行区间落为团队预算——硬上限 400 行、预警线 300 行；要求按领域边界/职责边界拆分，保留薄门面与既有公共 API，禁止 `utils.js` 杂物间与机械对半切；含规则、正例、反例、判定方法四段正文。同步新增场景导航（`kb/meta/topics.md` 第 14 节）、`kb/README.md` 的 `engineering/` 目录、`scripts/kb-coverage.mjs` 的 L4 `engineering` 分类。
+- 行数门禁 `scripts/check-boundaries.mjs`（`--json` / `--max-lines` / `--warn-lines` / `--root`；扫描 `lib/`、`scripts/`、`tests/` 下 `.js/.mjs`，跳过符号链接与非 JS 文件），接入 `package.json` 的 `boundaries:check` 与 `verify`；新增 `tests/unit/boundaries.test.mjs`（3 条）。
+- 输入资源上限模块 `lib/input-limits.js`：`MAX_QUERY_CHARS=1000`、`MAX_CHECK_CONTENT_BYTES=512 KiB`、`MAX_FEEDBACK_NOTE_CHARS=500`；`gitkb_search` / `gitkb_check` / `gitkb_feedback` 与对应斜杠命令超限统一返回 `GITKB_4003` 并计入 `invalidArgs`（只记工具名与错误类别，不记原文）。
+- 安全边界测试 `tests/unit/security-boundaries.test.mjs`（7 条，Windows 无文件符号链接权限时 1 条跳过）覆盖：仓库 `.dsh` 越界、配置文件符号链接、用户 Profile 越出 home、`.github/workflows` 目录符号链接、`.git` 符号链接、扫描链路不产生越界分支信号、用户 Profile 未知顶层键告警。
+- 输入与命令观测测试 `tests/unit/input-limits.test.mjs`（7 条）：超长入参、非法 target/kind/variant/字段类型、命令缺参/未知子命令、损坏配置降级、命令关闭 info / 缺失 warn。
+
+### Changed
+
+- 检索按领域拆分：`lib/kb-search.js` 保持薄门面与全部旧公共导出；新增 `lib/kb/filters.js`（过滤枚举/校验/匹配）、`text.js`（分词/归一化/概念/语义扩展）、`scoring.js`（概念覆盖率门槛/BM25/评分/hit 整形/主题折叠，无 IO）、`store.js`（索引加载缓存、team 层合并与条目读取，唯一 IO；team 读取异常 fail-soft）。
+- 工具按职责拆分：`lib/tools.js` 保持 `{ tools, FEEDBACK_KINDS, truncateByBytes }`；新增 `lib/tools/{shared,inject,search,read,check,repo-scan,audit,template,generate,feedback,index}.js`。工具入口补齐 `kind/variant` 枚举、反馈字段类型与长度、超长 query/content 校验；配置损坏时记录 `scope=config` 异常并在生成/扫描输出追加降级警告。
+- 配置按职责拆分：`lib/repo-config.js` 保持全部旧导出；新增 `lib/repo-config/{schema,load,user,effective}.js`。`assertConfigFile` 拒绝符号链接、非普通文件、超 256 KiB 与真实路径越界（基于 `isInsideRoot`）；用户 Profile 未知顶层键给出 warnings；`USER_CONFIG_CANDIDATES` 复用 `CONFIG_CANDIDATES` 避免漂移。
+- 可观测性按职责拆分：`lib/observability/index.js` 保持全部旧常量/函数导出；新增 `lib/observability/{config,stats,store}.js`（常量/留存/日期键、纯函数聚合且旧 stats 缺字段按 0 兼容、全部磁盘 IO 与原子写/裁剪/清理/链接防护）。`tests/unit/observability.test.mjs` 拆为 `observability.test.mjs`（8 条）与 `observability-integration.test.mjs`（6 条）。
+- 扫描按领域拆分：`lib/scan/repo.js` 保持 `scanRepo`/`inferFlow`/`planSampling`/`describeSampling`/`applyFlowOverride`/`clearScanCache`/`defaultBranchOf` 等旧导出；新增 `lib/scan/flow.js`（纯推断与采样）、`git-meta.js`（`.git` 元数据，拒绝 `.git` 符号链接）、`workflows.js`（workflow 触发分支，目录/文件 512 KiB/符号链接/越界跳过）。
+- 命令侧（`lib/commands/index.js`）：缺参/未知目标/未知子命令与非法超长输入统一记录 `scope=args`；损坏配置记录 `scope=config` 并把降级警告拼入输出；`commands.enabled=false` 改为 info 记录，仅 `ctx.commands` 不可用记 warn。
+- 文档与元数据：版本统一 0.15.0；需求新增 `FR-ENG-19`（代码规模与模块边界，工程实践；FR 99→100）；同步需求追溯矩阵、附录、总体设计、详细设计、内部架构、测试与验收、发布流程、PROVENANCE、README(.en).md、覆盖/索引产物。
+
+### Fixed
+
+- `lib/generate-artifacts.js` 非 Git 仓库错误建议从遗留参数名 `repo_path` 修正为 `cwd`（运行时仍兼容旧 `repo_path`）。
+- `lib/repo-config/schema.js` 注释拼写；检索索引重建后 31 条条目口径与覆盖/规则图报告一致。
+
+### Security
+
+- 配置读取：`.dsh/git-dev-kb.yml` 若为符号链接、或 `.dsh` 目录联接到仓库外、或用户 Profile 越出 home，一律拒绝并降级为空配置（输出 `GITKB_2001` 语义错误）。
+- `.git` 为符号链接时不视为 Git 仓库，`readOriginUrl` 也不读取仓库外 `.git/config`。
+- `.github/workflows` 目录/文件为符号链接、真实路径越界或单文件超过 512 KiB 时跳过，不进入 flow 推断。
+- 输入资源上限防止超大入参在正则/YAML/分词阶段放大 CPU/内存；`gitkb_check` 非法/空参数分支与命令侧非法参数亦计入 `invalidArgs`。
+
+### 受影响规则（0.15.0）
+
+> 差异范围 `v0.14.0..HEAD`；新增 0 / 修改 0 / 删除 0；未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题。新增知识条目 `engineering/code-boundaries`（`authority: practice`，不引用规则编号）；受影响面为工具输入契约、配置与链接读取边界、命令观测口径、模块拆分与开发边界门禁。
+
+### 迁移提示
+
+- 无规则编号变化；`GITKB_4003` 为新增输入资源上限错误码（query >1000 字符、check content >512 KiB、feedback note >500 字），调用方如自行构造超长输入需按 `fallback` 精简后重试。
+- 模块拆分保持所有旧入口导出兼容（`lib/kb-search.js`、`lib/tools.js`、`lib/repo-config.js`、`lib/scan/repo.js`、`lib/observability/index.js`），外部调用方无需改动；若直接深层 import 旧内部文件，请改用门面或对应领域模块。
+- 仓库/用户配置、`.git`、`.github/workflows` 的符号链接越界现在会被拒绝或跳过；请使用普通文件/目录或仓库内路径。
+- `tests/unit/observability.test.mjs` 拆分为 `observability.test.mjs` + `observability-integration.test.mjs`，只跑旧文件名的脚本需同步。
+
 ## 0.14.0 (2026-12-17)
 
 治理 DSH 中的无效/浪费工具调用：修复 `gitkb_generate` 输出携带 `undefined` 自有属性触发宿主 `INVALID_TOOL_OUTPUT` 的确定性缺陷；收窄技能触发面并改为按意图最小调用路径；检索增加概念相关性门槛、过滤枚举校验与零命中空结果；可观测性增补空命中/非法参数指标；补齐 schema/技能描述预算与真机安装副本工具契约冒烟。知识条目保持 30 条、规则与检查器保持 44 条不变。

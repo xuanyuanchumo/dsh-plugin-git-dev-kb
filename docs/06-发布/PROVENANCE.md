@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.14.0
-updated: 2026-12-17
+version: 0.15.0
+updated: 2026-12-26
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.15.0 复核
+
+本轮新增工程实践条目 `kb/builtin/engineering/code-boundaries.md`（id `engineering/code-boundaries`，`authority: practice`），并据此把 `lib/kb-search.js`、`lib/tools.js`、`lib/repo-config.js`、`lib/observability/index.js`、`lib/scan/repo.js` 按领域/职责拆分为薄门面 + 内部模块；同时新增 `scripts/check-boundaries.mjs` 与 `tests/unit/{boundaries,input-limits,security-boundaries}.test.mjs`，补充输入资源上限 `GITKB_4003` 与配置 / `.git` / workflow 符号链接越界拒绝。**依据归属说明**：编程语言与平台没有统一的「单文件行数」官方强制标准，400 行硬上限 / 300 行预警 / 300 行 ESLint `max-lines` 默认区间等均为团队工程实践预算（`authority: practice`，正文明确说明、不冒充官方规范，故不附 `sources`）；输入边界与符号链接边界是本项目在已有 `path-boundary`/可观测性链接防护基础上的安全加固设计；DSH 宿主契约与官方插件公开规范沿用 0.13.0 已记录的 `dsh-plugin-dev-kb` 官方文档镜像口径，未复制代码或文档正文。本轮知识条目 30→31 条（规则与检查器保持 44 条不变），全部为独立归纳。
 
 ## 0.14.0 复核
 
