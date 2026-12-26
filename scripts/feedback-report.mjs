@@ -6,8 +6,10 @@
  * `plugin:git-dev-kb/feedback` 记录（ignorable，可重建）。本脚本把散落在各会话日志里的
  * 这些记录读出来，按 (kind, entry_id) 聚合、按次数排序，给出待修条目清单。
  *
+ * 实现已提取到 lib/feedback/aggregate.js，供客户端面板数据接口复用；本脚本保留原有导出与 CLI。
+ *
  * 用法：
- *   node scripts/feedback-report.mjs                 # 扫描默认目录 ~/.dsh
+ *   node scripts/feedback-report.mjs                 # 扫描默认会话目录 ~/.dsh/sessions
  *   node scripts/feedback-report.mjs <目录或文件...>  # 指定扫描范围
  *   node scripts/feedback-report.mjs --json          # 输出 JSON（便于接看板）
  *   node scripts/feedback-report.mjs --limit 10      # 只打印前 N 行（默认 20）
@@ -15,94 +17,16 @@
  * 只读：不写入任何会话日志，不修改知识库。
  * 零第三方依赖（zstd 用 node:zlib，需要 Node 22.15+ / 24+）。
  */
-import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs'
-import { zstdDecompressSync } from 'node:zlib'
-import { homedir } from 'node:os'
 import path from 'node:path'
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { splitZstdFrames } from './repair-session-log.mjs'
+import {
+  aggregate, collectLogs, FEEDBACK_TYPE, readLogText, scanLogs, sessionsDir,
+} from '../lib/feedback/aggregate.js'
 
-const FEEDBACK_TYPE = 'plugin:git-dev-kb/feedback'
-const LOG_SUFFIXES = ['.jsonl.zstd', '.jsonl']
+export { aggregate, collectLogs, FEEDBACK_TYPE, readLogText }
 
-/** 从日志文件解出 JSONL 文本（zstd 多帧 / 纯文本都支持）。 */
-export function readLogText(file) {
-  const buf = readFileSync(file)
-  if (!file.endsWith('.jsonl.zstd')) return buf.toString('utf8')
-  const { frames } = splitZstdFrames(buf)
-  const parts = []
-  for (const frame of frames) {
-    if (frame.skippable) continue
-    try {
-      parts.push(zstdDecompressSync(buf.subarray(frame.start, frame.end)).toString('utf8'))
-    } catch {
-      // 单帧损坏时跳过该帧，不让一份日志坏掉整份报告。
-    }
-  }
-  return parts.join('\n')
-}
-
-/** 递归收集日志文件。 */
-export function collectLogs(target) {
-  if (!existsSync(target)) return []
-  const st = statSync(target)
-  if (st.isFile()) return LOG_SUFFIXES.some((s) => target.endsWith(s)) ? [target] : []
-  const out = []
-  for (const entry of readdirSync(target, { withFileTypes: true })) {
-    const full = path.join(target, entry.name)
-    if (entry.isDirectory()) out.push(...collectLogs(full))
-    else if (LOG_SUFFIXES.some((s) => entry.name.endsWith(s)) && !entry.name.includes('.bak-')) out.push(full)
-  }
-  return out.sort()
-}
-
-/**
- * 聚合反馈：按 (kind, entryId) 计数，保留最近时间与最多 3 条去重备注。
- * @param {string[]} files
- * @returns {{ groups: object[], scanned: number, events: number, unreadable: number }}
- */
-export function aggregate(files) {
-  const groups = new Map()
-  let events = 0
-  let unreadable = 0
-  for (const file of files) {
-    let text
-    try {
-      text = readLogText(file)
-    } catch {
-      unreadable++
-      continue
-    }
-    for (const line of text.split('\n')) {
-      if (!line.includes(FEEDBACK_TYPE)) continue
-      let event
-      try {
-        event = JSON.parse(line)
-      } catch {
-        unreadable++
-        continue
-      }
-      if (event?.type !== FEEDBACK_TYPE) continue
-      const data = event.data ?? {}
-      const kind = String(data.kind ?? 'other')
-      const entryId = data.entryId ? String(data.entryId) : '-'
-      const key = `${kind}|${entryId}`
-      const hit = groups.get(key) ?? { kind, entryId, count: 0, lastAt: null, notes: [], files: new Set() }
-      hit.count++
-      hit.files.add(path.basename(file))
-      const at = typeof data.at === 'string' ? data.at : null
-      if (at && (!hit.lastAt || at > hit.lastAt)) hit.lastAt = at
-      const note = String(data.note ?? '').trim().slice(0, 80)
-      if (note && !hit.notes.includes(note) && hit.notes.length < 3) hit.notes.push(note)
-      groups.set(key, hit)
-      events++
-    }
-  }
-  const list = [...groups.values()]
-    .map((g) => ({ ...g, files: [...g.files].sort() }))
-    .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind) || a.entryId.localeCompare(b.entryId))
-  return { groups: list, scanned: files.length, events, unreadable }
-}
+const CLI_SCAN_LIMITS = { maxFiles: 500, maxFileBytes: 2 * 1024 * 1024, maxTotalBytes: 64 * 1024 * 1024, maxDepth: 6 }
 
 /** 人可读表格。 */
 export function renderReport(result, limit = 20) {
@@ -132,14 +56,19 @@ function main(argv) {
   const limitAt = args.indexOf('--limit')
   const limit = limitAt === -1 ? 20 : Math.max(1, Number(args[limitAt + 1]) || 20)
   const targets = args.filter((a, i) => !a.startsWith('--') && (limitAt === -1 || i !== limitAt + 1))
-  const roots = targets.length ? targets : [path.join(homedir(), '.dsh')]
-  const files = roots.flatMap((r) => collectLogs(r))
-  const result = aggregate(files)
+  let roots = targets
+  if (!roots.length) {
+    const sessions = sessionsDir()
+    roots = existsSync(sessions) ? [sessions] : [path.join(path.dirname(sessions))]
+  }
+  const scan = scanLogs(roots, CLI_SCAN_LIMITS)
+  const result = aggregate(scan.files, { maxFileBytes: CLI_SCAN_LIMITS.maxFileBytes })
   if (args.includes('--json')) {
-    process.stdout.write(JSON.stringify({ ...result, roots }, null, 2) + '\n')
+    process.stdout.write(JSON.stringify({ ...result, roots, scan: { totalBytes: scan.totalBytes, truncated: scan.truncated } }, null, 2) + '\n')
     return 0
   }
   console.log(renderReport(result, limit))
+  if (scan.truncated) console.log(`注意：候选日志 ${scan.candidates} 份，按文件/字节预算仅扫描最新 ${scan.files.length} 份。`)
   return 0
 }
 

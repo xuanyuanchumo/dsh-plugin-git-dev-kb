@@ -2,12 +2,18 @@
   "manifestVersion": "0.15",
   "id": "dsh-plugin-git-dev-kb",
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "license": "MIT",
   "facets": {
     "host": {
       "entry": "lib/index.js",
       "apiVersion": "v1alpha1"
+    },
+    "client": {
+      "entry": "lib/client.js",
+      "platforms": [
+        "web"
+      ]
     }
   },
   "requires": {
@@ -28,13 +34,23 @@
       "name": "git-dev-kb.obs.data",
       "scope": "plugin-data-write",
       "reason": "NFR-OBS-01/02 本地可观测性：仅在用户目录 ~/.dsh/git-dev-kb/observability/ 写入脱敏的本地日志与统计；可经设置关闭，关闭后清理且零本地持久化；不写仓库、不写任意路径。"
+    },
+    {
+      "name": "git-dev-kb.web.routes",
+      "scope": "network-local",
+      "reason": "客户端面板只读本地数据接口：在宿主 webServer 注册 /api/git-dev-kb/* 本地路由，仅接受 GET 且经回环地址、Host 白名单、同源 Origin 校验与令牌桶限流；只读输出知识库/反馈/观测/GitHub 缓存，不写仓库与配置；ui.enabled=false 时返回停用。"
+    },
+    {
+      "name": "git-dev-kb.github.read",
+      "scope": "network-outbound",
+      "reason": "客户端 GitHub 标签可选匿名只读联网：仅 GET https://api.github.com 公开仓库、Release 与提交信息，不携带任何凭证；缓存 10 分钟并按需刷新，可设 ui.github=false 完全关闭，离线时 fail-soft 且不影响核心工具。"
     }
   ],
   "contributes": {
     "x-display": [
       {
         "title": "dsh-plugin-git-dev-kb",
-        "description": "团队 Git/GitHub 工程规范知识库与只读前置校验；可选提交门禁。离线、零运行时依赖、可溯源。",
+        "description": "团队 Git/GitHub 工程规范知识库、只读前置校验与可选提交门禁，附带本地可观测性及侧边栏客户端面板（知识检索、本地反馈/观测与 GitHub 项目信息）；核心工具离线、零运行时依赖、可溯源。",
         "locales": [
           "locale/zh.json",
           "locale/en.json"
@@ -64,7 +80,7 @@
           "generate",
           "feedback"
         ],
-        "shellPermission": "只读读取仓库文件；不写仓库、不联网；子进程仅用于只读 git 查询（rev-parse / log / diff / status，优先宿主 subprocess 服务，缺失时降级 node:child_process）。"
+        "shellPermission": "核心工具只读读取仓库文件，不写仓库、不联网；子进程仅用于只读 git 查询（rev-parse / log / diff / status，优先宿主 subprocess 服务，缺失时降级 node:child_process）。客户端 GitHub 展示受独立 network-outbound 权限约束：仅匿名 GET api.github.com，可关闭。"
       }
     ],
     "x-components": [
@@ -77,7 +93,11 @@
           "linux",
           "darwin"
         ],
-        "presentation": "单行配置：检索/校验/门禁/提示注入各带开关；门禁默认关闭，团队显式开启。",
+        "slots": [
+          "main",
+          "sidebar.panellist"
+        ],
+        "presentation": "左侧边栏入口（Git 开发知识库）→ 主面板三标签（知识库/反馈/GitHub）+ 单行配置开关（ui.enabled / ui.github / ui.repo）；核心工具验证与门禁开关独立，面板加载失败仅降级 UI。",
         "tools": [
           "gitkb_repo_scan",
           "gitkb_search",
@@ -88,7 +108,34 @@
           "gitkb_generate",
           "gitkb_feedback"
         ],
-        "notes": "单包单组件；关闭某能力即不挂载对应 effect。清单描述可能的能力与权限，不真正注册工具。"
+        "notes": "单包单组件；宿主侧工具与 webServer 路由独立挂载，关闭 ui.enabled 仅停用面板数据接口；客户端 bundle 通过宿主 ModuleLoader 加载并由 DocumentStyles 注入样式，缺失 slots/locale 服务时 fail-soft。清单描述可能的能力与权限，不真正注册工具。"
+      }
+    ],
+    "x-routes": [
+      {
+        "prefix": "/api/git-dev-kb",
+        "routes": [
+          {
+            "path": "/api/git-dev-kb/overview",
+            "method": "GET",
+            "name": "git-dev-kb.overview"
+          },
+          {
+            "path": "/api/git-dev-kb/kb/search",
+            "method": "GET",
+            "name": "git-dev-kb.kb.search"
+          },
+          {
+            "path": "/api/git-dev-kb/kb/entry",
+            "method": "GET",
+            "name": "git-dev-kb.kb.entry"
+          },
+          {
+            "path": "/api/git-dev-kb/github",
+            "method": "GET",
+            "name": "git-dev-kb.github"
+          }
+        ]
       }
     ]
   },

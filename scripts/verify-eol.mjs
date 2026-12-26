@@ -14,7 +14,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'coverage', '.tmp', '.dsh-sandbox'])
+// 本地工具工作目录（.dsh 运行时技能缓存、.cycles 迭代状态、data 论文索引等）不属于仓库内容，与 .dsh-sandbox 一样跳过。
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'coverage', '.tmp', '.dsh-sandbox', '.dsh', '.cycles', 'data'])
 const CRLF_EXT = new Set(['.bat', '.cmd'])
 const TEXT_EXT = new Set([
   '.js', '.mjs', '.cjs', '.json', '.md', '.yaml', '.yml', '.txt', '.html', '.css',

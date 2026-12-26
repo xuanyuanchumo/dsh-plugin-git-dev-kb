@@ -30,64 +30,15 @@ import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, copyFil
 import { constants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitZstdFrames } from '../lib/feedback/zstd.js'
+
+export { splitZstdFrames }
 
 const LOG_SUFFIXES = ['.jsonl.zstd', '.jsonl']
 const LEGACY_PREFIX = 'git-dev-kb/'
 const PLUGIN_PREFIX = 'plugin:'
 /** 帧内 checksum 与宿主写入口径一致（dsh-session-persistence-jsonl）。 */
 const CHECKSUM_OPTIONS = { params: { [constants.ZSTD_c_checksumFlag]: 1 } }
-
-/**
- * 按 zstd 帧结构切分拼接帧容器，不依赖流式解码（Node 的可读流不接受拼接帧）。
- * 末尾不完整/非法片段作为 tail 原样保留，避免把「撕裂尾帧」当成损坏。
- * @param {Buffer} buf - 整个日志文件内容。
- * @returns {{ frames: {start: number, end: number}[], tailStart: number }} 完整帧区间与尾部起点。
- */
-export function splitZstdFrames(buf) {
-  const frames = []
-  let off = 0
-  while (off + 4 <= buf.length) {
-    const magic = buf.readUInt32LE(off)
-    if (magic === 0xfd2fb528) {
-      let p = off + 4
-      const descriptor = buf[p++]
-      const fcsFlag = descriptor >> 6
-      const singleSegment = (descriptor >> 5) & 1
-      const hasChecksum = (descriptor >> 2) & 1
-      const dictFlag = descriptor & 3
-      if (!singleSegment) p += 1
-      p += [0, 1, 2, 4][dictFlag]
-      p += [singleSegment ? 1 : 0, 2, 4, 8][fcsFlag]
-      // 逐块前进：3 字节块头（last/type/size），RLE 块只占 1 字节数据。
-      for (;;) {
-        if (p + 3 > buf.length) return { frames, tailStart: off }
-        const header = buf[p] | (buf[p + 1] << 8) | (buf[p + 2] << 16)
-        p += 3
-        const last = header & 1
-        const type = (header >> 1) & 3
-        const size = header >> 3
-        p += type === 1 ? 1 : size
-        if (p > buf.length) return { frames, tailStart: off }
-        if (last) break
-      }
-      if (hasChecksum) p += 4
-      if (p > buf.length) return { frames, tailStart: off }
-      frames.push({ start: off, end: p })
-      off = p
-    } else if ((magic & 0xffffff00) === 0x184d2a00) {
-      // 可跳过帧（skippable frame）：8 字节头 + 负载长度。
-      if (off + 8 > buf.length) return { frames, tailStart: off }
-      const size = buf.readUInt32LE(off + 4)
-      const next = off + 8 + size
-      if (next > buf.length) return { frames, tailStart: off }
-      frames.push({ start: off, end: next, skippable: true })
-      off = next
-    } else {
-      return { frames, tailStart: off }
-    }
-  }
-  return { frames, tailStart: off }
-}
 
 /** 该事件是否需要迁移（旧命名空间 + 未标 ignorable）。 */
 export function needsRepair(event) {

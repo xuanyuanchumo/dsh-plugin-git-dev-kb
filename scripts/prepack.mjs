@@ -15,3 +15,7 @@ if (!existsSync(rebuild)) {
   process.exit(0)
 }
 execFileSync(process.execPath, [rebuild], { stdio: 'inherit', cwd: ROOT })
+const buildClient = path.join(ROOT, 'scripts', 'build-client.mjs')
+if (existsSync(buildClient)) {
+  execFileSync(process.execPath, [buildClient], { stdio: 'inherit', cwd: ROOT })
+}
