@@ -1,6 +1,6 @@
 # dsh-plugin-git-dev-kb
 
-Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + optional commit gate. A DSH (DeepSeek Harness / Cordis) content plugin: **offline, zero runtime dependencies, traceable**.
+Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + optional commit gate + read-only client panel. A DSH (DeepSeek Harness / Cordis) content plugin: **offline core, zero runtime dependencies, traceable**.
 
 ## Capabilities
 
@@ -12,7 +12,8 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_template`: nine templates (commit / PR / CODEOWNERS / CI / release notes / dependency update / release CI / PR labeler / dependency check).
 - `gitkb_generate`: turn the current change set into a commit message (with runnable split commands when too mixed), a four-section PR description, or a workflow skeleton; output is **validated before it is returned** and blocked when an error-level rule fails.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
-- 31 knowledge entries (commit, history, local hooks, branch naming, rulesets, PR, review, merge queue, CI, supply chain, dependency updates, release, npm trusted publishing, tag-driven release pipeline, DSH marketplace listing, line endings, ignore, large files, anti-patterns, code boundaries); each entry marks its basis with `authority` (`official`, `practice`, or `mixed`), and official/mixed entries carry official `sources` URLs, plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`). `engineering/code-boundaries` is explicitly marked `practice`: a 400-line hard cap (300-line warning) enforced by `npm run boundaries:check` (wired into `verify`), with modules split along domain/responsibility boundaries.
+- Client panel (since 0.16.0, FR-DSH-12): a DSH left-sidebar entry plus a main panel with three tabs — **Project KB** (stats, 220 ms debounced search, authority filter, entry cards and raw Markdown detail), **Feedback & Observability** (local feedback summary + observability stats), **GitHub repo info** (anonymous read-only public metadata: stars/forks/issues/releases/recent commits, degrading to an offline state when unreachable). Uses `ctx.locale` zh/en, host-managed styles via `meta.stylesheets` (HMR/unmount safe), responsive light/dark UI, HTTPS-only whitelisted external links and React-node-only Markdown rendering; the host exposes read-only `GET /api/git-dev-kb/{overview,kb/search,kb/entry,github}` via `webServer` (loopback + same-origin + token-bucket rate limit + security headers); `ui.enabled` / `ui.github` / `ui.repo` are configurable and `ui.github=false` makes zero outbound calls.
+- 32 knowledge entries (commit, history, local hooks, branch naming, rulesets, PR, review, merge queue, CI, supply chain, dependency updates, release, npm trusted publishing, tag-driven release pipeline, DSH marketplace listing, line endings, ignore, large files, anti-patterns, code boundaries, DSH client panel); each entry marks its basis with `authority` (`official`, `practice`, or `mixed`), and official/mixed entries carry official `sources` URLs, plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`). `engineering/code-boundaries` is explicitly marked `practice`: a 400-line hard cap (300-line warning) enforced by `npm run boundaries:check` (wired into `verify`; only the generated `lib/client.js` with its builder marker is precisely exempt); `engineering/dsh-client-panel` is `official`, summarizing DSH official docs on client panels, slots, managed styles and read-only routes.
 - Skill `git-dev-kb` (narrowed description; minimal intent-based call path: direct search for pure Q&A, no duplicate `gitkb_check` after untouched `gitkb_generate` output), 10 `/gitkb-*` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
@@ -20,13 +21,13 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - Branch name generator: `/gitkb-branch <type> <ABC-123|1.4.0> [slug]` follows the active flow, resolves name conflicts, and prints `git switch -c`.
 - Release traceability: `npm run changelog:rules -- --since <prev>` lists affected rule_ids and migration hints; `--check` fails on omissions.
 - Custom rules: `custom.rules[]` in `.dsh/git-dev-kb.yml` declares `X-001…X-999` (regex + fixed fields, no script execution); invalid rules are skipped individually and rules run through check and the gate.
-- Host forward compatibility: `engines.dsh` and host peers carry **no upper bound**; peer ranges add explicit `||` prerelease branches for verified host tuples (node-semver's matching-tuple prerelease rule); 10 capabilities are probed at mount time, missing ones degrade in place, and `/gitkb-status` prints `host=… caps=…`.
+- Host forward compatibility: `engines.dsh` and host peers carry **no upper bound**; peer ranges add explicit `||` prerelease branches for verified host tuples (node-semver's matching-tuple prerelease rule); 11 capabilities (including `webServer`) are probed at mount time, missing ones degrade in place, and `/gitkb-status` prints `host=… caps=…`.
 - Real-host smoke: `npm run host:smoke` installs into a throwaway profile, asserts exactly one mount layer and matching versions, then validates 14 output branches of the installed copy's 8 tools as lossless JSON (guarding against `INVALID_TOOL_OUTPUT`) before cleaning up; it SKIPs explicitly when no dsh CLI is present.
 - Optional commit gate (off by default, fail-open) with per-command-type `gate.targets`; violations delegate to host approval via the official `ask` decision.
 - Settings form: tunable `.volatile()` config fields projected by the host settings service, effective on save.
 - Input and symlink boundaries: oversized query (>1000 chars), check content (>512 KiB) and feedback note (>500 chars) return `GITKB_4003` (counted in `invalidArgs`, raw text never logged); config files, `.git` and `.github/workflows` that are symlinks or resolve outside the allowed root are rejected or skipped, never reading files outside the repository.
 - Local observability (since 0.10.0, NFR-OBS-01/02/03): redacted local logs (search keywords, hit entry IDs, check results, gate decisions, exceptions) and per-day stats (searches, empty searches `emptySearches`, pass rate, stale hit ratio, top violations, degraded and invalid-argument `invalidArgs` counts) are written only to `~/.dsh/git-dev-kb/observability/`, kept for 30 days by default (`observability.retentionDays`, 1–365); inspect or clear via `/gitkb-observability [status|stats|clean]`, `npm run obs:report`, `npm run obs:clear`. With `observability.enabled=false`, nothing is written, nothing is created, and existing observability data is purged (zero local persistence). Local only, never reported, never networked.
-- Least privilege: the manifest declares only `filesystem-read` (read-only repo/templates) plus scoped `plugin-data-write` (only the user-owned observability directory above); no repo writes, no host config writes, no credential access.
+- Least privilege: the manifest whitelists four scopes — `filesystem-read` (read-only repo/templates), scoped `plugin-data-write` (only the user-owned observability directory above), `network-local` (loopback + same-origin GET `/api/git-dev-kb` read-only routes only) and `network-outbound` (anonymous read-only GETs to `api.github.com` public metadata only, no credentials ever, disable with `ui.github=false`); no repo writes, no host config writes, no credential access.
 
 ## Installation
 
@@ -65,6 +66,10 @@ Plugin config lives in the profile `cordis.patch.yml` (override by id; upgrades 
     observability:
       enabled: true      # false disables local logs/stats and purges existing observability data
       retentionDays: 30  # 1-365, pruned by UTC day
+    ui:
+      enabled: true      # false disables the sidebar panel entry and /api/git-dev-kb routes (503 ui_disabled)
+      github: true       # false stops anonymous read-only api.github.com access; the panel shows disabled
+      repo: ""           # optional owner/repo or GitHub URL; empty falls back to package.json.repository
 ```
 
 Full fields and defaults: the Schemastery schema in `lib/config.js` and the detailed design doc.
@@ -73,8 +78,10 @@ Full fields and defaults: the Schemastery schema in `lib/config.js` and the deta
 
 ```
 npm run rebuild-index
-npm run verify
-npm run smoke
+npm run verify             # 16 gates including client bundle drift, tests, offline smoke and schema budget
+npm run build:client       # zero-dependency bundle client/src/*.cjs + styles -> lib/client.js (--check for drift)
+npm run boundaries:check   # 400-line hard cap / 300 warning over lib/ scripts/ tests/ client/ (only marked lib/client.js exempt)
+npm run smoke              # offline smoke: 88 checks incl. read-only panel route, client bundle and manifest
 npm run kb:coverage        # regenerate builtin/team coverage report + six-layer counts
 npm run kb:rules           # regenerate the rule-to-facility consistency graph
 npm run feedback:report    # aggregate gitkb_feedback records across session logs

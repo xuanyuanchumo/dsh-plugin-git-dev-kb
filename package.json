@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-git-dev-kb",
-  "version": "0.15.0",
-  "description": "DSH 插件：团队 Git/GitHub 工程规范知识库 + 只读前置校验 + 可选提交门禁。离线、零运行时依赖、可溯源。",
+  "version": "0.16.0",
+  "description": "DSH 插件：团队 Git/GitHub 工程规范知识库 + 只读前置校验 + 可选提交门禁 + 本地可观测性与侧边栏客户端面板（知识检索、本地反馈与 GitHub 项目信息）。核心工具离线、零运行时依赖、可溯源。",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -23,16 +23,29 @@
     "./kb-search": {
       "default": "./lib/kb-search.js"
     },
+    "./client": {
+      "default": "./lib/client.js"
+    },
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
     }
   },
   "files": [
     "lib",
+    "client",
     "skills",
     "kb",
     "rules",
@@ -65,6 +78,8 @@
     "version:bump": "node scripts/sync-version.mjs --bump",
     "verify:eol": "node scripts/verify-eol.mjs",
     "boundaries:check": "node scripts/check-boundaries.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "verify:client": "node scripts/build-client.mjs --check",
     "docs:check": "node scripts/check-docs.mjs",
     "docs:trace": "node scripts/check-trace.mjs",
     "install:check": "node scripts/check-install.mjs",
@@ -73,7 +88,7 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "smoke": "node scripts/smoke.mjs",
     "host:smoke": "node scripts/host-smoke.mjs",
-    "verify": "node scripts/rebuild-index.mjs && node scripts/kb-coverage.mjs --check && node scripts/kb-rule-graph.mjs --check && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/check-trace.mjs && node scripts/check-install.mjs && node scripts/verify-eol.mjs && node scripts/check-boundaries.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/smoke.mjs && node scripts/measure-schemas.mjs",
+    "verify": "node scripts/rebuild-index.mjs && node scripts/kb-coverage.mjs --check && node scripts/kb-rule-graph.mjs --check && node scripts/selfcheck.mjs && node scripts/lint-kb.mjs && node scripts/build-client.mjs --check && node scripts/validate-manifest.mjs && node scripts/sync-version.mjs --check && node scripts/check-docs.mjs && node scripts/check-trace.mjs && node scripts/check-install.mjs && node scripts/verify-eol.mjs && node scripts/check-boundaries.mjs && node --test \"tests/**/*.test.mjs\" && node scripts/smoke.mjs && node scripts/measure-schemas.mjs",
     "prepack": "node scripts/prepack.mjs",
     "prepublishOnly": "node scripts/check-release.mjs",
     "changelog:rules": "node scripts/changelog-rules.mjs"

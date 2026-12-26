@@ -60,4 +60,8 @@
 - 核心：`builtin/engineering/code-boundaries.md`（400 行硬上限 / 300 行预警线、按领域与职责拆分、薄门面保持公共 API、禁止 `utils.js` 杂物间与机械切分）
 - 扩展：`builtin/ci/actions-permissions.md`（CI 门禁落地）、`builtin/pr/review-checklist.md`（评审清单）
 
+## 15. DSH 客户端面板与只读接口
+- 核心：`builtin/engineering/dsh-client-panel.md`（官方：`dsh.client` / `exports["./client"]`、`window.__ModuleLoader__.load` 与 `meta.stylesheets`、`sidebar.panellist` + `main` 插槽与 disposer、`ctx.locale`、`webServer` 只读路由与回环/同源/限流守卫）
+- 扩展：`builtin/release/dsh-plugin-marketplace.md`（市场收录前置 `dsh.bundle`）、`builtin/engineering/code-boundaries.md`（客户端源码按职责拆分与生成物豁免）、`builtin/security/supply-chain.md`（发布闭包与校验和）
+
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。

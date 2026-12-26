@@ -47,7 +47,7 @@ const TOOL_NAMES = ['gitkb_search', 'gitkb_read', 'gitkb_check', 'gitkb_repo_sca
 
 /** 假 harness：默认提供全部能力；overrides 用来逐项拆除。 */
 function makeCtx(overrides = {}) {
-  const reg = { tools: {}, skills: [], commands: [], sections: [], listeners: {}, settings: 0, warns: [] }
+  const reg = { tools: {}, skills: [], commands: [], sections: [], listeners: {}, settings: 0, warns: [], webRoutes: [], webUnregistered: 0 }
   const ctx = {
     hostVersion: '0.2.2-rc.1',
     logger: { info: () => {}, warn: (m) => reg.warns.push(String(m)) },
@@ -60,23 +60,29 @@ function makeCtx(overrides = {}) {
     effect: (fn) => fn(),
     subprocess: { spawn: () => ({}) },
     jobs: { schedule: () => ({}) },
+    webServer: {
+      register: (def) => {
+        reg.webRoutes.push(def)
+        return () => { reg.webUnregistered++ }
+      },
+    },
     ...overrides,
   }
   ctx.get = overrides.get ?? ((name) => ctx[name])
   return { ctx, reg }
 }
 
-test('能力探测：完整宿主 → 10/10 无缺失', () => {
+test('能力探测：完整宿主 → 11/11 无缺失', () => {
   const { ctx } = makeCtx()
   const probe = probeHost(ctx)
   assert.deepEqual(probe.missing, [])
-  assert.equal(probe.available, 10)
-  assert.equal(probe.total, 10)
-  assert.equal(probe.text, 'caps=10/10')
+  assert.equal(probe.available, 11)
+  assert.equal(probe.total, 11)
+  assert.equal(probe.text, 'caps=11/11')
   assert.equal(schemaState().degraded, false)
 })
 
-test('完整宿主：apply 注册八工具/十命令/技能/提示段/设置页/门禁，并把探测写进状态', async () => {
+test('完整宿主：apply 注册八工具/十命令/技能/提示段/设置页/门禁/面板路由，并把探测写进状态', async () => {
   const { ctx, reg } = makeCtx()
   await apply(ctx, {})
   assert.ok(TOOL_NAMES.every((n) => reg.tools[n]), '八工具注册齐全')
@@ -85,6 +91,11 @@ test('完整宿主：apply 注册八工具/十命令/技能/提示段/设置页/
   assert.ok(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'))
   assert.equal(reg.settings, 1)
   assert.equal(typeof reg.listeners['tools/pre-execute'], 'function')
+  assert.equal(reg.webRoutes.length, 1, '注册一个客户端面板只读路由前缀')
+  assert.equal(reg.webRoutes[0].kind, 'prefix')
+  assert.equal(reg.webRoutes[0].path, '/api/git-dev-kb')
+  assert.equal(reg.webRoutes[0].auth, 'anonymous')
+  assert.equal(typeof reg.webRoutes[0].handler, 'function')
   const probe = readHostProbe()
   assert.ok(probe && probe.version === '0.2.2-rc.1' && probe.missing.length === 0)
 })
@@ -95,7 +106,28 @@ test('/gitkb-status 暴露宿主与能力：host=… caps=…', async () => {
   const status = reg.commands.find((c) => c.name === 'gitkb-status')
   assert.ok(status, '存在 gitkb-status 命令')
   const out = await status.handler({ rawInput: '', cwd: root })
-  assert.match(out.text, /host=0\.2\.2-rc\.1 caps=10\/10/)
+  assert.match(out.text, /host=0\.2\.2-rc\.1 caps=11\/11/)
+})
+
+test('webServer 缺失：仅降级面板路由，工具/命令照常挂载且不抛', async () => {
+  const { ctx, reg } = makeCtx({ webServer: undefined })
+  await apply(ctx, {})
+  assert.ok(TOOL_NAMES.every((n) => reg.tools[n]))
+  assert.equal(reg.commands.length, 10)
+  assert.equal(reg.webRoutes.length, 0)
+  const probe = readHostProbe()
+  assert.ok(probe.missing.includes('webServer'))
+  assert.equal(probe.available, 10)
+})
+
+test('webServer.register 改签名抛错：单点 WARN，其余面不受影响', async () => {
+  const { ctx, reg } = makeCtx({
+    webServer: { register: () => { throw new TypeError('register is not a function') } },
+  })
+  await apply(ctx, {})
+  assert.ok(TOOL_NAMES.every((n) => reg.tools[n]))
+  assert.equal(reg.commands.length, 10)
+  assert.ok(reg.warns.some((w) => w.includes('客户端面板数据接口') && w.includes('注册失败')))
 })
 
 test('最小宿主（只有 get/effect）：apply 不抛，只降级，不注册任何面', async () => {

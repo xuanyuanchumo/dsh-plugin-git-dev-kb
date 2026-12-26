@@ -16,6 +16,11 @@ for (const field of ['type', 'main', 'license']) {
 }
 if (pkg.type !== 'module') errors.push('package.json.type 必须为 module')
 if (!pkg.dsh?.bundle?.patch) errors.push('package.json 缺少 dsh.bundle.patch')
+if (pkg.dsh?.client?.platform !== 'web') errors.push('package.json 缺少 dsh.client.platform=web')
+const clientExport = pkg.exports?.['./client']
+if (typeof (typeof clientExport === 'string' ? clientExport : clientExport?.default) !== 'string') {
+  errors.push('package.json 缺少 exports["./client"]')
+}
 if (!pkg.engines?.dsh) errors.push('package.json 缺少 engines.dsh')
 if (!pkg.engines?.node) errors.push('package.json 缺少 engines.node')
 if ((pkg.keywords ?? []).length < 3) errors.push('keywords 至少 3 个')
@@ -45,6 +50,9 @@ const mustExist = [
   'docs/01-需求/附录-边界与合规.md', 'docs/01-需求/附录-工程与落地.md', 'docs/01-需求/需求追溯矩阵.md', 'docs/02-总体设计/总体设计.md', 'docs/03-详细设计/详细设计.md',
   'docs/05-测试/测试与验收.md', 'scripts/check-trace.mjs', 'scripts/smoke.mjs', 'scripts/check-install.mjs', 'scripts/repair-session-log.mjs',
   'scripts/kb-coverage.mjs', 'scripts/kb-rule-graph.mjs', 'scripts/feedback-report.mjs',
+  'scripts/build-client.mjs', 'lib/client.js', 'client/src/index.cjs', 'client/styles/panel.css',
+  'lib/web/mount.js', 'lib/web/routes.js', 'lib/web/guard.js', 'lib/web/kb.js', 'lib/web/github.js', 'lib/web/overview.js',
+  'lib/feedback/aggregate.js', 'lib/feedback/reader.js', 'lib/feedback/zstd.js',
   'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md',
 ]
 for (const rel of mustExist) {

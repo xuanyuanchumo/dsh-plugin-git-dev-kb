@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.15.0
+version: 0.16.0
 updated: 2026-12-26
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.16.0 复核
+
+本轮新增官方规范条目 `kb/builtin/engineering/dsh-client-panel.md`（id `engineering/dsh-client-panel`，`authority: official`；知识条目 31→32，规则与检查器保持 44 条不变），来源为 DSH 官方仓库 `deepseek-ai/deepseek-harness` 公开文档（四项 URL 已逐个 HTTP HEAD 核对返回 200）：`docs/subsystems/client-modules.zh.md`（`dsh.client` / `exports["./client"]` / `window.__ModuleLoader__.load` / `meta.stylesheets` 宿主托管样式与 HMR）、`docs/subsystems/slots.zh.md`（`ctx.slots.inject` / `register`、`sidebar.panellist` 与 `main` 插槽及 disposer）、`docs/subsystems/web-server.zh.md`（`webServer.register({ kind: 'prefix', path, auth, handler })` 与清理）、`docs/defensive-patterns/remote-and-api.zh.md`（远程/出站最小暴露与自守卫）。同时更新 `engineering/code-boundaries` 至 1.1.0：扫描范围扩至 `client/` 的 `.cjs/.css`，行数豁免仅限带生成器首行标记的 `lib/client.js`。**依据归属说明**：客户端插槽名、加载器契约、`meta.stylesheets` 与 `webServer` 路由形态来自上述官方文档（`authority: official`）；`client/src/*.cjs` 纯 CJS 模块划分、零依赖打包器、迷你 React 渲染测试、GitHub 缓存/错误分类/离线降级与令牌桶守卫细节是本项目工程实现（正文「工程实践」段明确区分，不冒充官方强制）。未复制官方或社区代码/文档正文；社区插件 `dsh-plugin-anicgate` 仅用于核对公开清单与加载器形态，未复制其代码。详细实现见[详细设计 §24](../03-详细设计/详细设计.md)。
 
 ## 0.15.0 复核
 

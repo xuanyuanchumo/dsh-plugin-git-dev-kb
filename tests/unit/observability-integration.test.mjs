@@ -157,7 +157,7 @@ test('CLI：observability-report.mjs 只读报表 --json 与 --clear 清理', (t
   assert.equal(existsSync(dir), false)
 })
 
-test('清单权限：新增受限 plugin-data-write（仅 observability 自有数据目录），无通用写/网络/凭证', () => {
+test('清单权限：白名单最小权限（只读 + 受限 observability 写入 + /api/git-dev-kb 本地只读路由 + 匿名只读 GitHub，可关闭）', () => {
   const manifest = JSON.parse(readFileSync(path.join(ROOT, 'dsh-plugin.json'), 'utf8'))
   const perms = manifest.permissions ?? []
   assert.ok(perms.some((p) => p.scope === 'filesystem-read' && p.reason))
@@ -165,8 +165,22 @@ test('清单权限：新增受限 plugin-data-write（仅 observability 自有�
   assert.equal(writePerms.length, 1)
   assert.equal(writePerms[0].scope, 'plugin-data-write')
   assert.match(writePerms[0].reason, /observability/)
+  const allowed = new Set(['filesystem-read', 'plugin-data-write', 'network-local', 'network-outbound'])
   for (const p of perms) {
     assert.ok(p.name && p.scope && p.reason)
-    assert.ok(!/network|credential/i.test(p.scope))
+    assert.ok(allowed.has(p.scope), `未在白名单内的权限 scope=${p.scope}`)
+    assert.ok(!/credential/i.test(p.scope), '不得申请凭证权限')
   }
+  const local = perms.find((p) => p.scope === 'network-local')
+  assert.ok(local)
+  assert.match(local.reason, /\/api\/git-dev-kb/)
+  assert.match(local.reason, /回环|loopback/i)
+  assert.match(local.reason, /同源|same-origin/i)
+  assert.match(local.reason, /GET/)
+  const outbound = perms.find((p) => p.scope === 'network-outbound')
+  assert.ok(outbound)
+  assert.match(outbound.reason, /api\.github\.com/)
+  assert.match(outbound.reason, /GET/)
+  assert.match(outbound.reason, /不携带任何凭证|无凭证/)
+  assert.match(outbound.reason, /ui\.github=false|可关闭/)
 })

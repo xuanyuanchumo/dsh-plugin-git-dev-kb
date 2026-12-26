@@ -48,7 +48,7 @@ const { clearScanCache } = await import('../lib/scan/repo.js')
 
 // ── 假 harness ─────────────────────────────────────────────────
 function makeCtx(overrides = {}) {
-  const reg = { tools: {}, skills: [], commands: [], sections: [], listeners: {}, settings: 0, warns: [] }
+  const reg = { tools: {}, skills: [], commands: [], sections: [], listeners: {}, settings: 0, warns: [], webRoutes: [] }
   const ctx = {
     hostVersion: '0.2.2-rc.1',
     logger: { info: () => {}, warn: (m) => reg.warns.push(String(m)) },
@@ -59,6 +59,7 @@ function makeCtx(overrides = {}) {
     settings: { configure: () => { reg.settings++; return () => {} } },
     on: (event, fn) => { reg.listeners[event] = fn; return () => {} },
     effect: (fn) => fn(),
+    webServer: { register: (def) => { reg.webRoutes.push(def); return () => {} } },
     ...overrides,
   }
   // 真实 Cordis 宿主经 ctx.get(name) 解析服务；假 harness 提供同形 get，
@@ -82,6 +83,15 @@ check(generated.kind === 'success' && /feature\/ABC-123-login-refresh/.test(gene
 check(reg.sections.some((s) => s.name === 'git-dev-kb:hard-rules'), '硬规则提示段注册')
 check(typeof reg.listeners['tools/pre-execute'] === 'function', '门禁 waterfall 监听器挂载')
 check(reg.settings === 1, 'settings.configure 注册（volatile 表单投影）')
+check(reg.webRoutes.length === 1 && reg.webRoutes[0].path === '/api/git-dev-kb' && reg.webRoutes[0].kind === 'prefix', '客户端面板只读路由挂载 /api/git-dev-kb')
+const panelReq = { method: 'GET', url: '/api/git-dev-kb/overview', headers: { host: '127.0.0.1:3000', 'sec-fetch-site': 'same-origin' }, socket: { remoteAddress: '127.0.0.1' } }
+const panelRes = { writableEnded: false, headersSent: false, status: 0, headers: {}, body: null, writeHead(s, h) { this.status = s; this.headers = h; this.headersSent = true }, end(buf) { this.body = JSON.parse(Buffer.from(buf).toString('utf8')); this.writableEnded = true } }
+await reg.webRoutes[0].handler(panelReq, panelRes)
+check(panelRes.status === 200 && panelRes.body?.ok === true && panelRes.body.data.kb.entries > 0 && panelRes.headers['cache-control'] === 'no-store', '面板 overview 路由返回知识库统计与 no-store 安全头')
+const clientBundle = readFileSync(join(root, 'lib', 'client.js'), 'utf8')
+check(clientBundle.includes('window.__ModuleLoader__.load') && clientBundle.includes("name: 'sidebar.panellist'") && clientBundle.includes('stylesheets'), '客户端 bundle 注册侧栏/主面板插槽与官方 stylesheets 元数据')
+const pkgMeta = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+check(pkgMeta.dsh?.client?.platform === 'web' && pkgMeta.exports?.['./client']?.default === './lib/client.js', 'package.json dsh.client 与 exports["./client"] 配置完整')
 
 // ── 开关独立 ───────────────────────────────────────────────────
 const off = makeCtx()

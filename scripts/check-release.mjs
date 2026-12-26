@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tools } from '../lib/tools.js'
+import { buildClientBundle } from './build-client.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
@@ -121,6 +122,24 @@ else if (existsSync(sourcePath)) {
 const declared = (manifest.contributes?.['x-tool-namespaces'] ?? []).flatMap((n) => (n.tools ?? []).map((t) => n.publicPrefix + t))
 if (JSON.stringify([...declared].sort()) !== JSON.stringify(tools.map((t) => t.name).sort())) errors.push('清单工具集与运行时不一致')
 
+// ── 客户端面板发布闭包：facets.client / exports["./client"] / lib/client.js 与源码构建一致 ──
+const clientEntry = manifest.facets?.client?.entry
+const clientExport = pkg.exports?.['./client']
+const clientExportTarget = typeof clientExport === 'string' ? clientExport : clientExport?.default
+if (!clientEntry || !existsSync(path.join(ROOT, clientEntry))) errors.push('缺少 facets.client.entry 或其产物 lib/client.js')
+if (!clientExportTarget || !clientEntry || path.normalize(clientExportTarget) !== path.normalize(`./${clientEntry}`)) {
+  errors.push('package.json exports["./client"] 与 facets.client.entry 不一致')
+}
+if (clientEntry && existsSync(path.join(ROOT, clientEntry))) {
+  try {
+    const { bundle } = buildClientBundle()
+    const current = readFileSync(path.join(ROOT, clientEntry), 'utf8')
+    if (current !== bundle) errors.push(`${clientEntry} 与 client/src 源码不一致（先运行 node scripts/build-client.mjs）`)
+  } catch (err) {
+    errors.push(`客户端 bundle 校验失败：${err?.message ?? err}`)
+  }
+}
+
 if (errors.length) {
   console.error('check-release 失败:\n' + errors.map((e) => '  - ' + e).join('\n'))
   process.exit(1)
@@ -128,7 +147,7 @@ if (errors.length) {
 
 // 生成 SHA256SUMS（顶层权威产物）
 const sums = []
-for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/COVERAGE.md', 'kb/RULE-GRAPH.md', 'kb/meta/search-index.json', 'kb/meta/coverage.json', 'kb/meta/rule-graph.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
+for (const rel of ['package.json', 'dsh-plugin.json', 'cordis.patch.yml', 'lib/client.js', 'README.md', 'LICENSE', 'NOTICE', 'kb/INDEX.md', 'kb/COVERAGE.md', 'kb/RULE-GRAPH.md', 'kb/meta/search-index.json', 'kb/meta/coverage.json', 'kb/meta/rule-graph.json', 'kb/meta/rules.json', 'kb/meta/source.json', 'rules/registry.yaml']) {
   const p = path.join(ROOT, rel)
   if (existsSync(p)) sums.push(`${createHash('sha256').update(readFileSync(p)).digest('hex')}  ${rel}`)
 }

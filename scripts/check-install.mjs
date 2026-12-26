@@ -60,6 +60,14 @@ ok(files.includes(entryDir), `files 必须含入口目录 ${entryDir}`)
 ok(files.includes('cordis.patch.yml'), 'files 必须含 cordis.patch.yml')
 ok(files.includes('locale'), 'files 必须含 locale（清单 x-display 引用）')
 ok(files.includes('scripts'), 'files 建议含 scripts（安装后 selfcheck/smoke 可用）')
+ok(files.includes('client'), 'files 必须含 client（面板源码与样式，便于审计与重建 lib/client.js）')
+ok(pkg.dsh?.client?.platform === 'web', 'package.json 缺 dsh.client.platform=web（客户端面板不会被宿主加载）')
+const clientEntryRel = manifest.facets?.client?.entry
+ok(typeof clientEntryRel === 'string' && existsSync(path.join(ROOT, clientEntryRel)), `客户端入口不存在: ${clientEntryRel}`)
+const clientExport = pkg.exports?.['./client']
+const clientExportTarget = typeof clientExport === 'string' ? clientExport : clientExport?.default
+ok(typeof clientExportTarget === 'string' && clientEntryRel && path.normalize(clientExportTarget) === path.normalize(`./${clientEntryRel}`), 'package.json exports["./client"] 必须指向 facets.client.entry')
+ok((manifest.facets?.client?.platforms ?? []).includes('web'), 'facets.client.platforms 必须含 web')
 
 // ── 4. 兼容闸门：engines.dsh 只设下限、不设上界（FR-DSH-11）────
 // 官方口径（plugin-market.md）：engines.dsh 缺省表示任意版本；宿主安装时二次检查。
@@ -116,7 +124,7 @@ for (const [key, v] of [
 const probePath = path.join(ROOT, 'lib/host-probe.js')
 ok(existsSync(probePath), '缺 lib/host-probe.js（无上界策略必须配能力探测）')
 const probeSrc = existsSync(probePath) ? readFileSync(probePath, 'utf8') : ''
-for (const cap of ['effect', 'on', 'tools', 'skills', 'commands', 'systemPrompt', 'settings', 'subprocess', 'jobs', 'logger']) {
+for (const cap of ['effect', 'on', 'tools', 'skills', 'commands', 'systemPrompt', 'settings', 'subprocess', 'jobs', 'logger', 'webServer']) {
   ok(probeSrc.includes(`${cap}:`), `host-probe 未探测能力 ${cap}`)
 }
 ok(existsSync(path.join(ROOT, 'tests', 'unit', 'host-matrix.test.mjs')), '缺 tests/unit/host-matrix.test.mjs（降级矩阵测试）')
