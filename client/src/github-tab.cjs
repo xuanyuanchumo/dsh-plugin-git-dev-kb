@@ -52,20 +52,23 @@ function createGithubTab(React, deps) {
         h('div', { className: 'gitkb-badges' }, topics.map((topic) => h(Badge, { key: topic, tone: 'neutral' }, topic)))) : null)
   }
 
-  function ReleasesCard({ releases, t, h, Icon, Badge, Card, format, locale }) {
+  function ReleasesCard({ releases, latestTag, t, h, Icon, Badge, Card, format, locale }) {
     const list = Array.isArray(releases) ? releases : []
     return h(Card, { className: 'gitkb-side-card' },
       h('h3', { className: 'gitkb-card-title' }, h(Icon, { name: 'tag', size: 16 }), t('github.release.title')),
       list.length === 0 ? h('div', { className: 'gitkb-inline-note' }, t('github.release.none')) : null,
-      h('div', { className: 'gitkb-release-list' }, list.map((rel, i) => h('div', { key: rel.tag, className: 'gitkb-release-item' },
-        h('div', { className: 'gitkb-release-head' },
-          h('strong', { className: 'gitkb-release-tag' }, rel.tag),
-          rel.prerelease ? h(Badge, { tone: 'warn' }, t('github.release.prerelease')) : null,
-          i === 0 ? h(Badge, { tone: 'success' }, 'latest') : null),
-        h('div', { className: 'gitkb-release-name' }, rel.name),
-        h('div', { className: 'gitkb-release-foot' },
-          h('span', null, format.formatDate(rel.publishedAt, locale)),
-          h(GithubLinkRow, { href: rel.htmlUrl, t, h, Icon }))))))
+      h('div', { className: 'gitkb-release-list' }, list.map((rel) => {
+        const isLatest = !rel.prerelease && Boolean(latestTag) && rel.tag === latestTag
+        return h('div', { key: rel.tag, className: 'gitkb-release-item' },
+          h('div', { className: 'gitkb-release-head' },
+            h('strong', { className: 'gitkb-release-tag' }, rel.tag),
+            rel.prerelease ? h(Badge, { tone: 'warn' }, t('github.release.prerelease')) : null,
+            isLatest ? h(Badge, { tone: 'success' }, 'latest') : null),
+          h('div', { className: 'gitkb-release-name' }, rel.name),
+          h('div', { className: 'gitkb-release-foot' },
+            h('span', null, format.formatDate(rel.publishedAt, locale)),
+            h(GithubLinkRow, { href: rel.htmlUrl, t, h, Icon })))
+      })))
   }
 
   function GithubLinkRow({ href, t, h, Icon }) {
@@ -184,7 +187,7 @@ function createGithubTab(React, deps) {
       h(RepoStats, { repo, t, h, Icon, format }),
       h(RepoMeta, { repo, t, h, Icon, Badge, format, locale }),
       h('div', { className: 'gitkb-two-col' },
-        h(ReleasesCard, { releases: data.data?.releases, t, h, Icon, Badge, Card, format, locale }),
+        h(ReleasesCard, { releases: data.data?.releases, latestTag: data.data?.latestRelease?.tag, t, h, Icon, Badge, Card, format, locale }),
         h(CommitsCard, { commits: data.data?.commits, t, h, Icon, Card, format, locale })),
       h('p', { className: 'gitkb-footnote' }, t('github.hero.desc')))
   }

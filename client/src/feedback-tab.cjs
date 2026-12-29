@@ -14,14 +14,14 @@ function createFeedbackTab(React, deps) {
         h('div', null,
           h('h2', { className: 'gitkb-section-title' }, h(Icon, { name: 'activity', size: 16 }), t('feedback.obs.title')),
           h('p', { className: 'gitkb-section-desc' }, t('feedback.obs.desc', { days: obs?.windowDays ?? 30 }))),
-        h(Badge, { tone: obs?.enabled ? 'success' : 'neutral' }, obs?.enabled ? 'on' : 'off')),
+        h(Badge, { tone: obs?.enabled ? 'success' : 'neutral' }, t(obs?.enabled ? 'status.on' : 'status.off'))),
       !obs?.enabled ? h('div', { className: 'gitkb-inline-note' }, t('feedback.obs.off')) : null,
       obs?.enabled && !active ? h('div', { className: 'gitkb-inline-note' }, t('feedback.obs.empty')) : null,
       obs?.enabled && active ? h('div', { className: 'gitkb-obs-grid' },
         h('div', { className: 'gitkb-obs-cell' },
           h('span', { className: 'gitkb-obs-label' }, t('feedback.obs.searches')),
           h('strong', { className: 'gitkb-obs-num' }, format.formatNumber(obs.searches)),
-          h('span', { className: 'gitkb-obs-sub' }, `empty ${format.formatNumber(obs.emptySearches)} · hits ${format.formatNumber(obs.hits)}`)),
+          h('span', { className: 'gitkb-obs-sub' }, t('feedback.obs.emptyStat', { empty: format.formatNumber(obs.emptySearches), hits: format.formatNumber(obs.hits) }))),
         h('div', { className: 'gitkb-obs-cell' },
           h('span', { className: 'gitkb-obs-label' }, t('feedback.obs.checks')),
           h('strong', { className: 'gitkb-obs-num' }, format.formatNumber(obs.checks)),
@@ -29,15 +29,15 @@ function createFeedbackTab(React, deps) {
         h('div', { className: 'gitkb-obs-cell' },
           h('span', { className: 'gitkb-obs-label' }, t('feedback.obs.gates')),
           h('strong', { className: 'gitkb-obs-num' }, format.formatNumber(gateTotal)),
-          h('span', { className: 'gitkb-obs-sub' }, `pass ${gates.pass ?? 0} · ask ${gates.ask ?? 0} · fail-open ${gates.failOpen ?? 0} · fail-closed ${gates.failClosed ?? 0}`)),
+          h('span', { className: 'gitkb-obs-sub' }, t('feedback.obs.gateStat', { pass: gates.pass ?? 0, ask: gates.ask ?? 0, failOpen: gates.failOpen ?? 0, failClosed: gates.failClosed ?? 0 }))),
         h('div', { className: 'gitkb-obs-cell' },
           h('span', { className: 'gitkb-obs-label' }, t('feedback.obs.exceptions')),
           h('strong', { className: 'gitkb-obs-num' }, format.formatNumber(obs.exceptions)),
-          h('span', { className: 'gitkb-obs-sub' }, `degraded ${format.formatNumber(obs.degraded)}`)),
+          h('span', { className: 'gitkb-obs-sub' }, t('feedback.obs.degradedStat', { degraded: format.formatNumber(obs.degraded) }))),
         h('div', { className: 'gitkb-obs-cell' },
           h('span', { className: 'gitkb-obs-label' }, t('feedback.obs.invalidArgs')),
           h('strong', { className: 'gitkb-obs-num' }, format.formatNumber(obs.invalidArgs)),
-          h('span', { className: 'gitkb-obs-sub' }, `updated ${format.formatDateTime(obs.updatedAt, locale)}`))) : null,
+          h('span', { className: 'gitkb-obs-sub' }, t('feedback.obs.updatedStat', { time: format.formatDateTime(obs.updatedAt, locale) })))) : null,
       obs?.enabled && Array.isArray(obs?.topViolations) && obs.topViolations.length
         ? h('div', { className: 'gitkb-obs-top' },
           h('div', { className: 'gitkb-meta-label' }, t('feedback.obs.top')),
@@ -45,7 +45,7 @@ function createFeedbackTab(React, deps) {
             `${item.ruleId} × ${item.count}`)))) : null)
   }
 
-  return function FeedbackTab({ overview, loading, error, onRetry }) {
+  return function FeedbackTab({ overview, loading, error, onRetry, onOpenEntry }) {
     const { t, locale } = React.useContext(Ctx)
     if (!overview && loading) return h(Card, { className: 'gitkb-card-pad' }, h(Skeleton, { rows: 4 }))
     if (!overview && error) {
@@ -79,8 +79,8 @@ function createFeedbackTab(React, deps) {
           h('div', { className: 'gitkb-stat-num' }, format.formatNumber(fb.unreadable)))),
       h('div', { className: 'gitkb-result-bar' },
         h('span', null, t('feedback.scanNote', { time: format.formatDateTime(fb.generatedAt, locale) })),
-        fb.cached ? h(Badge, { tone: 'neutral' }, 'cached') : null,
-        fb.degraded ? h(Badge, { tone: 'warn' }, 'degraded') : null,
+        fb.cached ? h(Badge, { tone: 'neutral' }, t('badge.cached')) : null,
+        fb.degraded ? h(Badge, { tone: 'warn' }, t('badge.degraded')) : null,
         fb.truncated ? h(Badge, { tone: 'warn' }, t('feedback.truncated')) : null),
       groups.length === 0
         ? h(EmptyState, { icon: 'chat', title: t('empty.feedback.title'), desc: t('empty.feedback.desc') })
@@ -94,7 +94,14 @@ function createFeedbackTab(React, deps) {
           h('span', { className: 'gitkb-feedback-count' }, t('feedback.group.count', { count: g.count }))),
         h('div', { className: 'gitkb-feedback-meta' },
           g.entryId && g.entryId !== '-'
-            ? h('span', null, `${t('feedback.group.entry')}: `, h('code', { className: 'gitkb-code-inline' }, g.entryId))
+            ? (typeof onOpenEntry === 'function'
+              ? h('button', {
+                type: 'button', className: 'gitkb-entry-link',
+                title: t('feedback.group.openEntry'),
+                onClick: () => onOpenEntry(g.entryId),
+              }, h(Icon, { name: 'book', size: 12 }), h('span', null, t('feedback.group.entry')),
+                h('code', { className: 'gitkb-code-inline' }, g.entryId), h(Icon, { name: 'chevronRight', size: 12 }))
+              : h('span', null, `${t('feedback.group.entry')}: `, h('code', { className: 'gitkb-code-inline' }, g.entryId)))
             : null,
           g.lastAt ? h('span', null, t('feedback.group.last', { time: format.formatDate(g.lastAt, locale) })) : null,
           g.fileCount ? h('span', null, t('feedback.group.files', { count: g.fileCount })) : null),

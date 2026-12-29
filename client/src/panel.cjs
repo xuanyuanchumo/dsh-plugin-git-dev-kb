@@ -23,6 +23,7 @@ function createPanel(React, deps) {
     const [refreshing, setRefreshing] = useState(false)
     const [error, setError] = useState(null)
     const [refreshSignal, setRefreshSignal] = useState(0)
+    const [entryRequest, setEntryRequest] = useState(null)
     const ctrlRef = useRef(null)
 
     const load = useCallback((force) => {
@@ -58,10 +59,31 @@ function createPanel(React, deps) {
       setVisited((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
     }
 
+    const focusTab = (id) => {
+      try {
+        if (typeof document === 'undefined') return
+        const el = document.getElementById(`gitkb-tab-${id}`)
+        if (el && typeof el.focus === 'function') el.focus()
+      } catch { /* 无 DOM 或宿主限制时仅切换选中态 */ }
+    }
+
     const onTabKeyDown = (event) => {
       const idx = TABS.findIndex((x) => x.id === tab)
-      if (event.key === 'ArrowRight') { event.preventDefault(); selectTab(TABS[(idx + 1) % TABS.length].id) }
-      if (event.key === 'ArrowLeft') { event.preventDefault(); selectTab(TABS[(idx - 1 + TABS.length) % TABS.length].id) }
+      let nextId = null
+      if (event.key === 'ArrowRight') nextId = TABS[(idx + 1) % TABS.length].id
+      else if (event.key === 'ArrowLeft') nextId = TABS[(idx - 1 + TABS.length) % TABS.length].id
+      else if (event.key === 'Home') nextId = TABS[0].id
+      else if (event.key === 'End') nextId = TABS[TABS.length - 1].id
+      if (!nextId) return
+      event.preventDefault()
+      selectTab(nextId)
+      focusTab(nextId)
+    }
+
+    const openEntryFromFeedback = (id) => {
+      if (!id || id === '-') return
+      selectTab('knowledge')
+      setEntryRequest((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }))
     }
 
     const version = overview?.version || mountVersion || ''
@@ -111,11 +133,18 @@ function createPanel(React, deps) {
         visited.has('knowledge') ? h('div', {
           role: 'tabpanel', id: 'gitkb-panel-knowledge', 'aria-labelledby': 'gitkb-tab-knowledge',
           hidden: tab !== 'knowledge', className: 'gitkb-tabpanel',
-        }, h(KnowledgeTab, { overview, loading, refreshSignal })) : null,
+        }, h(KnowledgeTab, {
+          overview, loading, refreshSignal,
+          openEntryRequest: entryRequest,
+          onOpenEntryHandled: () => setEntryRequest(null),
+        })) : null,
         visited.has('feedback') ? h('div', {
           role: 'tabpanel', id: 'gitkb-panel-feedback', 'aria-labelledby': 'gitkb-tab-feedback',
           hidden: tab !== 'feedback', className: 'gitkb-tabpanel',
-        }, h(FeedbackTab, { overview, loading, error: overview ? null : error, onRetry: () => load(false) })) : null,
+        }, h(FeedbackTab, {
+          overview, loading, error: overview ? null : error, onRetry: () => load(false),
+          onOpenEntry: openEntryFromFeedback,
+        })) : null,
         visited.has('github') ? h('div', {
           role: 'tabpanel', id: 'gitkb-panel-github', 'aria-labelledby': 'gitkb-tab-github',
           hidden: tab !== 'github', className: 'gitkb-tabpanel',

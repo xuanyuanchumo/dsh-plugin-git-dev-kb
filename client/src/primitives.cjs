@@ -34,6 +34,9 @@ const ICON_PATHS = {
   back: [
     ['path', { d: 'M19 12H5M11 6l-6 6 6 6' }],
   ],
+  chevronRight: [
+    ['path', { d: 'm9 6 6 6-6 6' }],
+  ],
   alert: [
     ['path', { d: 'M12 4 3.5 19h17L12 4Z' }],
     ['path', { d: 'M12 9.5v4M12 16.5v.2' }],

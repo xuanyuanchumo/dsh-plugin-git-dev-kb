@@ -1,12 +1,12 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
   "kbVersion": "0.2.0",
-  "entryCount": 32,
+  "entryCount": 34,
   "layers": {
-    "builtin": 32,
+    "builtin": 34,
     "team": 0
   },
-  "effective": 32,
+  "effective": 34,
   "overrides": [],
   "teamOnly": [],
   "contentLayers": [
@@ -56,7 +56,7 @@
       "id": "L4",
       "name": "CI/CD 与工程设施",
       "teamOnly": false,
-      "count": 14,
+      "count": 16,
       "ok": true,
       "entries": [
         "ci/actions-permissions",
@@ -71,6 +71,8 @@
         "release/tag-driven-pipeline",
         "release/tags-releases",
         "security/dependency-updates",
+        "security/pnpm-reproducible-install",
+        "security/pnpm-supply-chain",
         "security/secret-scanning",
         "security/supply-chain"
       ]

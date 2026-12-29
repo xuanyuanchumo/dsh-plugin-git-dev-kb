@@ -28,7 +28,7 @@ kb/
 │   ├── pr/                pr-template、review-checklist
 │   ├── review/            codeowners、merge-queue
 │   ├── ci/                actions-permissions
-│   ├── security/          secret-scanning、supply-chain、dependency-updates
+│   ├── security/          secret-scanning、supply-chain、dependency-updates、pnpm-reproducible-install、pnpm-supply-chain
 │   ├── release/           semver-changelog、tags-releases、npm-trusted-publishing、tag-driven-pipeline、dsh-plugin-marketplace
 │   ├── hygiene/           gitattributes-eol、gitignore、large-files
 │   ├── engineering/       code-boundaries（400 行硬上限、领域/职责拆分、薄门面契约）、dsh-client-panel（官方：插槽注册/模块加载/样式托管/只读路由）

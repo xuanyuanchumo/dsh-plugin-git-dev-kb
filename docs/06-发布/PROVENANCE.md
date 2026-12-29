@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.16.0
-updated: 2026-12-26
+version: 0.17.0
+updated: 2026-12-29
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.17.0 复核
+
+本轮新增两条 pnpm 知识条目并更新依赖更新条目（知识条目 32→34，规则与检查器保持 44 条不变）：`kb/builtin/security/pnpm-reproducible-install.md`（`authority: official`，来源为 pnpm 官方文档 `https://pnpm.io/motivation`、`lockfile`、`continuous-integration`、`workspaces`、`catalogs`、`configuring`、`npmrc`、`package_json` 共 8 项，2026-12-29 复核）总结官方安装、锁文件、配置分层与 CI 冻结口径；`kb/builtin/security/pnpm-supply-chain.md`（`authority: mixed`，来源为 pnpm 官方文档 `https://pnpm.io/supply-chain-security`、`settings/build`、`settings/dependency-resolution`、`npmrc`、`lockfile`、`continuous-integration` 共 6 项）正文分段区分官方默认策略与团队落地实践（构建脚本白名单、`minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与多文档锁文件扫描提醒），不把团队建议冒充官方强制。`security/dependency-updates.md` 升 1.1.0，补 pnpm 冻结安装交叉引用与 Dependabot 对 pnpm 锁文件的注意事项。**宿主/平台依据**：pnpm 12/13 时代设置名与 pnpm 10.x 常用设置名的差异已在正文显式提示，只陈述官方文档可核对的行为；GitHub Dependabot 来源沿用既有官方文档链接。未复制官方或社区文档正文。
 
 ## 0.16.0 复核
 

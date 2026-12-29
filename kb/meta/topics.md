@@ -26,11 +26,11 @@
 
 ## 6. 配 GitHub Actions
 - 核心：`builtin/ci/actions-permissions.md`（permissions 分层、SHA 固定、并发、超时、发布缓存禁用、日志脱敏与特权触发风险）
-- 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）、`builtin/branch/rulesets.md`、`builtin/release/tag-driven-pipeline.md`（标签驱动的发布 workflow 职责分离）、`builtin/security/dependency-updates.md`（Dependabot 与 `npm ci`）
+- 扩展：`builtin/security/secret-scanning.md`（secrets 与推送保护）、`builtin/branch/protected-baseline.md`（哪些检查必须设为必需）、`builtin/branch/rulesets.md`、`builtin/release/tag-driven-pipeline.md`（标签驱动的发布 workflow 职责分离）、`builtin/security/dependency-updates.md`（Dependabot 与 `npm ci` / pnpm 冻结安装）
 
 ## 7. 密钥与供应链风险
 - 核心：`builtin/security/secret-scanning.md`
-- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/security/dependency-updates.md`（lockfile、安装脚本与依赖更新）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
+- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/security/dependency-updates.md`（lockfile、安装脚本与依赖更新）、`builtin/security/pnpm-supply-chain.md`（pnpm 构建脚本审批、`minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与锁文件扫描器多文档注意）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
 
 ## 8. 发布、版本号与 npm 发包
 - 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog、next/latest 通道）
@@ -48,9 +48,9 @@
 - 核心：`builtin/branch/protected-baseline.md`、`builtin/branch/rulesets.md`
 - 扩展：`builtin/review/codeowners.md`、`builtin/pr/review-checklist.md`
 
-## 12. 依赖更新与可复现安装
-- 核心：`builtin/security/dependency-updates.md`（lockfile、`npm ci`、Dependabot groups、安装脚本白名单）
-- 扩展：`builtin/security/supply-chain.md`（provenance / SBOM）、`builtin/ci/actions-permissions.md`（缓存 key 与最小权限）
+## 12. 依赖更新与可复现安装（npm / pnpm）
+- 核心：`builtin/security/dependency-updates.md`（lockfile、`npm ci` / pnpm 冻结安装、Dependabot groups、安装脚本白名单）
+- 扩展：`builtin/security/pnpm-reproducible-install.md`（官方：pnpm 内容寻址 store 与非扁平 `node_modules`、`packageManager`、workspace/catalog、`pnpm-workspace.yaml` 配置分层与 CI 冻结安装）、`builtin/security/pnpm-supply-chain.md`（混合：构建脚本审批 `allowBuilds`/10.x `onlyBuiltDependencies`、`minimumReleaseAge` 默认 24 小时、`trustPolicy`、`blockExoticSubdeps`、多文档锁文件扫描注意）、`builtin/security/supply-chain.md`（provenance / SBOM）、`builtin/ci/actions-permissions.md`（缓存 key 与最小权限）
 
 ## 13. DSH 插件市场收录（awesome-dsh-plugin）
 - 核心：`builtin/release/dsh-plugin-marketplace.md`（fork + PR、字段白名单、`dsh.bundle` / topic / 仓库年龄前置条件、发布后核验）

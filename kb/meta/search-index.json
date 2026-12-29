@@ -1233,7 +1233,7 @@
     },
     {
       "id": "security/dependency-updates",
-      "title": "依赖更新与可复现安装：lockfile、npm ci、Dependabot 与安装脚本",
+      "title": "依赖更新与可复现安装：lockfile、npm ci / pnpm、Dependabot 与安装脚本",
       "type": "rule",
       "flow": [
         "any"
@@ -1244,26 +1244,30 @@
       ],
       "tool": [
         "npm",
+        "pnpm",
         "github"
       ],
       "ci_platform": [
         "github"
       ],
       "priority": "P1",
-      "version": "1.0.0",
-      "last_reviewed": "2026-12-16",
+      "version": "1.1.0",
+      "last_reviewed": "2026-12-29",
       "owner": "devops-team",
       "authority": "official",
       "sources": [
         "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates",
         "https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference",
-        "https://docs.npmjs.com/cli/v11/commands/npm-ci"
+        "https://docs.npmjs.com/cli/v11/commands/npm-ci",
+        "https://pnpm.io/lockfile",
+        "https://pnpm.io/continuous-integration"
       ],
       "tags": [
         "dependencies",
         "dependabot",
         "lockfile",
         "npm",
+        "pnpm",
         "供应链安全"
       ],
       "rule_refs": [
@@ -1271,11 +1275,119 @@
         "SEC-002"
       ],
       "deprecated_by": null,
-      "applies_when": "维护 npm 依赖、配置 CI 安装、启用 Dependabot 或审查依赖更新 PR 时",
+      "applies_when": "维护 npm/pnpm 依赖、配置 CI 安装、启用 Dependabot 或审查依赖更新 PR 时",
       "layer": "builtin",
       "relPath": "builtin/security/dependency-updates.md",
-      "body": "\n## 规则\n\n提交 lockfile（`package-lock.json` 或 `npm-shrinkwrap.json`），CI 用 **`npm ci`** 做可复现安装：它要求 lockfile 存在、与 `package.json` 不一致即报错、先删 `node_modules`、绝不回写 manifest/lockfile；不要用会悄悄更新 lockfile 的 `npm install`。若生成 lockfile 时用了 `--legacy-peer-deps` 等影响依赖树的参数，应写入项目 `.npmrc`（如 `legacy-peer-deps=true`）让 `npm ci` 使用同一组参数。生产安装可 `--omit=dev`；不需要安装脚本时用 `--ignore-scripts`，npm 11+ 可用 `allowScripts` 白名单策略替代粗暴放行（`--dangerously-allow-all-scripts` 不应用于常规 CI）。`npm audit --audit-level=high` 或平台依赖告警作为高危门禁，`.npmrc` 固定官方 registry 与 scope 配置，令牌仅用 `${ENV}` 占位。\n\n用 Dependabot 或 Renovate 自动提依赖更新 PR：`.github/dependabot.yml` 放在默认分支的 `.github/`，顶层 `version: 2`，按 ecosystem 配置 `directory` 或 `directories` 与 `schedule.interval`（daily/weekly/monthly）；用 `groups`（按 `dependency-type`、`update-types`、patterns）把 dev 的 minor/patch 合批，major 更新保持单独 PR 并跑完整 CI；`open-pull-requests-limit` 控制并发，避免 PR 堆积。安全更新由 Dependabot alerts 单独触发；Dependabot 默认给提交签名，但依赖 PR 仍需评审与 CI，不要自动合并 major，也不要为了“清静”屏蔽安全更新。\n\n## 正例\n\n```yaml\n# .github/dependabot.yml\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: \"/\"\n    schedule: { interval: weekly }\n    open-pull-requests-limit: 5\n    groups:\n      dev-minor:\n        dependency-type: development\n        update-types: [minor, patch]\n```\n\n```sh\nnpm ci --ignore-scripts      # 无需 install scripts 的 CI；否则使用 allowScripts 白名单\nnpm audit --audit-level=high\n```\n\n## 反例\n\n```\n仓库不提交 package-lock.json，CI 直接 npm install\nCI 里运行 npm install 并提交变化的 lockfile\n为了让依赖 PR 变绿而 auto-merge 所有 major，并关闭安全更新 PR\n```\n\n## 判定方法\n\n在干净克隆中运行 `npm ci` 并检查 `git status --porcelain package-lock.json` 无变化；`npm audit --audit-level=high` 与 `npm ls --omit=dev` 复核；检查 `.github/dependabot.yml` 有 `version: 2`、npm ecosystem、schedule 与 groups 策略。workflow 侧用 `gitkb_check target=workflow` 检查 WF-007（缓存 key 绑定锁文件哈希）与 WF-002（action 固定 SHA），`target=secret` 检查 SEC-002。本插件只读离线，不联网、不更新依赖。\n",
-      "sha256": "f5b867d0eaed619c867221308787435b338420ae6daf6cc7ba42886a1784b3f6"
+      "body": "\n## 规则\n\n提交 lockfile（`package-lock.json` 或 `npm-shrinkwrap.json`），CI 用 **`npm ci`** 做可复现安装：它要求 lockfile 存在、与 `package.json` 不一致即报错、先删 `node_modules`、绝不回写 manifest/lockfile；不要用会悄悄更新 lockfile 的 `npm install`。若生成 lockfile 时用了 `--legacy-peer-deps` 等影响依赖树的参数，应写入项目 `.npmrc`（如 `legacy-peer-deps=true`）让 `npm ci` 使用同一组参数。生产安装可 `--omit=dev`；不需要安装脚本时用 `--ignore-scripts`，npm 11+ 可用 `allowScripts` 白名单策略替代粗暴放行（`--dangerously-allow-all-scripts` 不应用于常规 CI）。`npm audit --audit-level=high` 或平台依赖告警作为高危门禁，`.npmrc` 固定官方 registry 与 scope 配置，令牌仅用 `${ENV}` 占位。\n\n用 Dependabot 或 Renovate 自动提依赖更新 PR：`.github/dependabot.yml` 放在默认分支的 `.github/`，顶层 `version: 2`，按 ecosystem 配置 `directory` 或 `directories` 与 `schedule.interval`（daily/weekly/monthly）；用 `groups`（按 `dependency-type`、`update-types`、patterns）把 dev 的 minor/patch 合批，major 更新保持单独 PR 并跑完整 CI；`open-pull-requests-limit` 控制并发，避免 PR 堆积。安全更新由 Dependabot alerts 单独触发；Dependabot 默认给提交签名，但依赖 PR 仍需评审与 CI，不要自动合并 major，也不要为了“清静”屏蔽安全更新。\n\n**pnpm 项目**：提交 `pnpm-lock.yaml`，CI 用 `pnpm install --frozen-lockfile`（新版可用 `pnpm ci`），不要混用 npm/pnpm 锁文件；workspace/catalog 与 store 结构见 `security/pnpm-reproducible-install`，构建脚本审批、`minimumReleaseAge`、`trustPolicy` 与奇异传递依赖防护见 `security/pnpm-supply-chain`。Dependabot 的 `package-ecosystem: npm` 同样可更新 pnpm 锁文件，但更新后必须验证冻结安装通过。\n\n## 正例\n\n```yaml\n# .github/dependabot.yml\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: \"/\"\n    schedule: { interval: weekly }\n    open-pull-requests-limit: 5\n    groups:\n      dev-minor:\n        dependency-type: development\n        update-types: [minor, patch]\n```\n\n```sh\nnpm ci --ignore-scripts      # 无需 install scripts 的 CI；否则使用 allowScripts 白名单\nnpm audit --audit-level=high\n```\n\n## 反例\n\n```\n仓库不提交 package-lock.json，CI 直接 npm install\nCI 里运行 npm install 并提交变化的 lockfile\n为了让依赖 PR 变绿而 auto-merge 所有 major，并关闭安全更新 PR\n```\n\n## 判定方法\n\n在干净克隆中运行 `npm ci` 并检查 `git status --porcelain package-lock.json` 无变化；`npm audit --audit-level=high` 与 `npm ls --omit=dev` 复核；检查 `.github/dependabot.yml` 有 `version: 2`、npm ecosystem、schedule 与 groups 策略。workflow 侧用 `gitkb_check target=workflow` 检查 WF-007（缓存 key 绑定锁文件哈希）与 WF-002（action 固定 SHA），`target=secret` 检查 SEC-002。本插件只读离线，不联网、不更新依赖。\n",
+      "sha256": "c2cc9f30279c0d2416e1ebc9a2febc6b5ec5660cacabe6ff42868fcfc981668c"
+    },
+    {
+      "id": "security/pnpm-reproducible-install",
+      "title": "pnpm 可复现安装：lockfile、冻结安装、store 与 workspace/catalog",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "build",
+        "ci",
+        "review"
+      ],
+      "tool": [
+        "pnpm"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-29",
+      "owner": "devops-team",
+      "authority": "official",
+      "sources": [
+        "https://pnpm.io/motivation",
+        "https://pnpm.io/lockfile",
+        "https://pnpm.io/continuous-integration",
+        "https://pnpm.io/workspaces",
+        "https://pnpm.io/catalogs",
+        "https://pnpm.io/configuring",
+        "https://pnpm.io/npmrc",
+        "https://pnpm.io/package_json"
+      ],
+      "tags": [
+        "pnpm",
+        "lockfile",
+        "frozen-lockfile",
+        "可复现安装",
+        "workspace",
+        "catalog",
+        "store",
+        "node_modules",
+        "依赖管理"
+      ],
+      "rule_refs": [
+        "WF-007"
+      ],
+      "deprecated_by": null,
+      "applies_when": "使用 pnpm 安装依赖、配置 CI 冻结安装、维护 workspace/catalog 或排查 node_modules 依赖解析时",
+      "layer": "builtin",
+      "relPath": "builtin/security/pnpm-reproducible-install.md",
+      "body": "\n## 规则\n\n**依据归属（official，pnpm 官方文档，2026-12-29 复核）**：以下核心要求来自 pnpm 官方文档；版本相关细节以项目 `packageManager` 锁定的 pnpm 主版本对应文档为准。\n\n1. **提交锁文件并冻结安装**：`pnpm-lock.yaml` 必须提交到仓库；CI 运行 `pnpm install --frozen-lockfile`（官方文档说明 CI 环境默认冻结安装；新版还提供 `pnpm ci`，先校验锁文件再清理 `node_modules` 并执行冻结安装）。锁文件与清单不一致时应失败，让开发者显式更新锁文件，不要用 `--no-frozen-lockfile` 掩盖漂移；改依赖的 PR 必须同时包含 `package.json` 与 `pnpm-lock.yaml`。\n2. **固定包管理器版本**：在 `package.json` 用 `packageManager` 声明精确 pnpm 版本，或用 `devEngines.packageManager` 声明版本范围（解析结果写入锁文件）；`engines.pnpm` 不满足时官方行为是安装失败。团队与 CI 使用同一 pnpm/Node 主版本，避免锁文件格式与设置名漂移。\n3. **理解 node_modules 结构**：pnpm 用内容寻址 store 存包，安装时硬链接或写时复制到项目；默认非扁平 `node_modules`，只有直接依赖暴露在根，传递依赖通过虚拟 store 符号链接解析。源码 import 了未在清单声明的包（幽灵依赖）应补声明，而不是依赖偶然提升；旧工具不兼容符号链接时，官方提供 `nodeLinker: hoisted` 兼容模式，但会放宽隔离。\n4. **Workspace 与 Catalog 单一版本源**：monorepo 用 `pnpm-workspace.yaml` 的 `packages` 声明工作区，跨包依赖用 `workspace:` 协议；多个包共享的版本集中到 `catalog` / `catalogs`，在 `package.json` 用 `catalog:` 或 `catalog:<name>` 引用，避免多包版本漂移。发布时 workspace 依赖由 pnpm 打包/发布流程转换为实际版本。\n5. **配置分层**：官方文档明确 pnpm 不读取 `package.json` 的 `pnpm` 字段（会忽略并告警），非敏感项目设置写 `pnpm-workspace.yaml`，机器级设置写全局 `config.yaml`；认证、证书与令牌只放 `.npmrc`、`auth.ini` 或环境变量，不提交仓库。项目 `.npmrc` 不写 `${TOKEN}` 凭证占位（pnpm 对项目级凭证展开有安全限制）；CI 优先用 `actions/setup-node` 生成的用户级 `.npmrc` 或环境变量。pnpm 读取 `pnpm_config_*` 环境变量，不读取 `npm_config_*`（认证等少数例外）。\n6. **不要混用包管理器**：同一仓库只保留一种锁文件和一个 `packageManager`；CI 用 pnpm 冻结安装而非 `npm ci`/`yarn`；GitHub Actions 缓存 key 绑定锁文件哈希（对应 WF-007）。\n\n## 正例\n\n```yaml\n# pnpm-workspace.yaml：项目设置 + 工作区 + 统一版本目录\npackages:\n  - 'packages/*'\ncatalog:\n  typescript: ^5.9.0\n```\n\n```json\n{\n  \"packageManager\": \"pnpm@11.28.5\",\n  \"dependencies\": { \"zod\": \"catalog:\" }\n}\n```\n\n```yaml\n# GitHub Actions 关键片段（action 固定 40 位 SHA；缓存 key 由 setup-node 绑定锁文件哈希）\n- uses: actions/setup-node@<40位commitSHA>\n  with:\n    node-version: '22'\n    cache: pnpm\n- run: pnpm install --frozen-lockfile\n- run: pnpm test\n```\n\n## 反例\n\n- 把 `pnpm-lock.yaml` 写进 `.gitignore`，CI 每次 `pnpm install` 重新解析，出现“本机可过、CI 失败”。\n- PR 只改 `package.json` 不改锁文件，并在 CI 用 `--no-frozen-lockfile` 放行。\n- 仓库同时存在 `package-lock.json`、`yarn.lock`、`pnpm-lock.yaml`，或文档写 npm 命令而成员用 pnpm 安装生成另一份锁文件。\n- 在 `package.json` 的 `pnpm` 字段写配置、把长期 token 提交进项目 `.npmrc` / workflow，或在仓库 `.npmrc` 写 `//registry.npmjs.org/:_authToken=${NPM_TOKEN}`。\n- 依赖未声明的包因扁平提升偶然可用就继续使用；升级 pnpm/Node 时只改 CI 不改 `packageManager`。\n\n## 判定方法\n\n1. 仓库检查：仅有一个锁文件且为 `pnpm-lock.yaml`；`package.json` 声明 `packageManager` 或 `devEngines.packageManager`；无 `package.json.pnpm` 配置；项目 `.npmrc` 无凭证。\n2. CI 检查：workflow 使用 `pnpm install --frozen-lockfile`（或新版 `pnpm ci`），缓存绑定锁文件哈希；`gitkb_check target=workflow` 可复核 WF-007（缓存 key 绑定锁文件）与 action 固定 SHA。\n3. 本地复核：干净克隆执行 `pnpm install --frozen-lockfile` 成功且 `git status --porcelain pnpm-lock.yaml` 为空；用 `pnpm why <pkg>` 追溯版本来源，用 `pnpm exec`/`pnpm dlx` 替代隐式全局安装。\n",
+      "sha256": "2f5f6a9479149f0e4f181a18d87acbefbb7bc760da0b23c63d2fdd49b6f44f15"
+    },
+    {
+      "id": "security/pnpm-supply-chain",
+      "title": "pnpm 供应链安全：构建脚本审批、最低发布年龄与信任策略",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "ci",
+        "review",
+        "release"
+      ],
+      "tool": [
+        "pnpm"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-29",
+      "owner": "devops-team",
+      "authority": "mixed",
+      "sources": [
+        "https://pnpm.io/supply-chain-security",
+        "https://pnpm.io/settings/build",
+        "https://pnpm.io/settings/dependency-resolution",
+        "https://pnpm.io/npmrc",
+        "https://pnpm.io/lockfile",
+        "https://pnpm.io/continuous-integration"
+      ],
+      "tags": [
+        "pnpm",
+        "supply-chain",
+        "allowBuilds",
+        "onlyBuiltDependencies",
+        "minimumReleaseAge",
+        "trustPolicy",
+        "blockExoticSubdeps",
+        "安装脚本",
+        "供应链安全"
+      ],
+      "rule_refs": [
+        "WF-001",
+        "WF-004",
+        "SEC-002"
+      ],
+      "deprecated_by": null,
+      "applies_when": "使用 pnpm 安装第三方依赖、审查安装脚本审批、配置供应链防护或排查依赖安全告警时",
+      "layer": "builtin",
+      "relPath": "builtin/security/pnpm-supply-chain.md",
+      "body": "\n## 规则\n\n**依据归属（mixed）**：上半部分为 pnpm 官方文档明确行为（2026-12-29 复核）；下半部分「团队落地建议」是可调整工程实践，不冒充官方强制。\n\n### 官方规范（pnpm 文档）\n\n1. **默认阻止依赖构建脚本**：pnpm 默认不执行依赖的 pre/postinstall 等构建脚本。当前官方文档用 `allowBuilds` 显式允许可信包，`strictDepBuilds` 默认开启（存在未批准的构建脚本时安装失败）；`dangerouslyAllowAllBuilds` 会整体放开，不应在普通仓库使用。**版本差异**：pnpm 10.x 常用 `onlyBuiltDependencies` / `ignoredBuiltDependencies`，升级主版本时按项目锁定版本的官方文档迁移设置名。\n2. **延迟新版本安装**：`minimumReleaseAge` 定义版本发布后至少经过多少分钟才可安装；当前官方文档默认 `1440`（约 24 小时），设 `0` 可关闭；可用 `minimumReleaseAgeExclude` 对少量内部/紧急包精确豁免。\n3. **阻止奇异传递依赖**：`blockExoticSubdeps` 当前默认开启，阻止传递依赖从 git 仓库、直接 tarball 等非注册表来源解析；不要为省事关闭。\n4. **信任降级保护**：`trustPolicy: no-downgrade` 在包的信任等级相对历史版本下降（如从 Trusted Publisher/provenance 降为无证明）时拒绝安装；`trustPolicyExclude`、`trustPolicyIgnoreAfter` 仅用于已审计的例外。\n5. **锁文件与扫描器**：`pnpm-lock.yaml` 是依赖真相，必须提交并冻结安装。官方文档提示 pnpm 锁文件可能是两份 YAML 文档（boot document + 项目文档），漏洞扫描器或 SBOM 生成器必须能正确读取完整多文档，否则可能误报“无依赖、无漏洞”。\n6. **多 registry 防混淆**：使用多个 registry 时用官方 `namedRegistries` 别名固定包来源，避免同名同版本包被其他 registry 替换；凭证只放 `.npmrc`、`auth.ini` 或 CI 环境变量，项目 `.npmrc` 不写可展开凭证。\n\n### 团队落地建议（practice）\n\n- 在 `pnpm-workspace.yaml` 固定 `minimumReleaseAge`（如 `1440` 或 `10080` 分钟，按团队发布节奏调整）、`trustPolicy: no-downgrade`、`blockExoticSubdeps: true`；对每个 `allowBuilds` 条目记录原因与审计人，新增构建脚本依赖必须走 PR 评审。\n- CI 增加 `pnpm audit --audit-level high`（或等价 SCA）并保留锁文件/SBOM；禁止在 CI 整体放开安装脚本，禁止长期 npm token。\n\n## 正例\n\n```yaml\n# pnpm-workspace.yaml（设置名以项目 pnpm 主版本文档为准）\nminimumReleaseAge: 1440\nblockExoticSubdeps: true\ntrustPolicy: no-downgrade\nallowBuilds:\n  esbuild: true\n```\n\n```yaml\n# CI 片段：最小权限 + 冻结安装 + 审计\npermissions:\n  contents: read\nsteps:\n  - run: pnpm install --frozen-lockfile\n  - run: pnpm audit --audit-level high\n```\n\n## 反例\n\n- 为安装成功设置 `dangerouslyAllowAllBuilds: true`，或把来源不明的包加入 `allowBuilds`。\n- 关闭 `blockExoticSubdeps` 让传递依赖直接拉 git/tarball；把 `minimumReleaseAge: 0` 当默认配置。\n- 用只能读取首份 YAML 文档的扫描器扫 `pnpm-lock.yaml`，并据此宣称“零漏洞”。\n- 把 `//registry.npmjs.org/:_authToken=${NPM_TOKEN}` 提交到项目 `.npmrc` 或 workflow 明文。\n\n## 判定方法\n\n1. 配置复核：检查 `pnpm-workspace.yaml` 是否配置 `minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与最小化 `allowBuilds`；对照项目锁定的 pnpm 主版本文档确认设置名（10.x 的 `onlyBuiltDependencies` vs 当前 `allowBuilds`）。\n2. 锁文件/CI：确认干净环境可用 `pnpm install --frozen-lockfile` 复现并运行审计；`gitkb_check target=workflow` 核对 WF-001（最小权限）、WF-004（无明文密钥）与 WF-007（缓存绑定锁文件），`target=secret` 核对 SEC-002。\n3. 例外审计：`allowBuilds`、`minimumReleaseAgeExclude`、`trustPolicyExclude`、`trustPolicyIgnoreAfter` 每项应有 PR 说明、理由与复核日期；无法解释的例外视为阻断项。\n",
+      "sha256": "843a17279dd54f91bbf6d1a8fdbc45eb643f3d3b251296643678012dc1cfb1ad"
     },
     {
       "id": "security/secret-scanning",

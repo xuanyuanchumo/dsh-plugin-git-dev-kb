@@ -1,7 +1,7 @@
 # 知识条目索引
 
 > 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。
-> 共 32 条（builtin 32 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
+> 共 34 条（builtin 34 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
 
 | id | 标题 | 依据 | 优先级 | 版本 | 路径 |
 | --- | --- | --- | --- | --- | --- |
@@ -34,6 +34,8 @@
 | `release/tags-releases` | 标签与 Release：附注签名标签、发布说明与只追加资产 | 官方规范 | P1 | 1.1.0 | `builtin/release/tags-releases.md` |
 | `review/codeowners` | CODEOWNERS：目录属主与强制评审 | 官方规范 | P1 | 1.0.0 | `builtin/review/codeowners.md` |
 | `review/merge-queue` | 合并队列：FIFO 集成与 merge_group 检查 | 官方规范 | P1 | 1.0.0 | `builtin/review/merge-queue.md` |
-| `security/dependency-updates` | 依赖更新与可复现安装：lockfile、npm ci、Dependabot 与安装脚本 | 官方规范 | P1 | 1.0.0 | `builtin/security/dependency-updates.md` |
+| `security/dependency-updates` | 依赖更新与可复现安装：lockfile、npm ci / pnpm、Dependabot 与安装脚本 | 官方规范 | P1 | 1.1.0 | `builtin/security/dependency-updates.md` |
+| `security/pnpm-reproducible-install` | pnpm 可复现安装：lockfile、冻结安装、store 与 workspace/catalog | 官方规范 | P1 | 1.0.0 | `builtin/security/pnpm-reproducible-install.md` |
+| `security/pnpm-supply-chain` | pnpm 供应链安全：构建脚本审批、最低发布年龄与信任策略 | 官方+实践 | P1 | 1.0.0 | `builtin/security/pnpm-supply-chain.md` |
 | `security/secret-scanning` | 凭据防泄漏：推送保护、最小权限与轮换 | 官方规范 | P0 | 1.1.0 | `builtin/security/secret-scanning.md` |
 | `security/supply-chain` | 构建来源证明：artifact attestations、SLSA 与 npm provenance | 官方规范 | P1 | 1.2.0 | `builtin/security/supply-chain.md` |

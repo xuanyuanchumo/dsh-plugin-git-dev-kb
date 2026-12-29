@@ -71,6 +71,10 @@ test('web guard：非回环连接 / 非法 Host / 跨源 / 跨站 一律 403 for
     mockReq({ headers: { host: 'localhost:3000', origin: 'null' } }),
     mockReq({ headers: { 'sec-fetch-site': 'cross-site' } }),
     mockReq({ headers: { host: 'localhost:3000', origin: 'http://localhost:4000' } }),
+    mockReq({ headers: { host: '127.0.0.1:0' } }),
+    mockReq({ headers: { host: '127.0.0.1:65536' } }),
+    mockReq({ headers: { host: '127.0.0.1:00080' } }),
+    mockReq({ socket: { remoteAddress: '::1' }, headers: { host: '[::1]:99999' } }),
   ]
   for (const req of cases) {
     const res = await call(api, req)
@@ -94,6 +98,7 @@ test('web guard：回环 IPv4/IPv6、同源、无 Origin、桌面 dsh-app://app 
     mockReq({ headers: { host: 'localhost:3000', origin: 'http://localhost:3000' } }),
     mockReq({ headers: { origin: 'dsh-app://app' } }),
     { ...mockReq(), headers: { host: '127.0.0.1:3000' } },
+    mockReq({ headers: { host: '127.0.0.1:65535', origin: 'http://127.0.0.1:65535' } }),
   ]
   for (const req of okCases) {
     const res = await call(api, req)
@@ -189,6 +194,22 @@ test('kb/search：空查询列表模式、关键词搜索、authority 校验、t
   assert.ok(official.body.data.hits.length <= 40)
   for (const item of official.body.data.hits) assert.equal(item.authority, 'official')
 
+  const officialList = await call(api, mockReq({ url: '/api/git-dev-kb/kb/search?authority=official&topK=999' }))
+  assert.equal(officialList.status, 200)
+  assert.equal(officialList.body.data.mode, 'list')
+  assert.ok(officialList.body.data.hits.length > 0)
+  for (const item of officialList.body.data.hits) {
+    assert.equal(item.authority, 'official')
+    assert.ok('layer' in item)
+  }
+  const mixedList = await call(api, mockReq({ url: '/api/git-dev-kb/kb/search?authority=mixed' }))
+  assert.ok(mixedList.body.data.hits.some((item) => item.id === 'security/pnpm-supply-chain'), '新 pnpm 知识条目应在列表检索中可见')
+  const badEmptyAuthority = await call(api, mockReq({ url: '/api/git-dev-kb/kb/search?authority=bogus' }))
+  assert.equal(badEmptyAuthority.status, 400)
+  assert.equal(badEmptyAuthority.body.error.code, 'invalid_authority')
+  assert.ok(searched.body.data.hits.every((item) => 'layer' in item), '搜索命中需带 layer 字段')
+  assert.ok(searched.body.data.hits.every((item) => 'type' in item && 'tags' in item))
+
   const tooLong = await call(api, mockReq({ url: `/api/git-dev-kb/kb/search?q=${'x'.repeat(1001)}` }))
   assert.equal(tooLong.status, 400)
   assert.equal(tooLong.body.error.code, 'query_too_long')
@@ -224,7 +245,7 @@ test('kb/entry：非法 id 400、不存在 404、有效条目返回 raw Markdown
 test('github：ui.github=false 返回 disabled 且零外网；启用时只 GET api.github.com 并规整 DTO', async () => {
   let calls = []
   const repoData = { full_name: 'xuanyuanchumo/dsh-plugin-git-dev-kb', description: 'KB', stargazers_count: 7, forks_count: 2, subscribers_count: 3, open_issues_count: 1, language: 'JavaScript', license: { spdx_id: 'MIT' }, default_branch: 'main', html_url: 'https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb', topics: ['dsh', 'knowledge'] }
-  const releases = [{ tag_name: 'v0.16.0', name: '0.16.0', published_at: '2026-12-26T00:00:00Z', html_url: 'https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb/releases/tag/v0.16.0', prerelease: false }]
+  const releases = [{ tag_name: 'v0.17.0-rc.1', name: '0.17.0-rc.1', published_at: '2026-12-28T00:00:00Z', html_url: 'https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb/releases/tag/v0.17.0-rc.1', prerelease: true }, { tag_name: 'v0.16.0', name: '0.16.0', published_at: '2026-12-26T00:00:00Z', html_url: 'https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb/releases/tag/v0.16.0', prerelease: false }]
   const commits = [{ sha: 'abcdef1234567890', html_url: 'https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb/commit/abcdef1234567890', commit: { message: 'feat: panel\n\nbody', author: { name: 'Xuan', date: '2026-12-26T01:00:00Z' } }, author: { login: 'xuanyuanchumo' } }]
   const fetchImpl = async (url, init) => {
     calls.push({ url, init })
@@ -240,7 +261,9 @@ test('github：ui.github=false 返回 disabled 且零外网；启用时只 GET a
   assert.equal(snap.available, true)
   assert.equal(snap.data.repo.stars, 7)
   assert.equal(snap.data.repo.license, 'MIT')
-  assert.equal(snap.data.latestRelease.tag, 'v0.16.0')
+  assert.equal(snap.data.latestRelease.tag, 'v0.16.0', '预发布不能覆盖正式 latest')
+  assert.equal(snap.data.releases[0].tag, 'v0.17.0-rc.1')
+  assert.equal(snap.data.releases[0].prerelease, true)
   assert.equal(snap.data.commits[0].shaShort, 'abcdef1')
   assert.equal(snap.data.commits[0].message, 'feat: panel')
   assert.equal(calls.length, 3)

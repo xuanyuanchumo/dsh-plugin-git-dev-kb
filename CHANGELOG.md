@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.17.0 (2026-12-29)
+
+知识库与面板体验完善：新增 pnpm 可复现安装（`official`）与 pnpm 供应链安全（`mixed`）两条知识条目（知识条目 32→34，规则保持 44 条不变），`security/dependency-updates` 升 1.1.0 并补齐 pnpm 冻结安装与 Dependabot 说明；修复 `/kb/search` 空查询忽略 `authority` 过滤、搜索命中缺 `layer`、Host 端口校验过宽与 GitHub 预发布误标 `latest`；客户端补反馈分组跨标签直达条目详情、标签键盘焦点管理（`Home`/`End`）、详情加载态返回与列表滚动恢复，并本地化观测脚注与状态徽标。
+
+### Added
+
+- 知识条目 `kb/builtin/security/pnpm-reproducible-install.md`（`authority: official`，引用 `WF-007`，8 个 pnpm 官方来源）：`pnpm-lock.yaml` 与 `--frozen-lockfile` / `pnpm ci`、`packageManager`/`devEngines.packageManager`、内容寻址 store 与 symlinked `node_modules`/`nodeLinker: hoisted`、workspace + `catalog:`/`catalogs`、配置放 `pnpm-workspace.yaml`（`package.json.pnpm` 被忽略并告警）、认证仅放 `.npmrc`/`auth.ini`/env、`pnpm_config_*` 与 `npm_config_*` 差异、禁止混用包管理器、CI 缓存绑定锁文件。
+- 知识条目 `kb/builtin/security/pnpm-supply-chain.md`（`authority: mixed`，引用 `WF-001`/`WF-004`/`SEC-002`，6 个 pnpm 官方来源）：默认阻止依赖构建脚本、`allowBuilds`/`strictDepBuilds` 与 pnpm 10.x `onlyBuiltDependencies`/`ignoredBuiltDependencies` 版本差异提醒、`minimumReleaseAge` 默认 1440 分钟与排除项、`blockExoticSubdeps`、`trustPolicy: no-downgrade` + `trustPolicyExclude`/`trustPolicyIgnoreAfter`、双文档 `pnpm-lock.yaml` 对扫描器/SBOM 工具的提示、`namedRegistries`、`pnpm audit` 与最小权限 CI；正文分段区分官方规范与团队实践。
+- 客户端交互：反馈分组 `entryId` 改为可点击 `button.gitkb-entry-link`，经 Panel `entryRequest` 跨标签直达知识库 `EntryDetail`；标签栏键盘导航补 `Home`/`End` 与焦点跟随；`EntryDetail` 加载态也渲染返回按钮并 `autoFocus`；打开/跨标签直达详情滚动到顶部，返回列表恢复先前滚动位置；新增 `chevronRight` 图标与 `.gitkb-entry-link` 样式。
+- 客户端词条：`badge.cached` / `badge.degraded` / `status.on` / `status.off`、`feedback.group.openEntry` 与观测脚注 `feedback.obs.{emptyStat,gateStat,degradedStat,updatedStat}` 中英双语。
+- 测试：新增 `tests/unit/client-ui-interaction.test.mjs`（3 条）与共享夹具 `tests/unit/helpers/client-ui-harness.mjs`；`web-api.test.mjs` 补 Host 端口 `0/65536/00080/99999` 拒绝与 `65535` 同源放行、空查询 `authority` 过滤/非法值 400、搜索命中 `layer`、新 pnpm 条目可见性、预发布不覆盖 `latestRelease` 断言；`client-ui-render.test.mjs` 断言观测脚注本地化与预发布不误标 `latest`。
+
+### Changed
+
+- `kb/builtin/security/dependency-updates.md` 升 1.1.0：标题/标签/来源/P0 规则关联补 pnpm，新增 pnpm 项目冻结安装与交叉引用段落、Dependabot 对 pnpm 锁文件的验证提醒；`kb/meta/topics.md` §11/§12 与 `kb/README.md` 同步 pnpm 导航。
+- 版本统一 0.17.0；重建 KB 索引/搜索索引/覆盖报告/规则图（34 条，official 21 / practice 4 / mixed 9）与客户端 bundle `lib/client.js`（102,983 bytes，10 模块，CSS 22,712 bytes）。
+- 文档与基线：需求分析、追溯矩阵、附录、总体设计、详细设计（新增 §25）、内部架构、测试与验收、发布流程、PROVENANCE、README(.en).md 同步为 34 条知识、342 条测试（340 通过 / 2 跳过）、152 手写文件 + 1 豁免、EOL 251 文件、88 项离线冒烟、16 项 SHA256SUMS。
+
+### Fixed
+
+- **空查询忽略 `authority`**：`lib/web/kb.js` 的 `searchKb` 原空查询分支未校验/过滤 `authority`，面板筛选按钮在空搜索时失效且非法值不返回 400；现在校验移至分支前，空查询列表同样按 `authority` 过滤。
+- **搜索命中缺 `layer`**：关键词检索命中只补 `type/tags/last_reviewed`，缺少列表与详情都有的 `layer` 字段；现统一补 `layer`（缺省 `builtin`）。
+- **Host 端口校验过宽**：`lib/web/guard.js` 的 `parseHostHeader` 原仅匹配 `^\d{1,5}$`，允许 `:0`、`:65536`、`:99999` 与前导零；现收紧为 1–65535 且拒绝前导零。
+- **预发布误标 `latest`**：`lib/web/github.js` 的 `latestRelease` 原直接取 `releases[0]`，预发布可能被标成最新正式版；现取首个非 `prerelease`，客户端仅对 `!prerelease && tag === latestRelease.tag` 显示 `latest`。
+- **详情加载态无法返回 / 滚动丢失**：`client/src/knowledge-tab.cjs` 的 loading 态原本只有骨架屏、无返回按钮，且列表滚动未记忆；现返回按钮在 loading/error/content 前统一渲染并自动聚焦，打开详情滚到顶部、返回恢复滚动位置。
+- **标签键盘焦点未跟随**：`client/src/panel.cjs` 原 `ArrowLeft/Right` 只切换状态不移动焦点且无 `Home`/`End`；现切换后聚焦目标标签按钮，无 DOM 环境安全降级。
+- **观测脚注与徽标硬编码英文**：`client/src/feedback-tab.cjs` 的 `empty/hits/pass/ask/fail-open/fail-closed/degraded/updated` 与 `on/off/cached/degraded` 迁入 i18n 词条。
+
+### Security
+
+- `lib/web/kb.js` 的 `safeUrls` 仅保留 `https:` 来源链接，与 `lint-kb` 来源校验及客户端 GitHub-only HTTPS 外链白名单一致。
+- Host 端口边界收紧阻塞畸形 `Host` 头绕过探测，保持回环 + 同源 + 令牌桶 + 安全头契约不变；本轮不新增权限、不新增出站或写盘行为。
+
+### 受影响规则（0.17.0）
+
+> 差异范围 `v0.16.0..HEAD`；新增 0 / 修改 0 / 删除 0；未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题。新增知识条目 `security/pnpm-reproducible-install`（引用 `WF-007`）与 `security/pnpm-supply-chain`（引用 `WF-001`/`WF-004`/`SEC-002`）；受影响面为依赖/供应链知识与规范导航、客户端面板只读接口与交互体验。
+
+### 迁移提示
+
+- 无规则编号变化、无配置键变化与权限变化；`ui.*`、`observability.*` 行为与 0.16.0 兼容。
+- 使用 pnpm 的仓库可参考两条新条目：CI 用 `pnpm install --frozen-lockfile`（或 `pnpm ci`），设置写入 `pnpm-workspace.yaml` 而非 `package.json.pnpm`；pnpm 10.x 与 12/13 的构建脚本白名单设置名不同，升级主版本前需同步核对。
+- 反馈分组“相关条目”现可点击跳转知识库详情；若宿主环境不提供 DOM，键盘焦点逻辑自动降级为仅切换选中态。
+
 ## 0.16.0 (2026-12-26)
 
 客户端面板闭环（FR-DSH-12）：新增 DSH 左侧边栏入口（`sidebar.panellist`）与主面板三标签（项目知识库 / 反馈与观测 / GitHub 只读信息），Host 经 `webServer` 注册 `/api/git-dev-kb` 只读 GET 路由并叠加回环/同源/令牌桶/安全头守卫；新增 `ui.enabled` / `ui.github` / `ui.repo` 配置与 `network-local` / `network-outbound` 最小权限；新增 official 知识条目 `engineering/dsh-client-panel`（知识条目 31→32，规则保持 44 条不变）；`webServer` 纳入能力探测（10→11 项）。规则与检查器未变，修复令牌桶不扣减与 dispose 后请求不响应两处路由缺陷。

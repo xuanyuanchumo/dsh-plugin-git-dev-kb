@@ -235,6 +235,12 @@ h3.gitkb-md-heading { font-size: 15.5px; } h4.gitkb-md-heading { font-size: 14px
 .gitkb-feedback-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .gitkb-feedback-count { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--gk-text-2); }
 .gitkb-feedback-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--gk-text-3); }
+.gitkb-entry-link {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent;
+  color: var(--gk-accent); font: inherit; cursor: pointer; border-radius: 4px;
+}
+.gitkb-entry-link:hover { text-decoration: underline; }
+.gitkb-entry-link:focus-visible { outline: 2px solid var(--gk-accent); outline-offset: 2px; }
 .gitkb-note-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--gk-text-2); }
 .gitkb-note-list li { margin: 2px 0; overflow-wrap: anywhere; }
 .gitkb-obs-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
