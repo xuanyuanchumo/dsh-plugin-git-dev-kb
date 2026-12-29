@@ -1,7 +1,7 @@
 # 知识条目索引
 
 > 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。
-> 共 34 条（builtin 34 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
+> 共 36 条（builtin 36 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
 
 | id | 标题 | 依据 | 优先级 | 版本 | 路径 |
 | --- | --- | --- | --- | --- | --- |
@@ -18,7 +18,8 @@
 | `commits/rebase-linear` | 整理提交历史：交互式 rebase 与安全强推 | 官方+实践 | P1 | 1.0.0 | `builtin/commits/rebase-linear.md` |
 | `commits/signing` | 提交签名（GPG / SSH）与验证 | 官方规范 | P1 | 1.0.0 | `builtin/commits/signing.md` |
 | `engineering/code-boundaries` | 单文件行数与模块边界：按领域和职责拆分代码 | 工程实践 | P1 | 1.1.0 | `builtin/engineering/code-boundaries.md` |
-| `engineering/dsh-client-panel` | DSH 插件客户端面板：插槽注册、模块加载、样式托管与只读路由 | 官方规范 | P1 | 1.1.0 | `builtin/engineering/dsh-client-panel.md` |
+| `engineering/dsh-client-panel` | DSH 插件客户端面板：插槽注册、模块加载、样式托管与只读路由 | 官方规范 | P1 | 1.2.0 | `builtin/engineering/dsh-client-panel.md` |
+| `engineering/web-accessibility` | Web 客户端可访问性：键盘导航、标签语义与动态状态播报 | 官方规范 | P1 | 1.0.0 | `builtin/engineering/web-accessibility.md` |
 | `flows/gitflow` | GitFlow 分支模型与命名规范 | 工程实践 | P0 | 1.0.0 | `builtin/flows/gitflow.md` |
 | `flows/github-flow` | GitHub Flow 轻量分支模型 | 官方规范 | P1 | 1.0.0 | `builtin/flows/github-flow.md` |
 | `flows/trunk-based` | 主干开发（Trunk-Based Development）与短生命周期分支 | 工程实践 | P1 | 1.0.0 | `builtin/flows/trunk-based.md` |
@@ -35,6 +36,7 @@
 | `review/codeowners` | CODEOWNERS：目录属主与强制评审 | 官方规范 | P1 | 1.0.0 | `builtin/review/codeowners.md` |
 | `review/merge-queue` | 合并队列：FIFO 集成与 merge_group 检查 | 官方规范 | P1 | 1.0.0 | `builtin/review/merge-queue.md` |
 | `security/dependency-updates` | 依赖更新与可复现安装：lockfile、npm ci / pnpm、Dependabot 与安装脚本 | 官方规范 | P1 | 1.1.0 | `builtin/security/dependency-updates.md` |
+| `security/outbound-fetch-hardening` | 插件出站请求加固：白名单、超时、流式体积上限与失败退避 | 官方+实践 | P1 | 1.0.0 | `builtin/security/outbound-fetch-hardening.md` |
 | `security/pnpm-reproducible-install` | pnpm 可复现安装：lockfile、冻结安装、store 与 workspace/catalog | 官方规范 | P1 | 1.0.0 | `builtin/security/pnpm-reproducible-install.md` |
 | `security/pnpm-supply-chain` | pnpm 供应链安全：构建脚本审批、最低发布年龄与信任策略 | 官方+实践 | P1 | 1.0.0 | `builtin/security/pnpm-supply-chain.md` |
 | `security/secret-scanning` | 凭据防泄漏：推送保护、最小权限与轮换 | 官方规范 | P0 | 1.1.0 | `builtin/security/secret-scanning.md` |

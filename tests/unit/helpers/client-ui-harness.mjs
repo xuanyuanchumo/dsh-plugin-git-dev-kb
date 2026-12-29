@@ -136,10 +136,10 @@ export function findAll(node, predicate, out = []) {
 }
 
 export const OVERVIEW = {
-  version: '0.17.0-test',
+  version: '0.18.0-test',
   generatedAt: '2026-12-29T08:00:00.000Z',
   ui: { enabled: true, githubEnabled: true },
-  kb: { entries: 34, rules: 44, stale: 2, deprecated: 1, degraded: false, types: { rule: 31, 'anti-pattern': 3 }, layers: { builtin: 34, team: 0 }, authorities: { official: 21, practice: 4, mixed: 9 } },
+  kb: { entries: 36, rules: 44, stale: 2, deprecated: 1, degraded: false, types: { rule: 33, 'anti-pattern': 3 }, layers: { builtin: 36, team: 0 }, authorities: { official: 22, practice: 4, mixed: 10 } },
   feedback: {
     events: 2, groups: 1, scannedFiles: 3, totalBytes: 2048, unreadable: 0, truncated: false, cached: false, degraded: false,
     generatedAt: '2026-12-29T08:00:00.000Z',
@@ -171,7 +171,6 @@ export function installMockFetch(onRequest) {
   const calls = []
   globalThis.fetch = async (url, init) => {
     calls.push({ url, init })
-    if (onRequest) onRequest(url, init)
     let data
     if (url.startsWith('/api/git-dev-kb/overview')) data = OVERVIEW
     else if (url.startsWith('/api/git-dev-kb/kb/search')) {
@@ -185,6 +184,10 @@ export function installMockFetch(onRequest) {
       }
     } else if (url.startsWith('/api/git-dev-kb/github')) data = GITHUB_SNAP
     else data = {}
+    if (onRequest) {
+      const override = onRequest(url, init)
+      if (override !== undefined) data = override
+    }
     return { ok: true, status: 200, json: async () => ({ ok: true, data }) }
   }
   return calls

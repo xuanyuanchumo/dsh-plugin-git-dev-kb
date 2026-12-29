@@ -13,11 +13,13 @@ test('client UI：首屏知识库列表 + 详情 Markdown 安全渲染 + 返回�
   let text = collectText(tree)
   assert.ok(text.includes('Git 开发知识库'))
   assert.ok(text.includes('团队规范知识库'))
-  assert.ok(text.includes('34'), '知识条目统计')
+  assert.ok(text.includes('36'), '知识条目统计')
   assert.ok(text.includes('单文件代码行数边界'))
   assert.equal(requests[0].init.headers['x-dsh-gitkb-desktop'], '1')
   assert.ok(requests.some((r) => r.url === '/api/git-dev-kb/overview'))
   assert.ok(requests.some((r) => r.url.startsWith('/api/git-dev-kb/kb/search')))
+  const polite = findAll(tree, (n) => n.props?.role === 'status' && n.props?.['aria-live'] === 'polite')
+  assert.ok(polite.length >= 1, '结果数量使用 aria-live=polite 状态区播报')
 
   const card = findAll(tree, (n) => n.props?.role === 'button' && n.props?.tabIndex === 0 && String(n.props?.['aria-label'] || '').includes('单文件代码行数边界'))[0]
   assert.ok(card, '找到知识条目卡片')
@@ -82,6 +84,28 @@ test('client UI：切换反馈/GitHub 标签展示观测统计、反馈分组与
   assert.ok(collectText(relItems[0]).includes('预发布'))
   assert.ok(!collectText(relItems[0]).includes('latest'), '预发布不得标记 latest')
   assert.ok(collectText(relItems[1]).includes('latest'), '正式版 latest 标记正确')
+})
+
+test('client UI：GitHub 部分数据缺失与归档状态使用本地化文案', async () => {
+  const partial = {
+    enabled: true, available: true, repo: 'xuanyuanchumo/dsh-plugin-git-dev-kb', repoUrl: 'https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb',
+    fetchedAt: '2026-12-29T08:00:00.000Z', cached: true, stale: false, warnings: ['github_http_error'], error: null,
+    data: {
+      repo: { fullName: 'xuanyuanchumo/dsh-plugin-git-dev-kb', description: 'DSH Git 工程规范知识库', archived: true, stars: 1, forks: 0, watchers: 0, openIssues: 0, topics: [] },
+      releases: [], latestRelease: null, commits: [],
+    },
+  }
+  installMockFetch((url) => (url.startsWith('/api/git-dev-kb/github') ? partial : undefined))
+  const { mini, mainComponent } = loadApp()
+  mini.mount(mainComponent)
+  await wait()
+  const githubTab = findAll(mini.getTree(), (n) => n.props?.role === 'tab').find((t) => t.props.id === 'gitkb-tab-github')
+  githubTab.props.onClick()
+  await wait()
+  const text = collectText(mini.getTree())
+  assert.ok(text.includes('部分数据暂不可用：github_http_error'), '部分失败横幅应本地化')
+  assert.ok(text.includes('已归档'), '归档徽标应本地化')
+  assert.ok(!text.includes('partial:'), '不暴露硬编码英文前缀')
 })
 
 test('client UI：宿主接口失败（ui_disabled）时展示错误提示与重试，不崩溃', async () => {

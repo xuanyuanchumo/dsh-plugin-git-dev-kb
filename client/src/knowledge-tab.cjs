@@ -226,7 +226,7 @@ function createKnowledgeTab(React, deps) {
             'aria-pressed': authority === value ? 'true' : 'false',
             onClick: () => setAuthority(value),
           }, t(labelKey))))),
-      !loading && !error ? h('div', { className: 'gitkb-result-bar' },
+      !loading && !error ? h('div', { className: 'gitkb-result-bar', role: 'status', 'aria-live': 'polite' },
         h('span', null, t(mode === 'search' ? 'kb.result.hitCount' : 'kb.result.listCount', { count: hits.length })),
         data?.degraded ? h(Badge, { tone: 'warn' }, t('kb.stat.degraded')) : null) : null,
       error ? h(ErrorNotice, {

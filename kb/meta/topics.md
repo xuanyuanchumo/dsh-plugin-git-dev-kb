@@ -64,4 +64,12 @@
 - 核心：`builtin/engineering/dsh-client-panel.md`（官方：`dsh.client` / `exports["./client"]`、`window.__ModuleLoader__.load` 与 `meta.stylesheets`、`sidebar.panellist` + `main` 插槽与 disposer、`ctx.locale`、`webServer` 只读路由与回环/同源/限流守卫）
 - 扩展：`builtin/release/dsh-plugin-marketplace.md`（市场收录前置 `dsh.bundle`）、`builtin/engineering/code-boundaries.md`（客户端源码按职责拆分与生成物豁免）、`builtin/security/supply-chain.md`（发布闭包与校验和）
 
+## 16. Web 客户端可访问性（键盘 / 焦点 / 动态播报）
+- 核心：`builtin/engineering/web-accessibility.md`（官方：WAI-ARIA APG Tabs 角色与 `aria-controls`、roving tabindex、方向键/`Home`/`End` 与焦点跟随、详情返回焦点管理、`role="status"` + `aria-live="polite"` 常驻播报、WCAG 2.2 对比度/非颜色状态/motion 偏好）
+- 扩展：`builtin/engineering/dsh-client-panel.md`（嵌入式面板插槽与只读接口）、`builtin/engineering/code-boundaries.md`（客户端模块职责拆分）
+
+## 17. 插件出站请求与第三方 API 加固
+- 核心：`builtin/security/outbound-fetch-hardening.md`（混合：URL 白名单与 `redirect: 'manual'` 拒绝重定向、AbortController 超时与 dispose、`Content-Length` + 流式累计超限取消、错误分类 fail-soft、TTL/ETag/并发合并/失败退避、匿名最小权限）
+- 扩展：`builtin/engineering/dsh-client-panel.md`（`webServer` 只读路由与 `network-outbound` 权限边界）、`builtin/security/supply-chain.md`、`builtin/ci/actions-permissions.md`（最小权限）
+
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。

@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.17.0
+version: 0.18.0
 updated: 2026-12-29
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.18.0 复核
+
+本轮新增两条知识条目并更新客户端面板条目（知识条目 34→36，规则与检查器保持 44 条不变）：`kb/builtin/engineering/web-accessibility.md`（`authority: official`，来源为 W3C WAI-ARIA APG Tabs 模式、APG Keyboard Interface 实践、WCAG 2.2 与 MDN ARIA Live Regions 四个公开标准/文档链接，2026-12-29 复核）总结标签页语义、键盘导航与焦点管理、动态状态播报与可感知性要求，正文将「官方规范」与「工程实践」分段；`kb/builtin/security/outbound-fetch-hardening.md`（`authority: mixed`，引用 `WF-001`，来源为 OWASP SSRF Prevention Cheat Sheet、Node.js fetch、MDN AbortController 与 Response.body 四个公开文档链接）总结 URL 白名单、`redirect: 'manual'` 拒绝重定向、AbortController 超时与卸载中止、流式体积上限与失败退避等标准依据，并单列团队落地实践。`engineering/dsh-client-panel.md` 升 1.2.0，交叉引用两篇新条目并补充流式上限/拒绝重定向/失败退避口径；`kb/meta/topics.md` 新增 §16/§17，`kb/README.md` 同步导航。所有条目为阅读公开标准/官方文档后的独立归纳，未复制原文；实现侧（`lib/web/github.js` 流式读取、失败退避与客户端本地化/ARIA 状态）为本项目自有实现，详见[详细设计 §26](../03-详细设计/详细设计.md)。
 
 ## 0.17.0 复核
 

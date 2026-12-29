@@ -7,8 +7,8 @@ stage: [review, ci]
 tool: [npm, github]
 ci_platform: [github-actions]
 priority: P1
-version: 1.1.0
-last_reviewed: 2026-12-26
+version: 1.2.0
+last_reviewed: 2026-12-29
 owner: devops-team
 authority: official
 sources: [https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/client-modules.zh.md, https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/slots.zh.md, https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/web-server.zh.md, https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/defensive-patterns/remote-and-api.zh.md]
@@ -22,13 +22,13 @@ applies_when: 为 DSH 插件增加浏览器端界面、左侧边栏入口、主�
 
 **官方规范（DSH 官方文档：client-modules / slots / web-server / remote-and-api）**：
 
-1. **清单与打包**：`package.json` 用 `dsh.client`（`platform: "web"`、`inject` 声明依赖的客户端服务包）声明浏览器端，`exports["./client"]` 指向客户端 bundle；`dsh-plugin.json` 在 `facets.client` 声明 `entry` 与 `platforms: ["web"]`，并在 `x-components.slots` 列出实际占用的插槽。
+1. **清单与打包**：`package.json` 用 `dsh.client`（`platform: "web"`、`inject` 声明客户端服务依赖）声明浏览器端，`exports["./client"]` 指向客户端 bundle；`dsh-plugin.json` 在 `facets.client` 声明 `entry` 与 `platforms: ["web"]`，并在 `x-components.slots` 列出占用插槽。
 2. **bundle 由宿主模块加载器装载**：入口用 `window.__ModuleLoader__.load({ id, factory, meta })`，依赖（如 `react`）经 `factory(require)` 获取；样式放进 `meta.stylesheets` 交宿主安装/热替换，禁止操作 `document.head` 或手写 `<style>`。
-3. **插槽注册与清理**：左侧入口注册 `sidebar.panellist`（唯一 `id`/`label`/`order`，第二参数为图标组件），主面板注册 `main`（`key` 与组件）；均包在 `ctx.slots.inject(name, fn)` 中，卸载/HMR 时按逆序幂等调用 disposer。
-4. **客户端 locale**：用 `ctx.locale.register(namespace, { zh, en })` + `bind` 注册与订阅文案，读 `getSnapshot()?.active` 判断语言；不可用时回退内置中英文，不阻塞挂载。
-5. **Host 路由最小暴露**：经 `getService(ctx, 'webServer')` 安全获取服务并 `register({ kind: 'prefix', path: '/api/<plugin>', auth, handler })`；只读接口仅允许 GET，`auth: 'anonymous'` 必须叠加自守卫（回环 peer、本机 Host、同源 Origin、令牌桶限流、`Cache-Control: no-store`、`X-Content-Type-Options: nosniff`、CSP、`X-Frame-Options: DENY`），统一 `{ ok, data | error: { code, message } }` 信封；`webServer` 缺失只降级记录，不影响核心工具。**可选服务生命周期**：`webServer` 不应写进顶层 `inject`（否则无 Web 载体的 CLI/TUI 不激活），也别只在 `apply` 用 `ctx.get` 探测一次（提供者未激活返回 `undefined` 会漏挂）；应用 `ctx.inject(['webServer'], …)` 可选子 fiber，服务激活/重建时挂载，消失或卸载时注销并中止在途请求。
-6. **远程与出站边界**：第三方网络访问默认关闭或匿名只读、不携带凭证、仅 HTTPS 域名白名单，具备超时、响应体积上限、缓存、错误分类、离线 fail-soft 与 `dispose` 中止在途请求；匿名路由不得暴露远程会话或 LiveShare。
-7. **权限与实现一致**：本地只读路由与出站只读在 `permissions` 分别声明 `network-local` / `network-outbound` 并写最小理由，不申请凭证权限；理由须含路径/域名、回环或同源、GET、无凭证与可关闭开关。
+3. **插槽注册与清理**：左侧入口注册 `sidebar.panellist`（唯一 `id`/`label`/`order`，次参为图标组件），主面板注册 `main`（`key` 与组件）；均包在 `ctx.slots.inject(name, fn)` 中，卸载/HMR 时按逆序幂等调用 disposer。
+4. **客户端 locale**：用 `ctx.locale.register(namespace, { zh, en })` + `bind` 注册与订阅文案，`getSnapshot()?.active` 判断语言；不可用时回退内置中英文，不阻塞挂载。
+5. **Host 路由最小暴露**：经 `getService(ctx, 'webServer')` 安全获取服务并 `register({ kind: 'prefix', path: '/api/<plugin>', auth, handler })`；只读接口仅允许 GET，`auth: 'anonymous'` 必须叠加自守卫（回环 peer、本机 Host、同源 Origin、令牌桶限流、`Cache-Control: no-store`、`X-Content-Type-Options: nosniff`、CSP、`X-Frame-Options: DENY`），统一 `{ ok, data | error: { code, message } }` 信封；`webServer` 缺失只降级记录，不影响核心工具。**可选服务生命周期**：`webServer` 不写进顶层 `inject`，也不能只在 `apply` 用 `ctx.get` 探测一次（未激活时为 `undefined` 会漏挂）；用 `ctx.inject(['webServer'], …)` 可选子 fiber，服务激活/重建时挂载，消失或卸载时注销并中止在途请求。
+6. **远程与出站边界**：第三方网络访问默认关闭或匿名只读、不携带凭证、仅 HTTPS 域名白名单，具备超时、响应体积上限、缓存、错误分类、离线 fail-soft 与 `dispose` 中止在途请求；拒绝重定向与失败退避见 `security/outbound-fetch-hardening`；匿名路由不得暴露远程会话或 LiveShare。
+7. **权限与实现一致**：本地只读路由与出站只读在 `permissions` 分别声明 `network-local` / `network-outbound` 并写最小理由（路径/域名、同源/回环、GET、无凭证、可关闭），不申请凭证权限。
 
 **工程实践（非官方强制）**：客户端源码按 CJS 小模块组织（`client/src/*.cjs`），由零依赖 `scripts/build-client.mjs` 打包为 `lib/client.js`，`--check` 防漂移并纳入 `verify`；Markdown 只生成 React 节点（禁 `dangerouslySetInnerHTML`）；外链仅 `safeExternalUrl` 的 HTTPS 且带 `rel="noopener noreferrer"`；`ui.enabled`/`ui.github` 可独立关闭；无宿主服务时静默 noop。
 

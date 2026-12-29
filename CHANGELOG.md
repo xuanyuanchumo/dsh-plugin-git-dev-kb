@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.18.0 (2026-12-29)
+
+可访问性与出站请求加固：新增 Web 客户端可访问性（`engineering/web-accessibility`，`official`）与插件出站请求加固（`security/outbound-fetch-hardening`，`mixed`）两条知识条目（知识条目 34→36，规则保持 44 条不变），`engineering/dsh-client-panel` 升 1.2.0 并交叉引用；GitHub 客户端改为流式读取并在超过 256 KiB 时立即 `reader.cancel()`、`redirect: 'manual'` 显式拒绝 3xx 重定向、失败后 30 秒退避避免离线/限流时重复外呼；客户端知识库结果区使用常驻 `role="status"` + `aria-live="polite"` 播报，GitHub 归档/缓存旧数据/部分缺失与刷新失败横幅迁入中英 i18n 并在失败横幅提供重试；本版本同时包含 0.17.0 的 pnpm 知识库与面板交互改动，发布物为 `v0.18.0`。
+
+### Added
+
+- 知识条目 `kb/builtin/engineering/web-accessibility.md`（`authority: official`，4 个标准来源：WAI-ARIA APG Tabs、APG Keyboard Interface、WCAG 2.2、MDN Live Regions）：标签页 `tablist/tab/tabpanel` 语义、`aria-controls`/`aria-labelledby`、roving tabindex、方向键与 `Home`/`End` 焦点跟随、详情返回焦点与滚动恢复、`role="status"` + `aria-live="polite"` 常驻播报、对比度/非颜色状态/`prefers-reduced-motion`、无 DOM 环境防护；正文区分官方规范与团队实践。
+- 知识条目 `kb/builtin/security/outbound-fetch-hardening.md`（`authority: mixed`，引用 `WF-001`，4 个标准来源：OWASP SSRF Prevention、Node fetch、MDN AbortController / Response.body）：URL 固定白名单与 `redirect: 'manual'` 拒绝重定向、AbortController 超时与 dispose 中止、`Content-Length` + 流式累计超限 `reader.cancel()`、错误分类 fail-soft、TTL/ETag/并发合并/失败退避、匿名最小权限与关闭开关；正文区分标准依据与团队实践。
+- `kb/meta/topics.md` 新增 §16 Web 可访问性、§17 出站请求加固；`kb/README.md` 同步条目目录；`engineering/dsh-client-panel` 升 1.2.0 并交叉引用两篇新条目。
+- 客户端词条：`github.badge.stale`/`github.badge.archived`/`github.badge.partial`/`github.partial`/`github.refreshFailed` 中英双语。
+- 测试：`web-github.test.mjs` 新增流式超限 `cancel()` 与分类、失败退避（退避期内零外呼、到期恢复）、`redirect: 'manual'` 与 301 拒绝断言；`client-ui-render.test.mjs` 新增结果区 `aria-live="polite"`、GitHub 部分缺失与归档本地化渲染断言；`client-ui-harness.mjs` 支持按 URL 覆写 mock 数据。
+
+### Changed
+
+- `lib/web/github.js`：响应体由 `res.text()` 改为流式 `readBoundedText`（有 `body.getReader` 时累计字节，超限立即取消流；无流 mock 回退 `text()`）；请求使用 `redirect: 'manual'` 并在 3xx 时返回 `github_unexpected_redirect`；新增 `GITHUB_FAILURE_BACKOFF_MS`（30s）与 `failureBackoffMs` 选项，失败快照在退避期内直接返回（`cached:true`、`failureBackoff:true`），显式刷新绕过退避但保留最小刷新节流；`dispose` 清理失败快照。文件 351 行（≤400 硬上限，预警线以上但按现有单模块职责保留，后续如继续增长应拆分读取/缓存）。
+- `client/src/github-tab.cjs`：存在旧数据时刷新失败展示 `gitkb-banner--warn` 状态横幅与重试按钮（不再静默）；`archived`/`stale`/`partial` 徽标与横幅全部本地化。
+- `client/src/knowledge-tab.cjs`：结果计数栏增加 `role="status"` 与 `aria-live="polite"`。
+- 版本统一 0.18.0；重建 KB 索引/搜索索引/覆盖报告/规则图（36 条，official 22 / practice 4 / mixed 10，规则 44 保持）与客户端 bundle `lib/client.js`（103,924 bytes，10 模块，CSS 22,712 bytes）。
+- 文档与基线：需求分析、追溯矩阵、附录、总体设计、详细设计（新增 §26）、内部架构（修正正文文档版本 0.15.0→0.18.0 漂移）、测试与验收、发布流程、PROVENANCE、README(.en).md 同步为 36 条知识、345 条测试（343 通过 / 2 跳过）、152 手写文件 + 1 豁免、EOL 253 文件、88 项离线冒烟、16 项 SHA256SUMS。
+
+### Fixed
+
+- **无长度超大响应先读完再量体积**：原 `lib/web/github.js` 在 `res.text()` 后才比较字节数，chunked 超大响应先占满内存；现在流式累计并在超过上限时立即 `reader.cancel()`。
+- **自动跟随重定向**：原请求 `redirect: 'follow'`，重定向目标已在检查 `res.url` 前被访问；现在 `redirect: 'manual'` 并在 3xx 时直接拒绝（`github_unexpected_redirect`）。
+- **离线/限流时重复外呼**：原失败快照不进入短时缓存，面板每次请求 TTL 过期后都会重新等待 6 秒超时；现在失败后 30 秒退避，显式刷新可绕过。
+- **GitHub 刷新失败静默**：已有数据时请求失败只写入 error 状态但界面不展示；现在显示刷新失败横幅与重试按钮。
+- **部分/归档/缓存状态硬编码英文**：`partial:`、`archived`、`stale` 迁入中英 i18n。
+- **文档版本漂移**：`docs/04-开发/内部架构.md` 正文引用仍写 0.15.0，现与 frontmatter 统一为 0.18.0。
+
+### Security
+
+- GitHub 出站请求不再自动跟随重定向，流式响应超过 256 KiB 立即取消读取并释放锁，降低 SSRF 跳转与内存耗尽风险；仍保持匿名只读、无凭证、HTTPS 白名单、`ui.github=false` 零出站。
+- 客户端外链仍仅 HTTPS + GitHub 域名白名单，Markdown 仅 React 节点；本轮不新增权限、不新增本地写盘、不改变只读路由守卫。
+
+### 受影响规则（0.18.0）
+
+> 差异范围 `v0.16.0..HEAD`（含 0.17.0 未发布提交）；新增 0 / 修改 0 / 删除 0；未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题。新增知识条目 `engineering/web-accessibility` 与 `security/outbound-fetch-hardening`（引用 `WF-001`）；受影响面为知识库导航、GitHub 只读客户端安全/性能与客户端面板可访问性/错误态体验。
+
+### 迁移提示
+
+- 无规则编号变化、无配置键变化与权限变化；`ui.*`、`observability.*` 行为与 0.16.0/0.17.0 兼容。
+- GitHub 客户端失败后进入 30 秒退避：普通 `/api/git-dev-kb/github` 请求在退避期内返回上次快照（`cached:true`、`failureBackoff:true`），面板「刷新」按钮仍会触发受 15 秒节流保护的强制刷新。
+- 使用自定义 `fetchImpl` 的调用方需注意请求选项新增 `redirect: 'manual'`，并应实现 301/302/307/308 或 `res.url` 的异常处理。
+
 ## 0.17.0 (2026-12-29)
 
 知识库与面板体验完善：新增 pnpm 可复现安装（`official`）与 pnpm 供应链安全（`mixed`）两条知识条目（知识条目 32→34，规则保持 44 条不变），`security/dependency-updates` 升 1.1.0 并补齐 pnpm 冻结安装与 Dependabot 说明；修复 `/kb/search` 空查询忽略 `authority` 过滤、搜索命中缺 `layer`、Host 端口校验过宽与 GitHub 预发布误标 `latest`；客户端补反馈分组跨标签直达条目详情、标签键盘焦点管理（`Home`/`End`）、详情加载态返回与列表滚动恢复，并本地化观测脚注与状态徽标。
