@@ -89,6 +89,7 @@ test('githubClient：首次拉取规整 DTO，隐藏 HTML 清洗/草稿过滤/�
   for (const c of fetchImpl.calls) {
     assert.ok(c.url.startsWith(`https://api.github.com/repos/${REPO}`))
     assert.equal(c.init.method, 'GET')
+    assert.equal(c.init.redirect, 'manual', '不自动跟随重定向')
     assert.equal(c.init.headers.authorization, undefined)
     assert.equal(c.init.headers['x-github-api-version'], '2022-11-28')
   }
@@ -147,6 +148,7 @@ test('githubClient：错误分类（不可达/超时/限流/404/HTTP/重定向/�
     ['github_rate_limited', async (url) => response({}, { status: 429, url })],
     ['github_not_found', async (url) => response({}, { status: 404, url })],
     ['github_http_error', async (url) => response({}, { status: 500, url })],
+    ['github_unexpected_redirect', async (url) => response({}, { status: 301, url, headers: { location: 'https://evil.example/x' } })],
     ['github_unexpected_redirect', async (url) => response(REPO_JSON, { status: 200, url: 'https://evil.example/repo' })],
     ['github_response_too_large', async (url) => response(REPO_JSON, { headers: { 'content-length': String(1024 * 1024) }, url })],
     ['github_bad_json', async (url) => response('not-json', { url })],
@@ -205,6 +207,63 @@ test('githubClient：失败时保留旧缓存并标记 stale；部分子请求�
   assert.equal(partialSnap.stale, false)
   assert.deepEqual(partialSnap.warnings, ['github_http_error'])
   assert.deepEqual(partialSnap.data.releases, [])
+  client.dispose()
+})
+
+test('githubClient：流式读取超过 maxBytes 立即 cancel 并分类为 github_response_too_large', async () => {
+  let canceled = false
+  const huge = {
+    ok: true, status: 200, url: `https://api.github.com/repos/${REPO}`,
+    headers: { get: () => null },
+    body: {
+      getReader() {
+        let i = 0
+        return {
+          async read() {
+            if (i++ === 0) return { done: false, value: new Uint8Array(64) }
+            return { done: true }
+          },
+          async cancel() { canceled = true },
+          releaseLock() {},
+        }
+      },
+    },
+  }
+  const fetchImpl = async (url) => (url.endsWith('/releases?per_page=3') || url.endsWith('/commits?per_page=5')) ? okHandler(url) : huge
+  const client = createGithubClient({ repo: REPO, fetchImpl, now: () => 1, maxBytes: 32 })
+  const snap = await client.get()
+  assert.equal(snap.available, false)
+  assert.equal(snap.error.code, 'github_response_too_large')
+  assert.equal(canceled, true, '超限后主动取消响应流')
+  client.dispose()
+})
+
+test('githubClient：失败后进入退避期不重复外呼，显式刷新可绕过，退避到期后恢复拉取', async () => {
+  let now = 1000
+  let fail = true
+  const fetchImpl = router(async (url) => {
+    if (fail) throw new Error('offline')
+    return okHandler(url)
+  })
+  const client = createGithubClient({ repo: REPO, fetchImpl, now: () => now, failureBackoffMs: 30_000, minRefreshMs: 1 })
+  const first = await client.get()
+  assert.equal(first.error.code, 'github_unreachable')
+  assert.equal(fetchImpl.calls.length, 3)
+  now += 100
+  const backedOff = await client.get()
+  assert.equal(backedOff.error.code, 'github_unreachable')
+  assert.equal(backedOff.cached, true)
+  assert.equal(backedOff.failureBackoff, true)
+  assert.equal(fetchImpl.calls.length, 3, '退避期内不再外呼')
+  now += 29_000
+  await client.get()
+  assert.equal(fetchImpl.calls.length, 3, '退避未到期仍不重复请求')
+  now += 2_000
+  fail = false
+  const recovered = await client.get()
+  assert.equal(recovered.available, true)
+  assert.equal(recovered.cached, false)
+  assert.equal(fetchImpl.calls.length, 6, '退避到期后自动重试并恢复')
   client.dispose()
 })
 

@@ -28,10 +28,10 @@ kb/
 │   ├── pr/                pr-template、review-checklist
 │   ├── review/            codeowners、merge-queue
 │   ├── ci/                actions-permissions
-│   ├── security/          secret-scanning、supply-chain、dependency-updates
+│   ├── security/          secret-scanning、supply-chain、dependency-updates、pnpm-reproducible-install、pnpm-supply-chain、outbound-fetch-hardening（出站白名单/流式上限/失败退避）
 │   ├── release/           semver-changelog、tags-releases、npm-trusted-publishing、tag-driven-pipeline、dsh-plugin-marketplace
 │   ├── hygiene/           gitattributes-eol、gitignore、large-files
-│   ├── engineering/       code-boundaries（400 行硬上限、领域/职责拆分、薄门面契约）、dsh-client-panel（官方：插槽注册/模块加载/样式托管/只读路由）
+│   ├── engineering/       code-boundaries（400 行硬上限、领域/职责拆分、薄门面契约）、dsh-client-panel（官方：插槽注册/模块加载/样式托管/只读路由）、web-accessibility（官方：APG Tabs 键盘/焦点/动态状态播报）
 │   └── anti-patterns/     direct-push-main、loosen-checks-to-pass、leaked-secret-not-rotated
 ├── team/                  团队覆盖层（同 id 覆盖 builtin，冲突可追溯）
 └── meta/

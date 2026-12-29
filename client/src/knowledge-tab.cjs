@@ -4,7 +4,7 @@
 function createKnowledgeTab(React, deps) {
   const { Ctx, Icon, Badge, Card, Button, Skeleton, ErrorNotice, EmptyState, Markdown, format } = deps
   const h = React.createElement
-  const { useState, useEffect } = React
+  const { useState, useEffect, useRef } = React
   const AUTHORITY_FILTERS = [
     ['', 'kb.filter.all'],
     ['official', 'kb.filter.official'],
@@ -34,11 +34,23 @@ function createKnowledgeTab(React, deps) {
       entry.layer === 'team' ? h(Badge, { tone: 'purple' }, 'team') : null)
   }
 
+  function getScroller() {
+    try {
+      if (typeof document === 'undefined') return null
+      const panel = document.getElementById('gitkb-panel-knowledge')
+      return panel && typeof panel.closest === 'function' ? panel.closest('.gitkb-content') : null
+    } catch {
+      return null
+    }
+  }
+
   function EntryDetail({ entry, body, truncated, endLine, totalLines, loading, error, onBack, onRetry, t, locale }) {
-    if (loading) return h('div', { className: 'gitkb-detail' }, h(Skeleton, { rows: 5 }))
+    const bar = h('div', { className: 'gitkb-detail-bar' },
+      h(Button, { variant: 'ghost', icon: 'back', onClick: onBack, autoFocus: true }, t('action.back')))
+    if (loading) return h('div', { className: 'gitkb-detail' }, bar, h(Skeleton, { rows: 5 }))
     if (error) {
       return h('div', { className: 'gitkb-detail' },
-        h('div', { className: 'gitkb-detail-bar' }, h(Button, { variant: 'ghost', icon: 'back', onClick: onBack }, t('action.back'))),
+        bar,
         h(ErrorNotice, { message: errorMessage(t, error), onRetry, retryLabel: t('action.retry') }))
     }
     if (!entry) return null
@@ -46,8 +58,7 @@ function createKnowledgeTab(React, deps) {
     const rules = Array.isArray(entry.rule_refs) ? entry.rule_refs : []
     const tags = Array.isArray(entry.tags) ? entry.tags : []
     return h('div', { className: 'gitkb-detail' },
-      h('div', { className: 'gitkb-detail-bar' },
-        h(Button, { variant: 'ghost', icon: 'back', onClick: onBack }, t('action.back'))),
+      bar,
       h(Card, { className: 'gitkb-detail-card' },
         h('header', { className: 'gitkb-detail-head' },
           h('div', { className: 'gitkb-detail-kicker' }, h(Icon, { name: 'book', size: 14 }), entry.id),
@@ -80,7 +91,7 @@ function createKnowledgeTab(React, deps) {
       h(Icon, { name: 'external', size: 12 }), h('span', null, href.replace(/^https:\/\//, '').slice(0, 72)))
   }
 
-  return function KnowledgeTab({ overview, refreshSignal }) {
+  return function KnowledgeTab({ overview, refreshSignal, openEntryRequest, onOpenEntryHandled }) {
     const { t, locale, api } = React.useContext(Ctx)
     const [query, setQuery] = useState('')
     const [authority, setAuthority] = useState('')
@@ -93,6 +104,8 @@ function createKnowledgeTab(React, deps) {
     const [detailLoading, setDetailLoading] = useState(false)
     const [detailError, setDetailError] = useState(null)
     const [detailNonce, setDetailNonce] = useState(0)
+    const listScrollRef = useRef(0)
+    const prevSelectedRef = useRef(null)
     const trimmed = query.trim()
 
     useEffect(() => {
@@ -120,6 +133,43 @@ function createKnowledgeTab(React, deps) {
       return () => controller.abort()
     }, [selectedId, detailNonce, refreshSignal, api])
 
+    // 反馈/其他标签请求打开指定条目：切到详情并消费请求；同时滚动到顶部。
+    useEffect(() => {
+      if (!openEntryRequest || !openEntryRequest.id) return
+      // 保留上次知识库列表的滚动记忆；跨标签直达详情先滚到顶部，返回时再恢复。
+      setDetail(null)
+      setDetailError(null)
+      setSelectedId(openEntryRequest.id)
+      const scroller = getScroller()
+      if (scroller) scroller.scrollTop = 0
+      if (typeof onOpenEntryHandled === 'function') onOpenEntryHandled()
+    }, [openEntryRequest, onOpenEntryHandled])
+
+    // 返回列表时恢复进入详情前的滚动位置。
+    useEffect(() => {
+      if (selectedId) { prevSelectedRef.current = selectedId; return }
+      if (prevSelectedRef.current) {
+        const scroller = getScroller()
+        if (scroller) scroller.scrollTop = listScrollRef.current
+      }
+      prevSelectedRef.current = null
+    }, [selectedId])
+
+    const openDetail = (id) => {
+      const scroller = getScroller()
+      if (scroller) listScrollRef.current = scroller.scrollTop
+      setDetail(null)
+      setDetailError(null)
+      setSelectedId(id)
+      if (scroller) scroller.scrollTop = 0
+    }
+
+    const closeDetail = () => {
+      setSelectedId(null)
+      setDetail(null)
+      setDetailError(null)
+    }
+
     if (selectedId) {
       const detailErr = detailError
       return h(EntryDetail, {
@@ -130,7 +180,7 @@ function createKnowledgeTab(React, deps) {
         totalLines: detail?.totalLines ?? 0,
         loading: detailLoading,
         error: detailErr,
-        onBack: () => { setSelectedId(null); setDetail(null); setDetailError(null) },
+        onBack: closeDetail,
         onRetry: () => setDetailNonce((n) => n + 1),
         t, locale,
       })
@@ -176,7 +226,7 @@ function createKnowledgeTab(React, deps) {
             'aria-pressed': authority === value ? 'true' : 'false',
             onClick: () => setAuthority(value),
           }, t(labelKey))))),
-      !loading && !error ? h('div', { className: 'gitkb-result-bar' },
+      !loading && !error ? h('div', { className: 'gitkb-result-bar', role: 'status', 'aria-live': 'polite' },
         h('span', null, t(mode === 'search' ? 'kb.result.hitCount' : 'kb.result.listCount', { count: hits.length })),
         data?.degraded ? h(Badge, { tone: 'warn' }, t('kb.stat.degraded')) : null) : null,
       error ? h(ErrorNotice, {
@@ -192,9 +242,9 @@ function createKnowledgeTab(React, deps) {
         hits.map((entry) => h('article', {
           key: entry.id, className: 'gitkb-entry-card', role: 'button', tabIndex: 0,
           'aria-label': entry.title,
-          onClick: () => setSelectedId(entry.id),
+          onClick: () => openDetail(entry.id),
           onKeyDown: (e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(entry.id) }
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(entry.id) }
           },
         },
         h('div', { className: 'gitkb-entry-top' },

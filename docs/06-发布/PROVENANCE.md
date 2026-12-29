@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.16.0
-updated: 2026-12-26
+version: 0.18.0
+updated: 2026-12-29
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -29,6 +29,14 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.18.0 复核
+
+本轮新增两条知识条目并更新客户端面板条目（知识条目 34→36，规则与检查器保持 44 条不变）：`kb/builtin/engineering/web-accessibility.md`（`authority: official`，来源为 W3C WAI-ARIA APG Tabs 模式、APG Keyboard Interface 实践、WCAG 2.2 与 MDN ARIA Live Regions 四个公开标准/文档链接，2026-12-29 复核）总结标签页语义、键盘导航与焦点管理、动态状态播报与可感知性要求，正文将「官方规范」与「工程实践」分段；`kb/builtin/security/outbound-fetch-hardening.md`（`authority: mixed`，引用 `WF-001`，来源为 OWASP SSRF Prevention Cheat Sheet、Node.js fetch、MDN AbortController 与 Response.body 四个公开文档链接）总结 URL 白名单、`redirect: 'manual'` 拒绝重定向、AbortController 超时与卸载中止、流式体积上限与失败退避等标准依据，并单列团队落地实践。`engineering/dsh-client-panel.md` 升 1.2.0，交叉引用两篇新条目并补充流式上限/拒绝重定向/失败退避口径；`kb/meta/topics.md` 新增 §16/§17，`kb/README.md` 同步导航。所有条目为阅读公开标准/官方文档后的独立归纳，未复制原文；实现侧（`lib/web/github.js` 流式读取、失败退避与客户端本地化/ARIA 状态）为本项目自有实现，详见[详细设计 §26](../03-详细设计/详细设计.md)。
+
+## 0.17.0 复核
+
+本轮新增两条 pnpm 知识条目并更新依赖更新条目（知识条目 32→34，规则与检查器保持 44 条不变）：`kb/builtin/security/pnpm-reproducible-install.md`（`authority: official`，来源为 pnpm 官方文档 `https://pnpm.io/motivation`、`lockfile`、`continuous-integration`、`workspaces`、`catalogs`、`configuring`、`npmrc`、`package_json` 共 8 项，2026-12-29 复核）总结官方安装、锁文件、配置分层与 CI 冻结口径；`kb/builtin/security/pnpm-supply-chain.md`（`authority: mixed`，来源为 pnpm 官方文档 `https://pnpm.io/supply-chain-security`、`settings/build`、`settings/dependency-resolution`、`npmrc`、`lockfile`、`continuous-integration` 共 6 项）正文分段区分官方默认策略与团队落地实践（构建脚本白名单、`minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与多文档锁文件扫描提醒），不把团队建议冒充官方强制。`security/dependency-updates.md` 升 1.1.0，补 pnpm 冻结安装交叉引用与 Dependabot 对 pnpm 锁文件的注意事项。**宿主/平台依据**：pnpm 12/13 时代设置名与 pnpm 10.x 常用设置名的差异已在正文显式提示，只陈述官方文档可核对的行为；GitHub Dependabot 来源沿用既有官方文档链接。未复制官方或社区文档正文。
 
 ## 0.16.0 复核
 
