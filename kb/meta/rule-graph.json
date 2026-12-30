@@ -1,9 +1,9 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
-  "kbVersion": "0.2.0",
+  "kbVersion": "0.3.0",
   "ruleCount": 44,
   "implCount": 44,
-  "entryCount": 36,
+  "entryCount": 37,
   "byGroup": {
     "audit": {
       "total": 7,

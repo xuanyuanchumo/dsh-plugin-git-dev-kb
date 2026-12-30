@@ -72,4 +72,8 @@
 - 核心：`builtin/security/outbound-fetch-hardening.md`（混合：URL 白名单与 `redirect: 'manual'` 拒绝重定向、AbortController 超时与 dispose、`Content-Length` + 流式累计超限取消、错误分类 fail-soft、TTL/ETag/并发合并/失败退避、匿名最小权限）
 - 扩展：`builtin/engineering/dsh-client-panel.md`（`webServer` 只读路由与 `network-outbound` 权限边界）、`builtin/security/supply-chain.md`、`builtin/ci/actions-permissions.md`（最小权限）
 
+## 18. GitHub 源码安装（SSH over 443 / pnpm Git 拉取）
+- 核心：`builtin/release/github-source-install.md`（混合：GitHub SSH over 443 + 主机指纹校验、Git `url.<base>.insteadOf` 最长前缀重写且仅用户级、`github:owner/repo` 解析与 Git 实际传输链路、pnpm `allowBuilds` 精确 Git 来源键、HTTPS 预检通过≠pnpm Git fetch 可用、固定 tag/commit 与 npm tarball 回退）
+- 扩展：`builtin/security/pnpm-supply-chain.md`（Git 托管包构建脚本审批）、`builtin/security/outbound-fetch-hardening.md`（失败分类与退避）、`builtin/release/dsh-plugin-marketplace.md`（市场收录与发布）
+
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。

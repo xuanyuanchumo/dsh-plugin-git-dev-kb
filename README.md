@@ -13,7 +13,7 @@
 - `gitkb_generate`：归纳当前变更生成 commit message（过杂时给可直接执行的拆分命令）、PR 四段描述、四类 workflow 骨架；产物**先过校验再输出**，error 级不过只回违规与修法。
 - `gitkb_feedback`：登记召回不准 / 内容过期 / 规则误判，持久化为会话事件供修订聚合。
 - 客户端面板（0.16.0 起，FR-DSH-12；0.17.0 交互增强、0.18.0 可访问性与错误态完善）：DSH 左侧边栏入口 + 主面板三标签——**项目知识库**（统计、搜索 220ms 防抖、authority 过滤、条目卡片与 Markdown 原文详情；加载态可返回、自动聚焦返回按钮、进出详情恢复列表滚动，结果数量经 `role=status`/`aria-live=polite` 播报）、**反馈与观测**（本地反馈摘要 + 可观测性统计，反馈分组的「相关条目」可跨标签直达知识库详情）、**GitHub 仓库信息**（匿名只读公开元数据：星标/分叉/Issue/Release/最近提交，断网降级离线态，预发布不误标 `latest`，部分缺失/归档/刷新失败中英文提示并可重试）；GitHub 出站流式读取并超限立即取消、拒绝 3xx 重定向、失败 30s 退避；`ctx.locale` 中英、宿主托管样式（`meta.stylesheets`，支持 HMR/卸载清理）、响应式深浅色、外链仅 HTTPS 白名单且 Markdown 只生成 React 节点；Host 经 `webServer` 注册只读 `GET /api/git-dev-kb/{overview,kb/search,kb/entry,github}`（仅本机回环 + 同源 + 令牌桶限流 + 安全头）；`ui.enabled` / `ui.github` / `ui.repo` 可配置，`ui.github=false` 零出站。
-- 36 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/pnpm 可复现安装/pnpm 供应链安全/发布/npm 可信发布/标签发布流水线/DSH 插件市场收录/行尾/忽略/大文件/反模式/代码边界/DSH 客户端面板/Web 可访问性/出站请求加固）；每条用 `authority` 区分官方规范（official）、工程实践（practice）或两者结合（mixed），official/mixed 附 `sources` 官方依据链接 + 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。其中 `engineering/code-boundaries` 明确标注为工程实践：单文件硬上限 400 行 / 预警 300 行，按领域与职责边界拆分，`npm run boundaries:check` 自动门禁（并入 `verify`，仅带生成标记的 `lib/client.js` 精确豁免）；`engineering/dsh-client-panel` 为 official，依据 DSH 官方文档总结客户端面板、插槽、样式托管与只读路由规范；`engineering/web-accessibility`（official）依据 WAI-ARIA APG 与 WCAG 2.2 总结键盘/焦点/动态播报规范；`security/outbound-fetch-hardening`（mixed）总结插件出站白名单、流式上限与失败退避。
+- 37 条知识条目（提交/历史/本地钩子/分支命名/规则集/PR/评审/合并队列/CI/供应链/依赖更新/pnpm 可复现安装/pnpm 供应链安全/发布/npm 可信发布/标签发布流水线/DSH 插件市场收录/GitHub 源码安装/行尾/忽略/大文件/反模式/代码边界/DSH 客户端面板/Web 可访问性/出站请求加固）；每条用 `authority` 区分官方规范（official）、工程实践（practice）或两者结合（mixed），official/mixed 附 `sources` 官方依据链接 + 场景导航 `kb/meta/topics.md` + 全量索引 `kb/INDEX.md` + 覆盖报告 `kb/COVERAGE.md` + 规则-设施图 `kb/RULE-GRAPH.md`。其中 `engineering/code-boundaries` 明确标注为工程实践：单文件硬上限 400 行 / 预警 300 行，按领域与职责边界拆分，`npm run boundaries:check` 自动门禁（并入 `verify`，仅带生成标记的 `lib/client.js` 精确豁免）；`engineering/dsh-client-panel` 为 official，依据 DSH 官方文档总结客户端面板、插槽、样式托管与只读路由规范；`engineering/web-accessibility`（official）依据 WAI-ARIA APG 与 WCAG 2.2 总结键盘/焦点/动态播报规范；`security/outbound-fetch-hardening`（mixed）总结插件出站白名单、流式上限与失败退避；`release/github-source-install`（mixed）总结 GitHub 源码安装的 SSH over 443、Git `insteadOf` 重写、主机指纹与 pnpm Git 拉取/`allowBuilds` 规范。
 - 团队层 `kb/team/**` 同 id 覆盖内置条目，安装后增删改即时生效，无需重建索引。
 - 技能 `git-dev-kb`（description 收窄触发面，按意图走最小调用路径：纯知识问答只检索；生成物未手工改动不重复 `gitkb_check`）+ `/gitkb-check|search|read|scan|branch|commit|pr|audit|observability|status` 共 10 条命令 + 硬规则提示段。
 - 仓库配置 `.dsh/git-dev-kb.yml` 按**会话工作目录**解析（桌面端进程 cwd 是应用目录，不能用它找仓库）。
@@ -49,11 +49,21 @@ dsh plugin --profile desktop add dsh-plugin-git-dev-kb
 # 2) 本地源码 checkout：link 进桌面 profile（开发推荐）
 dsh plugin --profile desktop add D:/Projects/TraeProjects/dsh-plugin-git-dev-kb
 
-# 3) 直接从 GitHub 安装（需 pnpm>=10 且 profile 已 allowBuilds 授权本包）
+# 3) 直接从 GitHub 安装（需 pnpm>=10；若包执行 prepare 等构建脚本，profile 需按精确 Git 来源 allowBuilds 授权）
 dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 ```
 
 安装后不报 `installation rejected: incompatible`、启动日志无 `skipping profile bundle "dsh-plugin-git-dev-kb"` 即为挂载成功。开发期临时挂载：`dsh web --patch ./cordis.patch.yml`。
+
+**GitHub 源码安装网络排障（SSH over 443）**：若本机 `github.com:443` 的 HTTPS 出现 20–21s 超时或连接重置、而 SSH 443 可用，仅在用户级 `~/.gitconfig` 为本仓库添加重写（不要写进仓库配置或 CI；SSH 拉取公开仓库也需账号已登记公钥）：
+
+```ini
+[url "ssh://git@ssh.github.com:443/xuanyuanchumo/dsh-plugin-git-dev-kb.git"]
+    insteadOf = https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git
+    insteadOf = https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb
+```
+
+先运行 `npm run install:github:check`（只读、零外网）查看当前生效传输，再加 `--probe` 执行真实 `git ls-remote`（Git 会应用 `insteadOf`），验证与 pnpm 的 Git fetch 相同的链路；只靠 HTTPS 预检通过不能证明 pnpm 拉取成功。首次 SSH 连接请对照 GitHub 官方指纹核对主机密钥，禁止 `StrictHostKeyChecking=no`。生产/CI 优先 npm tarball 或固定到 tag/commit 的源码包；完整依据与边界见 `kb/builtin/release/github-source-install.md`。
 
 ## 配置
 
@@ -86,6 +96,7 @@ npm run build:client    # 由 client/src/*.cjs + client/styles/panel.css 零依�
 npm run boundaries:check # 单文件行数门禁：lib/ scripts/ tests/ client/ 下手写 .js/.mjs/.cjs/.css 硬上限 400 行（>300 预警），仅带生成标记的 lib/client.js 精确豁免
 npm run smoke           # 离线冒烟：假 harness 调 apply + 真实 execute + 门禁 waterfall + 工具/面板契约回归（88 项）
 npm run install:check   # 桌面安装就绪门禁：兼容范围覆盖宿主 + bundle 单挂载 + peer/files 齐备
+npm run install:github:check -- --probe  # GitHub 源码安装诊断：只读查看 insteadOf/ssh -G；--probe 用真实 git ls-remote 验证 pnpm 拉取链路
 npm run repair:session-log -- <会话目录> [--dry-run]   # 修复 0.2.0 旧日志（见下）
 npm run kb:coverage     # 重生成 builtin/team 覆盖报告与六层计数（改知识库后必跑）
 npm run kb:rules        # 重生成规则-设施一致性图（改规则/检查器/doc_ref 后必跑）

@@ -1008,6 +1008,56 @@
       "sha256": "66551d625d19fa359f7ddfeeba7d72d7f87cc8b89fa813ac3714813335b143c1"
     },
     {
+      "id": "release/github-source-install",
+      "title": "GitHub 源码安装：SSH over 443、Git 重写与 pnpm 拉取链路",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "setup",
+        "ci"
+      ],
+      "tool": [
+        "git",
+        "pnpm",
+        "github",
+        "dsh"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-30",
+      "owner": "devops-team",
+      "authority": "mixed",
+      "sources": [
+        "https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port",
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints",
+        "https://git-scm.com/docs/git-config",
+        "https://pnpm.io/package-sources",
+        "https://pnpm.io/settings/build"
+      ],
+      "tags": [
+        "github",
+        "pnpm",
+        "git",
+        "ssh",
+        "install",
+        "network",
+        "dsh",
+        "allowbuilds"
+      ],
+      "rule_refs": [],
+      "deprecated_by": null,
+      "applies_when": "通过 github:owner/repo 或 Git 依赖安装 DSH 插件/前端包，或本机 github.com:443 HTTPS 超时/连接重置时",
+      "layer": "builtin",
+      "relPath": "builtin/release/github-source-install.md",
+      "body": "\n## 规则\n\n**官方规范（GitHub Docs、Git SCM、pnpm Docs）**：\n\n1. **SSH over HTTPS 端口（443）**：GitHub 支持经 `ssh.github.com:443` 提供 SSH。先用 `ssh -T -p 443 git@ssh.github.com` 验证（成功只返回认证问候、无 shell）；客户端在 `~/.ssh/config` 写 `Host github.com` / `HostName ssh.github.com` / `Port 443` / `User git`，或直接使用 `ssh://git@ssh.github.com:443/owner/repo.git`。首次连接必须对照 GitHub 公布的 SSH 主机密钥指纹核对 `known_hosts`；不得使用 `StrictHostKeyChecking=no`。GitHub Enterprise Server 不适用该端口。\n2. **Git URL 重写**：`url.<base>.insteadOf` 把匹配前缀的 URL 前缀替换为 `<base>` 开头，多条命中取**最长前缀**。`git config --global url.\"ssh://git@ssh.github.com:443/owner/repo.git\".insteadOf \"https://github.com/owner/repo.git\"`（同时配无 `.git` 前缀）可让 Git 自动把 HTTPS fetch 转 SSH 443；重写只放在用户级本机配置，不写进仓库 `.git/config` 或 CI。\n3. **pnpm Git 依赖与 prepare**：`github:owner/repo` 的解析/拉取由 pnpm 决定（tarball 或 Git）；走 Git 拉取时使用 Git 自身的传输、代理与 URL 重写，与 Node/HTTP HEAD 预检不是同一链路。pnpm 10.26+ 对 Git 托管包的 `prepare` 要求显式 `allowBuilds`，键必须精确匹配 Git 来源（如 `包名@git+https://github.com/owner/repo.git` 或对应 `git+ssh` 的 commit/URL；Git URL 保留 `git@` 用户名，tarball 地址为 codeload）；禁止 `dangerouslyAllowAllBuilds`。生产/CI 优先 npm tarball 或固定 tag/commit 的源码包，避免浮动 HEAD 与主机特定重写。\n4. **诊断与回退**：分别验证 HTTPS 443、SSH 22、SSH 443；最终以实际 `git ls-remote` 或 pnpm 拉取路径为准，而不是只看 HTTPS 预检通过。HTTPS 出现 20s 级超时/连接重置而 SSH 443 可用时，为本仓库配用户级重写并验证隔离安装副本（版本、单挂载层、`lib/client.js`）；探测设 `GIT_TERMINAL_PROMPT=0`、BatchMode、ConnectTimeout，结束后清理临时 profile。\n\n**团队实践（本项目）**：\n\n- 0.19.0 新增 `npm run install:github:check`（只读、零外网）与 `-- --probe`（真实 `git ls-remote` 经 Git 重写验证 pnpm 拉取链路）；输出脱敏的生效重写、`ssh -G` 生效 host/port/user 与错误分类（timeout/host_key/auth/dns/refused/network_reset/not_found）。\n- 2026-12-30 真实宿主验证记录：本机 `github.com:443` HTTPS 为 20–21s 超时/连接重置、SSH 443 正常；隔离宿主报告源码安装 PASS 63.3s（预检 + SSH 443 + pnpm 拉取 + prepare），本机复测配重写后 8.8s 安装成功（0.18.0、`lib/client.js` 存在，临时 profile 已清理）。即使预检偶发通过，pnpm 自身 Git fetch 仍可能在同一 HTTPS 链路失败。\n- 排障口令：`npm run install:github:check -- --probe`；检查 `git config --get-regexp '^url\\..*\\.insteadof$'`、`ssh -G github.com`、`git ls-remote --heads https://github.com/owner/repo.git`。\n\n## 正例\n\n```ini\n# ~/.gitconfig（仅用户级、本仓库专用；首次连接先核对 GitHub 官方主机指纹）\n[url \"ssh://git@ssh.github.com:443/xuanyuanchumo/dsh-plugin-git-dev-kb.git\"]\n    insteadOf = https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git\n    insteadOf = https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb\n```\n\n```bash\nssh -T -p 443 git@ssh.github.com     # 核对指纹后应返回 successfully authenticated\nnpm run install:github:check -- --probe\ndsh plugin --profile verify-src add github:xuanyuanchumo/dsh-plugin-git-dev-kb#v0.19.0\n```\n\n## 反例\n\n- 只跑 `curl -I https://github.com` 或 HTTPS HEAD 预检就判定 pnpm 的 Git fetch 可用；预检与 Git 实际传输/代理/insteadOf 不一致。\n- 在仓库 `.git/config`、提交的 `.npmrc` 或 CI 里写本机 SSH 重写；或关闭 `StrictHostKeyChecking` 跳过主机指纹校验。\n- 在无法保证 GitHub HTTPS 的机器上反复重试浮动 `github:owner/repo`，既不固定 commit/tag，也不回退 npm tarball。\n- 用 `dangerouslyAllowAllBuilds=true` 代替按精确 Git 来源的 `allowBuilds`。\n\n## 判定方法\n\n1. `npm run install:github:check -- --probe` 返回 `ok:true`，`transport=ssh` 且 `effectivePort=443`（或直连 HTTPS 的 `git ls-remote` 实际成功）。\n2. 隔离 profile 实际安装后核对版本、`--dump-config` 单挂载层、`lib/client.js` 存在，并清理临时目录。\n3. 主机相关重写只存在于用户级 `~/.gitconfig`/`~/.ssh/config`；仓库与 CI 无本机重写、无 `StrictHostKeyChecking=no`。\n4. `allowBuilds` 只授权精确 Git 来源；生产/CI 使用 npm tarball 或固定 tag/commit。\n",
+      "sha256": "b2ebe647462d89ce47dec938727ea7af1cd6b774c83ed8d69d9eb83347a33eb2"
+    },
+    {
       "id": "release/npm-trusted-publishing",
       "title": "npm Trusted Publishing：OIDC 免令牌发布与 provenance",
       "type": "rule",
@@ -1450,8 +1500,8 @@
         "github-actions"
       ],
       "priority": "P1",
-      "version": "1.0.0",
-      "last_reviewed": "2026-12-29",
+      "version": "1.1.0",
+      "last_reviewed": "2026-12-30",
       "owner": "devops-team",
       "authority": "mixed",
       "sources": [
@@ -1482,8 +1532,8 @@
       "applies_when": "使用 pnpm 安装第三方依赖、审查安装脚本审批、配置供应链防护或排查依赖安全告警时",
       "layer": "builtin",
       "relPath": "builtin/security/pnpm-supply-chain.md",
-      "body": "\n## 规则\n\n**依据归属（mixed）**：上半部分为 pnpm 官方文档明确行为（2026-12-29 复核）；下半部分「团队落地建议」是可调整工程实践，不冒充官方强制。\n\n### 官方规范（pnpm 文档）\n\n1. **默认阻止依赖构建脚本**：pnpm 默认不执行依赖的 pre/postinstall 等构建脚本。当前官方文档用 `allowBuilds` 显式允许可信包，`strictDepBuilds` 默认开启（存在未批准的构建脚本时安装失败）；`dangerouslyAllowAllBuilds` 会整体放开，不应在普通仓库使用。**版本差异**：pnpm 10.x 常用 `onlyBuiltDependencies` / `ignoredBuiltDependencies`，升级主版本时按项目锁定版本的官方文档迁移设置名。\n2. **延迟新版本安装**：`minimumReleaseAge` 定义版本发布后至少经过多少分钟才可安装；当前官方文档默认 `1440`（约 24 小时），设 `0` 可关闭；可用 `minimumReleaseAgeExclude` 对少量内部/紧急包精确豁免。\n3. **阻止奇异传递依赖**：`blockExoticSubdeps` 当前默认开启，阻止传递依赖从 git 仓库、直接 tarball 等非注册表来源解析；不要为省事关闭。\n4. **信任降级保护**：`trustPolicy: no-downgrade` 在包的信任等级相对历史版本下降（如从 Trusted Publisher/provenance 降为无证明）时拒绝安装；`trustPolicyExclude`、`trustPolicyIgnoreAfter` 仅用于已审计的例外。\n5. **锁文件与扫描器**：`pnpm-lock.yaml` 是依赖真相，必须提交并冻结安装。官方文档提示 pnpm 锁文件可能是两份 YAML 文档（boot document + 项目文档），漏洞扫描器或 SBOM 生成器必须能正确读取完整多文档，否则可能误报“无依赖、无漏洞”。\n6. **多 registry 防混淆**：使用多个 registry 时用官方 `namedRegistries` 别名固定包来源，避免同名同版本包被其他 registry 替换；凭证只放 `.npmrc`、`auth.ini` 或 CI 环境变量，项目 `.npmrc` 不写可展开凭证。\n\n### 团队落地建议（practice）\n\n- 在 `pnpm-workspace.yaml` 固定 `minimumReleaseAge`（如 `1440` 或 `10080` 分钟，按团队发布节奏调整）、`trustPolicy: no-downgrade`、`blockExoticSubdeps: true`；对每个 `allowBuilds` 条目记录原因与审计人，新增构建脚本依赖必须走 PR 评审。\n- CI 增加 `pnpm audit --audit-level high`（或等价 SCA）并保留锁文件/SBOM；禁止在 CI 整体放开安装脚本，禁止长期 npm token。\n\n## 正例\n\n```yaml\n# pnpm-workspace.yaml（设置名以项目 pnpm 主版本文档为准）\nminimumReleaseAge: 1440\nblockExoticSubdeps: true\ntrustPolicy: no-downgrade\nallowBuilds:\n  esbuild: true\n```\n\n```yaml\n# CI 片段：最小权限 + 冻结安装 + 审计\npermissions:\n  contents: read\nsteps:\n  - run: pnpm install --frozen-lockfile\n  - run: pnpm audit --audit-level high\n```\n\n## 反例\n\n- 为安装成功设置 `dangerouslyAllowAllBuilds: true`，或把来源不明的包加入 `allowBuilds`。\n- 关闭 `blockExoticSubdeps` 让传递依赖直接拉 git/tarball；把 `minimumReleaseAge: 0` 当默认配置。\n- 用只能读取首份 YAML 文档的扫描器扫 `pnpm-lock.yaml`，并据此宣称“零漏洞”。\n- 把 `//registry.npmjs.org/:_authToken=${NPM_TOKEN}` 提交到项目 `.npmrc` 或 workflow 明文。\n\n## 判定方法\n\n1. 配置复核：检查 `pnpm-workspace.yaml` 是否配置 `minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与最小化 `allowBuilds`；对照项目锁定的 pnpm 主版本文档确认设置名（10.x 的 `onlyBuiltDependencies` vs 当前 `allowBuilds`）。\n2. 锁文件/CI：确认干净环境可用 `pnpm install --frozen-lockfile` 复现并运行审计；`gitkb_check target=workflow` 核对 WF-001（最小权限）、WF-004（无明文密钥）与 WF-007（缓存绑定锁文件），`target=secret` 核对 SEC-002。\n3. 例外审计：`allowBuilds`、`minimumReleaseAgeExclude`、`trustPolicyExclude`、`trustPolicyIgnoreAfter` 每项应有 PR 说明、理由与复核日期；无法解释的例外视为阻断项。\n",
-      "sha256": "843a17279dd54f91bbf6d1a8fdbc45eb643f3d3b251296643678012dc1cfb1ad"
+      "body": "\n## 规则\n\n**依据归属（mixed）**：上半部分为 pnpm 官方文档明确行为（2026-12-29 复核）；下半部分「团队落地建议」是可调整工程实践，不冒充官方强制。\n\n### 官方规范（pnpm 文档）\n\n1. **默认阻止依赖构建脚本**：pnpm 默认不执行依赖的 pre/postinstall 等构建脚本。当前官方文档用 `allowBuilds` 显式允许可信包，`strictDepBuilds` 默认开启（存在未批准的构建脚本时安装失败）；`dangerouslyAllowAllBuilds` 会整体放开，不应在普通仓库使用。对 Git 托管包（`prepare`），键必须精确匹配 Git 来源（`包名@git+https://...` 与 `git+ssh` 是不同 key，Git URL 保留 `git@` 用户名；tarball 为 codeload 地址），不能只写包名。**版本差异**：pnpm 10.x 常用 `onlyBuiltDependencies` / `ignoredBuiltDependencies`，升级主版本时按项目锁定版本的官方文档迁移设置名。\n2. **延迟新版本安装**：`minimumReleaseAge` 定义版本发布后至少经过多少分钟才可安装；当前官方文档默认 `1440`（约 24 小时），设 `0` 可关闭；可用 `minimumReleaseAgeExclude` 对少量内部/紧急包精确豁免。\n3. **阻止奇异传递依赖**：`blockExoticSubdeps` 当前默认开启，阻止传递依赖从 git 仓库、直接 tarball 等非注册表来源解析；不要为省事关闭。\n4. **信任降级保护**：`trustPolicy: no-downgrade` 在包的信任等级相对历史版本下降（如从 Trusted Publisher/provenance 降为无证明）时拒绝安装；`trustPolicyExclude`、`trustPolicyIgnoreAfter` 仅用于已审计的例外。\n5. **锁文件与扫描器**：`pnpm-lock.yaml` 是依赖真相，必须提交并冻结安装。官方文档提示 pnpm 锁文件可能是两份 YAML 文档（boot document + 项目文档），漏洞扫描器或 SBOM 生成器必须能正确读取完整多文档，否则可能误报“无依赖、无漏洞”。\n6. **多 registry 防混淆**：使用多个 registry 时用官方 `namedRegistries` 别名固定包来源，避免同名同版本包被其他 registry 替换；凭证只放 `.npmrc`、`auth.ini` 或 CI 环境变量，项目 `.npmrc` 不写可展开凭证。\n\n### 团队落地建议（practice）\n\n- 在 `pnpm-workspace.yaml` 固定 `minimumReleaseAge`（如 `1440` 或 `10080` 分钟，按团队发布节奏调整）、`trustPolicy: no-downgrade`、`blockExoticSubdeps: true`；对每个 `allowBuilds` 条目记录原因与审计人，新增构建脚本依赖必须走 PR 评审；GitHub 源码安装的 SSH over 443、Git 重写与 pnpm 拉取链路见 `release/github-source-install`。\n- CI 增加 `pnpm audit --audit-level high`（或等价 SCA）并保留锁文件/SBOM；禁止在 CI 整体放开安装脚本，禁止长期 npm token。\n\n## 正例\n\n```yaml\n# pnpm-workspace.yaml（设置名以项目 pnpm 主版本文档为准）\nminimumReleaseAge: 1440\nblockExoticSubdeps: true\ntrustPolicy: no-downgrade\nallowBuilds:\n  esbuild: true\n```\n\n```yaml\n# CI 片段：最小权限 + 冻结安装 + 审计\npermissions:\n  contents: read\nsteps:\n  - run: pnpm install --frozen-lockfile\n  - run: pnpm audit --audit-level high\n```\n\n## 反例\n\n- 为安装成功设置 `dangerouslyAllowAllBuilds: true`，或把来源不明的包加入 `allowBuilds`。\n- 关闭 `blockExoticSubdeps` 让传递依赖直接拉 git/tarball；把 `minimumReleaseAge: 0` 当默认配置。\n- 用只能读取首份 YAML 文档的扫描器扫 `pnpm-lock.yaml`，并据此宣称“零漏洞”。\n- 把 `//registry.npmjs.org/:_authToken=${NPM_TOKEN}` 提交到项目 `.npmrc` 或 workflow 明文。\n\n## 判定方法\n\n1. 配置复核：检查 `pnpm-workspace.yaml` 是否配置 `minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与最小化 `allowBuilds`；对照项目锁定的 pnpm 主版本文档确认设置名（10.x 的 `onlyBuiltDependencies` vs 当前 `allowBuilds`）。\n2. 锁文件/CI：确认干净环境可用 `pnpm install --frozen-lockfile` 复现并运行审计；`gitkb_check target=workflow` 核对 WF-001（最小权限）、WF-004（无明文密钥）与 WF-007（缓存绑定锁文件），`target=secret` 核对 SEC-002。\n3. 例外审计：`allowBuilds`、`minimumReleaseAgeExclude`、`trustPolicyExclude`、`trustPolicyIgnoreAfter` 每项应有 PR 说明、理由与复核日期；无法解释的例外视为阻断项。\n",
+      "sha256": "14aba9c50c80f745bab7f410eb22003f4ae91b64ac85e3e40a51c5e25dc95b97"
     },
     {
       "id": "security/secret-scanning",
