@@ -104,13 +104,15 @@ jobs:
         if: ${{ inputs.dry_run != true }}
         run: |
           set -euo pipefail
-          for i in $(seq 1 36); do
-            if npm view "dsh-plugin-git-dev-kb@${PACKAGE_VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
-              latest="$(npm view dsh-plugin-git-dev-kb dist-tags.latest --registry https://registry.npmjs.org 2>/dev/null || true)"
+          # npm publish 成功到 registry 可读存在传播延迟：用 --prefer-online 绕过 npm 缓存，
+          # 最长等待 10 分钟（60 次 × 10s），避免发布已成功但验证步骤误报失败。
+          for i in $(seq 1 60); do
+            if npm view "dsh-plugin-git-dev-kb@${PACKAGE_VERSION}" version --registry https://registry.npmjs.org --prefer-online >/dev/null 2>&1; then
+              latest="$(npm view dsh-plugin-git-dev-kb dist-tags.latest --registry https://registry.npmjs.org --prefer-online 2>/dev/null || true)"
               echo "registry 已可见：dsh-plugin-git-dev-kb@${PACKAGE_VERSION}；dist-tags.latest=${latest}"
               exit 0
             fi
-            sleep 5
+            sleep 10
           done
-          echo "::error::发布后 3 分钟内 registry 仍不可见：${PACKAGE_VERSION}"
+          echo "::error::发布后 10 分钟内 registry 仍不可见：${PACKAGE_VERSION}"
           exit 1
