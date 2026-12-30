@@ -130,6 +130,55 @@ codeowners:
     severity: warn
     summary: 团队名格式可疑
 
+package:
+  - id: PKG-001
+    severity: error
+    summary: package.json 不是合法 JSON 对象
+  - id: PKG-002
+    severity: error
+    summary: name 缺失或不符合 npm 包名规范
+  - id: PKG-003
+    severity: error
+    summary: version 缺失或不是合法 SemVer
+  - id: PKG-004
+    severity: warn
+    summary: 未声明 files 白名单
+  - id: PKG-005
+    severity: warn
+    summary: 存在安装期生命周期脚本 preinstall/install/postinstall
+  - id: PKG-006
+    severity: warn
+    summary: 使用已弃用的 prepublish 脚本
+  - id: PKG-007
+    severity: warn
+    summary: 缺少 repository.url
+  - id: PKG-008
+    severity: info
+    summary: 缺少 license 字段
+
+npmrc:
+  - id: NPMRC-001
+    severity: error
+    summary: 疑似明文凭据（非 ${ENV} 占位）
+  - id: NPMRC-002
+    severity: error
+    summary: strict-ssl=false 关闭 TLS 证书校验
+  - id: NPMRC-003
+    severity: error
+    summary: registry 使用非回环明文 HTTP
+  - id: NPMRC-004
+    severity: warn
+    summary: registry 使用本机明文 HTTP，仅适合本地开发
+  - id: NPMRC-005
+    severity: info
+    summary: 使用 ${ENV} 占位符但 pnpm 不展开项目级 auth/registry 变量
+  - id: NPMRC-006
+    severity: info
+    summary: 未显式设置 registry，将继承全局配置
+  - id: NPMRC-007
+    severity: warn
+    summary: 项目 .npmrc 声明 tokenHelper（pnpm 只信任用户级）
+
 audit:
   - id: AUD-001
     severity: warn
