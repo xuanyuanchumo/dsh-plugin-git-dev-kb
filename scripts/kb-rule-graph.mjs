@@ -29,7 +29,7 @@ const KB = path.join(ROOT, 'kb')
 export const GRAPH_JSON = path.join(KB, 'meta', 'rule-graph.json')
 export const GRAPH_MD = path.join(KB, 'RULE-GRAPH.md')
 
-const CHECKERS = ['commit', 'branch', 'pr', 'workflow', 'secret', 'gitattributes', 'codeowners']
+const CHECKERS = ['commit', 'branch', 'pr', 'workflow', 'secret', 'gitattributes', 'codeowners', 'package', 'npmrc']
 const IMPL_FILES = [...CHECKERS.map((n) => `lib/check/${n}.js`), 'lib/audit/repo.js']
 
 /**
@@ -97,7 +97,7 @@ export function scanImplementations(files) {
   const ids = new Set()
   const docRefs = new Map()
   for (const { file, text } of files) {
-    for (const m of text.matchAll(/'([A-Z]{2,4}-\d{3})'/g)) ids.add(m[1])
+    for (const m of text.matchAll(/'([A-Z]{2,6}-\d{3})'/g)) ids.add(m[1])
     for (const m of text.matchAll(/'([a-z][a-z0-9-]*\/[a-z0-9-]+)'/g)) {
       const ref = m[1]
       if (!docRefs.has(ref)) docRefs.set(ref, new Set())

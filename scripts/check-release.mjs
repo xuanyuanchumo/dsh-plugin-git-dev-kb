@@ -57,7 +57,7 @@ else {
 const WORKFLOW_CHECKS = {
   '.github/workflows/ci.yml': ['branches: [main]', 'npm run verify', 'npm run check:release'],
   '.github/workflows/release.yml': ['tags:', "'v*'", 'contents: write', 'gh release', 'npm pack', '--verify-tag'],
-  '.github/workflows/publish.yml': ['tags:', "'v*'", 'id-token: write', 'npm publish', '--provenance', '11.5.1'],
+  '.github/workflows/publish.yml': ['tags:', "'v*'", 'id-token: write', 'npm publish', '--provenance', '11.5.1', '--prefer-online', 'seq 1 60'],
 }
 for (const [rel, needles] of Object.entries(WORKFLOW_CHECKS)) {
   const file = path.join(ROOT, rel)

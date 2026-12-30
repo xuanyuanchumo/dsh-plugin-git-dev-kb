@@ -2,7 +2,7 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.19.0
+version: 0.20.0
 updated: 2026-12-30
 owner: devops-team
 source_of_truth:
@@ -29,6 +29,18 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.20.0 复核
+
+本轮新增 4 条知识条目并更新 1 条（知识条目 37→41，规则/实现 44→59，`kbVersion` 0.3.0→0.4.0）；全部官方来源于 2026-12-30 复核，正文区分「官方规范」与「团队实践」，未复制原文：
+
+- `kb/builtin/release/npm-package-hygiene.md`（`official`，`rule_refs: PKG-001~008`）：npm Docs v11 `package-json`（`https://docs.npmjs.com/cli/v11/configuring-npm/package-json`：name/version/license/`files`/`repository.url` 字段规则）、`npm-publish`（`https://docs.npmjs.com/cli/v11/commands/npm-publish`：发布前检查与 `--dry-run`/provenance 等）、`npm-pack`（`https://docs.npmjs.com/cli/v11/commands/npm-pack`：打包内容与 `files`/ignore 优先级、符号链接不打包）、`scripts`（`https://docs.npmjs.com/cli/v11/using-npm/scripts`：`prepublishOnly→prepack→prepare→postpack→publish→postpublish` 与安装期钩子、`prepublish` 弃用）。
+- `kb/builtin/security/npmrc-hardening.md`（`mixed`，`rule_refs: NPMRC-001~007`）：npm Docs `config`（`https://docs.npmjs.com/cli/v11/using-npm/config`：npm 配置优先级、环境变量展开、`strict-ssl`/`registry`/凭据键）；pnpm `npmrc`（`https://pnpm.io/npmrc`：项目 `.npmrc` 不展开 registry/auth 环境变量、`tokenHelper` 仅用户级认证文件、认证文件优先级与 `pnpm_config__auth` CI 用法、`GHSA-3qhv-2rgh-x77r` 安全公告）；「团队实践」段落给出非秘密仓库 `.npmrc` + 用户级/CI 令牌的最小权限落地方案。
+- `kb/builtin/security/git-ssh-credentials.md`（`official`，`rule_refs: []`）：GitHub Docs `about-ssh`（`https://docs.github.com/en/authentication/connecting-to-github-with-ssh/about-ssh`）、`generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent`（`https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent`）、`managing-deploy-keys`（`https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys`）、`managing-your-personal-access-tokens`（`https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens`）；Git SCM `gitcredentials`（`https://git-scm.com/docs/gitcredentials`）。
+- `kb/builtin/hygiene/git-config-scopes.md`（`official`，`rule_refs: []`）：Git SCM `git-config`（`https://git-scm.com/docs/git-config`：system/global/local/worktree 作用域与优先级、`--show-origin --show-scope`、`includeIf` 条件、`safe.directory`）与 Pro Git「Git Configuration」（`https://git-scm.com/book/en/v2/Customizing-Git-Git-Configuration`）。
+- `kb/builtin/release/tag-driven-pipeline.md` 升 1.2.0：补 0.19.0 发布实测的 npm registry 传播延迟（`npm publish` 成功但验证窗口内仍不可见）与 `npm view <pkg>@<ver> --registry https://registry.npmjs.org --prefer-online` 60×10s 轮询实践，标注为团队实践而非 npm 官方承诺。
+
+以上条目为阅读公开文档后的独立归纳；`lib/check/package.js`（PKG-001~008）与 `lib/check/npmrc.js`（NPMRC-001~007）为本项目自有纯函数实现，未复制官方或社区代码。详见[详细设计 §28](../03-详细设计/详细设计.md)。
 
 ## 0.19.0 复核
 

@@ -161,6 +161,10 @@ const eolEmpty = await call('gitkb_check', { target: 'gitattributes', content: '
 check(eolEmpty.violations?.some((v) => v.rule_id === 'EOL-000'), 'check 空 .gitattributes 可达 EOL-000（工具入口）')
 const coEmpty = await call('gitkb_check', { target: 'codeowners', content: '' })
 check(coEmpty.violations?.some((v) => v.rule_id === 'CO-000'), 'check 空 CODEOWNERS 可达 CO-000（工具入口）')
+const pkgBad = await call('gitkb_check', { target: 'package', content: '{"name":"Bad Name","version":"1.0"}' })
+check(pkgBad.ok === false && pkgBad.violations?.some((v) => v.rule_id === 'PKG-002') && pkgBad.violations?.some((v) => v.rule_id === 'PKG-003'), 'check package 工具入口直达 PKG-002/003')
+const npmrcBad = await call('gitkb_check', { target: 'npmrc', content: 'strict-ssl=false\n//registry.npmjs.org/:_authToken=npm_secret\n' })
+check(npmrcBad.ok === false && npmrcBad.violations?.some((v) => v.rule_id === 'NPMRC-002') && npmrcBad.violations?.some((v) => v.rule_id === 'NPMRC-001'), 'check npmrc 工具入口直达 NPMRC-001/002')
 check(!!reg.tools.gitkb_check.parameters.properties.meta.properties.filesWarn, 'gitkb_check 声明 meta.filesWarn（团队阈值可覆盖）')
 
 // ── 自定义声明式规则（FR-CF-03 / FR-EDGE-06）──────────────────

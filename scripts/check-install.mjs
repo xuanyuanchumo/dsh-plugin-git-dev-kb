@@ -20,7 +20,7 @@ const ok = (cond, msg) => { if (!cond) errors.push(msg) }
 
 // 已验证宿主（来源：本机桌面 app.asar 实测 + 官方 starter 实测口径）。
 const VERIFIED_HOSTS = {
-  dsh: ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.2', '0.3.0-rc.2'],
+  dsh: ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.2', '0.3.0-rc.2', '0.3.0-rc.3'],
   'dsh-session': ['0.2.3-alpha.2', '0.3.0-rc.2'],
   cordis: ['4.2.0-alpha.1', '4.2.0'],
   schemastery: ['3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0'],
@@ -166,6 +166,8 @@ ok(typeof pkg.scripts?.['install:github:check'] === 'string', '缺 scripts.insta
 ok(existsSync(path.join(ROOT, 'scripts', 'check-github-source-install.mjs')), '缺 scripts/check-github-source-install.mjs')
 ok(existsSync(path.join(ROOT, 'lib', 'github-source-install.js')), '缺 lib/github-source-install.js')
 ok(readme.includes('ssh.github.com') && /insteadOf/i.test(readme), 'README 缺 GitHub 源码安装受限网络（SSH over 443 + insteadOf）排障指引')
+ok(existsSync(path.join(ROOT, 'lib', 'check', 'package.js')) && existsSync(path.join(ROOT, 'lib', 'check', 'npmrc.js')), '缺 package.json / .npmrc 校验模块')
+ok(/gitkb_check/.test(readme) && /package\.json/.test(readme) && /\.npmrc/.test(readme), 'README 缺 package.json / .npmrc 校验能力说明')
 
 // ── 9. 可选：本机桌面真实宿主探测 ──────────────────────────────
 if (process.argv.includes('--detect-host')) {

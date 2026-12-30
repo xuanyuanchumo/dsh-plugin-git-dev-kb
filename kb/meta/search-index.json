@@ -762,6 +762,46 @@
       "sha256": "11a6b1d52c1eb57d4d217aa0a463e81c629b8e508cd26a08d8f626fd8c29b1d1"
     },
     {
+      "id": "hygiene/git-config-scopes",
+      "title": "Git 配置分层：system/global/local/worktree 与 includeIf 条件包含",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "setup",
+        "review"
+      ],
+      "tool": [
+        "git"
+      ],
+      "ci_platform": [],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-30",
+      "owner": "devops-team",
+      "authority": "official",
+      "sources": [
+        "https://git-scm.com/docs/git-config",
+        "https://git-scm.com/book/en/v2/Customizing-Git-Git-Configuration"
+      ],
+      "tags": [
+        "git",
+        "git-config",
+        "includeIf",
+        "safe.directory",
+        "ssh",
+        "本机配置"
+      ],
+      "rule_refs": [],
+      "deprecated_by": null,
+      "applies_when": "配置多身份/多组织 Git 环境、排查配置覆盖顺序或避免提交本机特定设置时",
+      "layer": "builtin",
+      "relPath": "builtin/hygiene/git-config-scopes.md",
+      "body": "\n## 规则\n\n**官方规范（Git SCM / Pro Git）**：\n\n- **配置范围与优先级**：`--system`（`/etc/gitconfig` 或 Git for Windows 的 `etc/gitconfig`）→ `--global`（`~/.gitconfig` 或 `$XDG_CONFIG_HOME/git/config`）→ `--local`（仓库 `.git/config`）→ `--worktree`（启用 `extensions.worktreeConfig` 时的 `.git/config.worktree`）。后者覆盖前者；同一范围后写覆盖先写。工作副本（worktree）中 `worktree` 配置可覆盖仓库级配置而不影响其他 worktree。\n- **include**：`[include] path = <file>` 无条件包含；相对路径相对于包含它的配置文件解析，可嵌套（Git 限制包含深度防环）。\n- **includeIf 条件包含**：`[includeIf \"gitdir:<pattern>\"] path = ...` 按仓库路径匹配（`gitdir/i:` 忽略大小写；以 `/` 结尾自动补 `**`）；`onbranch:<pattern>` 按当前分支；`hasconfig:remote.*.url:<pattern>` 按 remote URL 匹配（可用于按主机/组织选择身份或 SSH 配置）。被包含文件中的配置参与计算，且与包含它的配置同属一个有效范围。\n- **本机特定设置不要进入共享仓库**：`user.email`/`user.name`、`signingkey`、`core.sshCommand`、`url.<base>.insteadOf`、`credential.helper`、`safe.directory` 属于个人/机器环境，应放 `--global` 或工作副本配置（及 `includeIf` 分组织文件），不要写进仓库脚本、提交的 `.npmrc`、CI 或示例配置中要求所有人生效。\n- **safe.directory**：Git 默认拒绝打开属主与当前用户不一致的仓库（dubious ownership）；`safe.directory` 仅应逐条加入确需信任的精确路径，禁止用 `*` 全局放开。\n\n## 正例\n\n```ini\n# ~/.gitconfig（仅用户级）\n[user]\n  name = Dev\n  email = dev@personal.example\n[includeIf \"gitdir/i:~/work/\"]\n  path = ~/.config/git/work.gitconfig\n```\n\n```bash\ngit config --show-origin --show-scope --get user.email\ngit config --show-origin --show-scope --list\ngit config --global --get-all safe.directory\n```\n\n## 反例\n\n- 在仓库脚本或 CI 模板里硬编码 `url.\"ssh://git@ssh.github.com:443/...\"`、`core.sshCommand` 或某人的 `user.email`。\n- 执行 `git config --global --add safe.directory '*'` 掩盖属主告警；把 `include.path` 指向可被仓库内容替换的路径并在全局配置加载。\n- 排障时只看 `git config --get` 而不看 `--show-origin`，误以为仓库级覆盖了全局配置。\n\n## 判定方法\n\n`git config --show-origin --show-scope --get <key>` 定位生效来源；`git config --get-regexp '^include(if)?\\.'` 核对包含规则；`git config --global --get-all safe.directory` 确认没有 `*`；本机重写按 `release/github-source-install` 与 `hygiene/gitignore` 的边界核验（只存在于用户级）。\n",
+      "sha256": "7bb4395aceb1f1251295ce1297d907db9e2d1aaaed35e4bfcf78a91c0c1e9753"
+    },
+    {
       "id": "hygiene/gitattributes-eol",
       "title": "行尾策略：用 .gitattributes 固化 LF / CRLF",
       "type": "rule",
@@ -1058,6 +1098,62 @@
       "sha256": "b2ebe647462d89ce47dec938727ea7af1cd6b774c83ed8d69d9eb83347a33eb2"
     },
     {
+      "id": "release/npm-package-hygiene",
+      "title": "npm 发布包卫生：package.json 元数据、files 白名单与生命周期脚本",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "review",
+        "release"
+      ],
+      "tool": [
+        "npm",
+        "pnpm"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-30",
+      "owner": "devops-team",
+      "authority": "official",
+      "sources": [
+        "https://docs.npmjs.com/cli/v11/configuring-npm/package-json",
+        "https://docs.npmjs.com/cli/v11/commands/npm-publish",
+        "https://docs.npmjs.com/cli/v11/commands/npm-pack",
+        "https://docs.npmjs.com/cli/v11/using-npm/scripts"
+      ],
+      "tags": [
+        "npm",
+        "pnpm",
+        "package.json",
+        "pack",
+        "files",
+        "lifecycle",
+        "provenance",
+        "release"
+      ],
+      "rule_refs": [
+        "PKG-001",
+        "PKG-002",
+        "PKG-003",
+        "PKG-004",
+        "PKG-005",
+        "PKG-006",
+        "PKG-007",
+        "PKG-008"
+      ],
+      "deprecated_by": null,
+      "applies_when": "发布 npm/pnpm 包前审阅 package.json、打包白名单、元数据与生命周期脚本时",
+      "layer": "builtin",
+      "relPath": "builtin/release/npm-package-hygiene.md",
+      "body": "\n## 规则\n\n**官方规范（npm Docs v11）**：\n\n- `package.json` 必须是合法 JSON 对象；`name` ≤214 字符、新包小写、不得以 `.`/`_` 开头、只含 URL 安全字符，可带 `@scope/`；`version` 必须是 SemVer（`X.Y.Z[-pre][+build]`）。`license` 用 SPDX 标识或 `SEE LICENSE IN <file>`，私有包用 `UNLICENSED`。\n- 发布内容：同时存在 `.gitignore` 与 `.npmignore` 时**只使用 `.npmignore`**，`.gitignore` 被忽略；`files` 是白名单（目录递归且仍受忽略规则约束），未列入 `files` 时默认打包目录内几乎全部文件；`package.json`、`README*`、`LICENSE*`、`main` 等总是包含；**符号链接永远不会被打包**。发布前用 `npm pack --dry-run`（可加 `--json`）核对实际文件清单。\n- 生命周期顺序：`npm publish` 为 `prepublishOnly → prepack → prepare → postpack → publish → postpublish`；`npm pack` 为 `prepack → prepare → postpack`；`prepare` 还会在本地 `npm install` 及 Git 依赖安装时运行（安装 Git 包会先装其 dependencies+devDependencies 再执行 `prepare`）。`preinstall/install/postinstall` 在消费者安装时运行；官方建议除原生模块编译外几乎不应显式写 `install/preinstall`；`prepublish` 已弃用且会在 `npm install/ci` 运行。\n- `repository.url` 应指向真实源码仓库（Trusted Publishing/provenance 要求与 GitHub 仓库精确匹配）；`publishConfig` 可声明发布期 `access`/`registry`。已发布的 `name@version` 永不复用。\n\n## 正例\n\n```json\n{\n  \"name\": \"@scope/example\",\n  \"version\": \"1.2.0\",\n  \"license\": \"MIT\",\n  \"repository\": { \"type\": \"git\", \"url\": \"git+https://github.com/owner/repo.git\" },\n  \"files\": [\"lib\", \"client\", \"README.md\"],\n  \"scripts\": { \"prepare\": \"node scripts/build.mjs\", \"prepublishOnly\": \"npm test\" },\n  \"publishConfig\": { \"access\": \"public\", \"registry\": \"https://registry.npmjs.org/\" }\n}\n```\n\n## 反例\n\n- 不写 `files`、同时提交 `.npmignore` 与 `.gitignore` 却以为 `.gitignore` 仍生效，导致源码/测试/临时文件进入 tarball。\n- 在包根放 `postinstall: \"curl ... | sh\"` 或保留已弃用的 `prepublish` 做发布逻辑。\n- 用 `npm publish --dry-run` 代替 `npm pack --dry-run` 核对文件清单，或依赖符号链接携带资产。\n\n## 判定方法\n\n发布前执行 `npm pack --dry-run --json` 核对文件数与体积；`gitkb_check target=package` 校验 PKG-001~008（JSON/名称/SemVer/files/安装期脚本/prepublish/repository/license）；`gitkb_audit` 对存在 `package.json` 的仓库复用同一规则集；CI 将 `npm pack --dry-run` 纳入发布门禁。\n",
+      "sha256": "f263f90019e6b4b26155d41d03bfd44fd7f58476d7c31d9d58db9249524eb245"
+    },
+    {
       "id": "release/npm-trusted-publishing",
       "title": "npm Trusted Publishing：OIDC 免令牌发布与 provenance",
       "type": "rule",
@@ -1169,8 +1265,8 @@
         "github-actions"
       ],
       "priority": "P1",
-      "version": "1.1.0",
-      "last_reviewed": "2026-12-16",
+      "version": "1.2.0",
+      "last_reviewed": "2026-12-30",
       "owner": "devops-team",
       "authority": "mixed",
       "sources": [
@@ -1198,8 +1294,8 @@
       "applies_when": "设计或评审 v* 标签发布、GitHub Release 与包发布流水线时",
       "layer": "builtin",
       "relPath": "builtin/release/tag-driven-pipeline.md",
-      "body": "\n## 规则\n\n用 `v<version>` 标签作为唯一发布触发器，把 **CI / GitHub Release / 包发布** 拆成独立 workflow，按职责授予最小权限：`ci.yml` 只在 `main`/PR 跑只读门禁；`release.yml` 监听 `push.tags: ['v*']`，只有 release job 给 `contents: write` 创建 GitHub Release；`publish.yml` 监听 `v*`，只有 publish job 给 `id-token: write` 且保持 `contents: read`。不要把 `contents: write` 或 `id-token: write` 放到 workflow 顶层，也不要使用 `write-all`。\n\n发布 job 先校验 `tag == v<package.json version>`，再跑完整 verify、`check-release --tag` 与 `npm pack --dry-run`；发布说明从 CHANGELOG 顶部版本段提取，Release 资产附 tarball 与 `SHA256SUMS`，创建时用 `gh release create --verify-tag`。**已发布 tag 不可移动、删除或重建**；同版本已存在于 registry 时幂等跳过，已有 Release 只补传缺失资产、绝不使用 `--clobber` 覆盖。稳定版发 `latest`，SemVer 预发布版本（含 `-`）发 dist-tag `next` 并在 Release 标 prerelease。\n\n支持 `workflow_dispatch(tag, dry_run)` 手动补发既有 tag：workflow 定义从默认分支加载，checkout 该 tag 的真实内容；`dry_run=true` 只跑门禁与打包、不写 registry。发布 job 可绑定受保护 GitHub Environment（required reviewers、prevent self-review、wait timer、限定 deployment branches/tags）作为人工审批与密钥访问门：保护规则未通过时 job 不启动或不能访问环境 secret；`v*` 标签本身用 Rulesets 冻结更新/删除/强推（见 `branch/rulesets`）。发布 job 设 `concurrency` 且 `cancel-in-progress: false`（不打断进行中的发布）、`timeout-minutes`，所有 action 固定 40 位 SHA，发布构建 `package-manager-cache: false`。用仓库变量（如 `NPM_PUBLISH_ENABLED=true`）控制标签推送是否自动发 npm：未配置认证时只创建 GitHub Release，避免误触 registry；发布后轮询 `npm view` 确认 registry 可见，不只依赖 CLI 退出码。\n\n## 正例\n\n```yaml\non:\n  push:\n    tags: ['v*']\n  workflow_dispatch:\n    inputs:\n      tag: { required: true, type: string }\npermissions:\n  contents: read\nconcurrency:\n  group: release-${{ inputs.tag || github.ref_name }}\n  cancel-in-progress: false\njobs:\n  release:\n    timeout-minutes: 15\n    permissions:\n      contents: write\n    steps:\n      - run: gh release create \"$TAG\" \"$TGZ\" SHA256SUMS --verify-tag --notes-file release-notes.md\n```\n\n## 反例\n\n```yaml\npermissions: write-all\nsteps:\n  - run: gh release upload v1.2.3 app.tgz --clobber   # 覆盖既有资产\n  - run: npm publish                                   # 未校验 tag==version，未固定 SHA\n```\n\n## 判定方法\n\n`gitkb_check target=workflow` 复核 WF-001~003 / WF-005 / WF-008（最小权限、action 固定 SHA、并发、超时、job 依赖）与 WF-004（禁止明文密钥）；`git cat-file -t <tag>` / `git tag -v <tag>` 与 `gh release view <tag>` 核对标签和资产；`npm view <pkg>@<version> dist-tags` 与 `npm run check-release -- --tag vX.Y.Z` 校验 registry 状态及版本/资产闭包。本插件只读离线，不触发发布。\n",
-      "sha256": "1583a27dd447dfd38c453295eef7e0463bed7f80b45669571f7bc977b96a8eff"
+      "body": "\n## 规则\n\n用 `v<version>` 标签作为唯一发布触发器，把 **CI / GitHub Release / 包发布** 拆成独立 workflow，按职责授予最小权限：`ci.yml` 只在 `main`/PR 跑只读门禁；`release.yml` 监听 `push.tags: ['v*']`，只有 release job 给 `contents: write` 创建 GitHub Release；`publish.yml` 监听 `v*`，只有 publish job 给 `id-token: write` 且保持 `contents: read`。不要把 `contents: write` 或 `id-token: write` 放到 workflow 顶层，也不要使用 `write-all`。\n\n发布 job 先校验 `tag == v<package.json version>`，再跑完整 verify、`check-release --tag` 与 `npm pack --dry-run`；发布说明从 CHANGELOG 顶部版本段提取，Release 资产附 tarball 与 `SHA256SUMS`，创建时用 `gh release create --verify-tag`。**已发布 tag 不可移动、删除或重建**；同版本已存在于 registry 时幂等跳过，已有 Release 只补传缺失资产、绝不使用 `--clobber` 覆盖。稳定版发 `latest`，SemVer 预发布版本（含 `-`）发 dist-tag `next` 并在 Release 标 prerelease。\n\n支持 `workflow_dispatch(tag, dry_run)` 手动补发既有 tag：workflow 定义从默认分支加载，checkout 该 tag 的真实内容；`dry_run=true` 只跑门禁与打包、不写 registry。发布 job 可绑定受保护 GitHub Environment（required reviewers、prevent self-review、wait timer、限定 deployment branches/tags）作为人工审批与密钥访问门：保护规则未通过时 job 不启动或不能访问环境 secret；`v*` 标签本身用 Rulesets 冻结更新/删除/强推（见 `branch/rulesets`）。发布 job 设 `concurrency` 且 `cancel-in-progress: false`（不打断进行中的发布）、`timeout-minutes`，所有 action 固定 40 位 SHA，发布构建 `package-manager-cache: false`。用仓库变量（如 `NPM_PUBLISH_ENABLED=true`）控制标签推送是否自动发 npm：未配置认证时只创建 GitHub Release，避免误触 registry；发布后轮询 `npm view` 确认 registry 可见，不只依赖 CLI 退出码。\n\n**团队实践（本项目）**：`npm publish` 成功后 registry 可见性存在传播延迟（0.19.0 实测发布步骤成功但 3 分钟窗口内 `npm view` 仍不可见，随后可读）。验证步骤使用 `npm view <pkg>@<version> --registry https://registry.npmjs.org --prefer-online` 轮询（如 60 次 × 10s），避免 npm 缓存/传播延迟把已成功的发布误报为失败；幂等跳过已发布版本后仍应重新验证 registry 与 `dist-tags.latest`。\n\n## 正例\n\n```yaml\non:\n  push:\n    tags: ['v*']\n  workflow_dispatch:\n    inputs:\n      tag: { required: true, type: string }\npermissions:\n  contents: read\nconcurrency:\n  group: release-${{ inputs.tag || github.ref_name }}\n  cancel-in-progress: false\njobs:\n  release:\n    timeout-minutes: 15\n    permissions:\n      contents: write\n    steps:\n      - run: gh release create \"$TAG\" \"$TGZ\" SHA256SUMS --verify-tag --notes-file release-notes.md\n```\n\n## 反例\n\n```yaml\npermissions: write-all\nsteps:\n  - run: gh release upload v1.2.3 app.tgz --clobber   # 覆盖既有资产\n  - run: npm publish                                   # 未校验 tag==version，未固定 SHA\n```\n\n## 判定方法\n\n`gitkb_check target=workflow` 复核 WF-001~003 / WF-005 / WF-008（最小权限、action 固定 SHA、并发、超时、job 依赖）与 WF-004（禁止明文密钥）；`git cat-file -t <tag>` / `git tag -v <tag>` 与 `gh release view <tag>` 核对标签和资产；`npm view <pkg>@<version> dist-tags` 与 `npm run check-release -- --tag vX.Y.Z` 校验 registry 状态及版本/资产闭包。本插件只读离线，不触发发布。\n",
+      "sha256": "eeadb43999430f36ac974f5cdcb6c871e10a3f8a7f00240c00c585ba5bb7b27a"
     },
     {
       "id": "release/tags-releases",
@@ -1377,6 +1473,109 @@
       "relPath": "builtin/security/dependency-updates.md",
       "body": "\n## 规则\n\n提交 lockfile（`package-lock.json` 或 `npm-shrinkwrap.json`），CI 用 **`npm ci`** 做可复现安装：它要求 lockfile 存在、与 `package.json` 不一致即报错、先删 `node_modules`、绝不回写 manifest/lockfile；不要用会悄悄更新 lockfile 的 `npm install`。若生成 lockfile 时用了 `--legacy-peer-deps` 等影响依赖树的参数，应写入项目 `.npmrc`（如 `legacy-peer-deps=true`）让 `npm ci` 使用同一组参数。生产安装可 `--omit=dev`；不需要安装脚本时用 `--ignore-scripts`，npm 11+ 可用 `allowScripts` 白名单策略替代粗暴放行（`--dangerously-allow-all-scripts` 不应用于常规 CI）。`npm audit --audit-level=high` 或平台依赖告警作为高危门禁，`.npmrc` 固定官方 registry 与 scope 配置，令牌仅用 `${ENV}` 占位。\n\n用 Dependabot 或 Renovate 自动提依赖更新 PR：`.github/dependabot.yml` 放在默认分支的 `.github/`，顶层 `version: 2`，按 ecosystem 配置 `directory` 或 `directories` 与 `schedule.interval`（daily/weekly/monthly）；用 `groups`（按 `dependency-type`、`update-types`、patterns）把 dev 的 minor/patch 合批，major 更新保持单独 PR 并跑完整 CI；`open-pull-requests-limit` 控制并发，避免 PR 堆积。安全更新由 Dependabot alerts 单独触发；Dependabot 默认给提交签名，但依赖 PR 仍需评审与 CI，不要自动合并 major，也不要为了“清静”屏蔽安全更新。\n\n**pnpm 项目**：提交 `pnpm-lock.yaml`，CI 用 `pnpm install --frozen-lockfile`（新版可用 `pnpm ci`），不要混用 npm/pnpm 锁文件；workspace/catalog 与 store 结构见 `security/pnpm-reproducible-install`，构建脚本审批、`minimumReleaseAge`、`trustPolicy` 与奇异传递依赖防护见 `security/pnpm-supply-chain`。Dependabot 的 `package-ecosystem: npm` 同样可更新 pnpm 锁文件，但更新后必须验证冻结安装通过。\n\n## 正例\n\n```yaml\n# .github/dependabot.yml\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: \"/\"\n    schedule: { interval: weekly }\n    open-pull-requests-limit: 5\n    groups:\n      dev-minor:\n        dependency-type: development\n        update-types: [minor, patch]\n```\n\n```sh\nnpm ci --ignore-scripts      # 无需 install scripts 的 CI；否则使用 allowScripts 白名单\nnpm audit --audit-level=high\n```\n\n## 反例\n\n```\n仓库不提交 package-lock.json，CI 直接 npm install\nCI 里运行 npm install 并提交变化的 lockfile\n为了让依赖 PR 变绿而 auto-merge 所有 major，并关闭安全更新 PR\n```\n\n## 判定方法\n\n在干净克隆中运行 `npm ci` 并检查 `git status --porcelain package-lock.json` 无变化；`npm audit --audit-level=high` 与 `npm ls --omit=dev` 复核；检查 `.github/dependabot.yml` 有 `version: 2`、npm ecosystem、schedule 与 groups 策略。workflow 侧用 `gitkb_check target=workflow` 检查 WF-007（缓存 key 绑定锁文件哈希）与 WF-002（action 固定 SHA），`target=secret` 检查 SEC-002。本插件只读离线，不联网、不更新依赖。\n",
       "sha256": "c2cc9f30279c0d2416e1ebc9a2febc6b5ec5660cacabe6ff42868fcfc981668c"
+    },
+    {
+      "id": "security/git-ssh-credentials",
+      "title": "Git 凭据与 SSH 密钥治理：密钥类型、作用域、轮换与凭据助手",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "setup",
+        "ci",
+        "review"
+      ],
+      "tool": [
+        "git",
+        "ssh",
+        "github"
+      ],
+      "ci_platform": [],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-30",
+      "owner": "devops-team",
+      "authority": "official",
+      "sources": [
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/about-ssh",
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent",
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys",
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens",
+        "https://git-scm.com/docs/gitcredentials"
+      ],
+      "tags": [
+        "git",
+        "github",
+        "ssh",
+        "credentials",
+        "deploy-key",
+        "pat",
+        "ssh-agent",
+        "security"
+      ],
+      "rule_refs": [],
+      "deprecated_by": null,
+      "applies_when": "配置 GitHub SSH/PAT 认证、自动化部署凭据，或排查凭据泄露与轮换时",
+      "layer": "builtin",
+      "relPath": "builtin/security/git-ssh-credentials.md",
+      "body": "\n## 规则\n\n**官方规范（GitHub Docs / Git SCM）**：\n\n- **SSH 密钥**：GitHub 推荐 `ssh-keygen -t ed25519 -C \"<label>\"`；不支持 Ed25519 的遗留系统用 `ssh-keygen -t rsa -b 4096`。生成时设置 passphrase，并用 `ssh-agent`（Windows 可为 OpenSSH Authentication Agent 服务）避免重复输入；硬件密钥用 `-t ed25519-sk`（不支持时 `ecdsa-sk`）。GitHub 自 2022-03-15 起不再支持 DSA；之后生成的 RSA 密钥必须使用 SHA-2 签名。\n- **Windows 冲突**：Git for Windows 自带 `ssh.exe` 与系统 OpenSSH Agent 可能不互通；需显式 `git config --global core.sshCommand \"C:/Windows/System32/OpenSSH/ssh.exe\"`，必要时同时固定 `gpg.ssh.program` 指向系统 `ssh-keygen.exe`，或用外部 OpenSSH 安装选项。\n- **Deploy key 作用域**：deploy key 绑定单个仓库、默认只读；授予写权限后等同仓库 admin/collaborator 能力；通常无 passphrase、无过期时间，且不随创建者移出仓库而失效；同一把 key 不能复用于多个仓库，多仓需每仓独立密钥并在 `~/.ssh/config` 配不同 `Host` 别名与 `IdentityFile`。大规模/跨组织自动化优先 GitHub App installation token（小时级过期、细粒度仓库权限）。\n- **PAT**：优先 fine-grained PAT（限定 resource owner、仓库与最小权限并设置过期时间）；classic PAT 可访问你有权限的全部仓库，风险更大。PAT 仅用于 HTTPS Git 操作，不要把 PAT 当密码写进 remote URL；能用时改用 GitHub CLI / Git Credential Manager，或在 Actions 中使用内置 `GITHUB_TOKEN`；不再需要的 PAT 应及时删除/轮换。\n- **Git 凭据助手**：`gitcredentials` 定义 `credential.helper`；`store` 为明文文件，`cache` 为内存缓存，共享/不可信机器避免 `store`；不要在 URL 中嵌入用户名/密码。\n\n## 正例\n\n```bash\nssh-keygen -t ed25519 -C \"dev@example.com\"   # 设置 passphrase\nssh-add ~/.ssh/id_ed25519\nssh -T git@github.com                         # 核对主机指纹后验证认证\ngit config --global --get core.sshCommand\ngit config --global --get credential.helper\n```\n\n```config\n# 多仓库自动化：每仓独立 deploy key\nHost github.com-repo-a\n  HostName github.com\n  IdentityFile ~/.ssh/repo-a_deploy_key\n```\n\n## 反例\n\n- 把私钥、`ghp_...` PAT 或明文密码写入仓库、脚本、CI 日志、远程 URL 或镜像；一个 deploy key 复用到多个仓库或给只读部署授写权限。\n- 用 `StrictHostKeyChecking=no` 绕过主机指纹；无 passphrase 且长期不轮换的私钥；使用已淘汰的 DSA 密钥。\n\n## 判定方法\n\n`ssh -T git@github.com`（或 `ssh -T -p 443 git@ssh.github.com`，见 `release/github-source-install`）验证认证；`ssh-keygen -lf ~/.ssh/id_ed25519.pub` 查看类型/指纹；`git config --show-origin --get-all credential.helper`、`core.sshCommand` 核对作用域；`gitkb_check target=secret` 检查即将提交文本中的令牌/私钥模式。\n",
+      "sha256": "73a2ae878822a55fb6002e227ab73159b6a7804caef59a6c119ab0758ffe1f7b"
+    },
+    {
+      "id": "security/npmrc-hardening",
+      "title": ".npmrc 加固：配置优先级、凭据注入与 npm/pnpm 差异",
+      "type": "rule",
+      "flow": [
+        "any"
+      ],
+      "stage": [
+        "setup",
+        "ci",
+        "release"
+      ],
+      "tool": [
+        "npm",
+        "pnpm"
+      ],
+      "ci_platform": [
+        "github-actions"
+      ],
+      "priority": "P1",
+      "version": "1.0.0",
+      "last_reviewed": "2026-12-30",
+      "owner": "devops-team",
+      "authority": "mixed",
+      "sources": [
+        "https://docs.npmjs.com/cli/v11/using-npm/config",
+        "https://docs.npmjs.com/cli/v11/commands/npm-publish",
+        "https://pnpm.io/npmrc"
+      ],
+      "tags": [
+        "npm",
+        "pnpm",
+        "npmrc",
+        "auth",
+        "token",
+        "registry",
+        "strict-ssl",
+        "security"
+      ],
+      "rule_refs": [
+        "NPMRC-001",
+        "NPMRC-002",
+        "NPMRC-003",
+        "NPMRC-004",
+        "NPMRC-005",
+        "NPMRC-006",
+        "NPMRC-007"
+      ],
+      "deprecated_by": null,
+      "applies_when": "配置 .npmrc、排查 registry/认证或审计包管理器凭据泄露风险时",
+      "layer": "builtin",
+      "relPath": "builtin/security/npmrc-hardening.md",
+      "body": "\n## 规则\n\n**官方规范（npm Docs / pnpm Docs）**：\n\n- 配置优先级：命令行 > 环境变量 > 项目 `.npmrc` > 用户 `~/.npmrc` > 全局 > 内置默认；项目 `.npmrc` 是每项目文件，不应把真实密钥共享或提交。`registry=` 指定默认源，`@scope:registry=` 按 scope 指定；`publishConfig` 可设发布期 `access/registry`。registry 与 scoped registry 都应使用 HTTPS。\n- `strict-ssl` 默认 `true`；设为 `false` 会关闭 registry HTTPS 证书校验，易受中间人攻击；内网 CA 应通过 `cafile`/`ca` 显式信任。\n- 认证键包括 `//host/:_authToken=`、`_auth`、`_password`。真实令牌/密码不得写入仓库；应使用环境变量或用户级认证文件。npm 中可用 `${ENV}` 占位（如 `//registry.npmjs.org/:_authToken=${NPM_TOKEN}`）。\n- pnpm 读取 `<workspace root>/.npmrc`、`<pnpm config>/auth.ini`、`~/.npmrc`；只从用户级认证文件读取 `tokenHelper`（其值为绝对路径、无可执行参数）；`pnpm_config__auth` 可用于 CI。\n- pnpm 对项目 `.npmrc` **不展开环境变量**：`registry`/`@scope:registry` 用 `${...}` 会直接失败；`//...` 键、`_authToken/_auth/_password/username/tokenHelper`、`cafile/certfile/keyfile` 等被忽略并告警（防恶意仓库把 CI 令牌发往攻击者源）。需要 `${NPM_TOKEN}` 时应放 `~/.npmrc`、`auth.ini`，或让 `actions/setup-node` 的 `registry-url` 写用户级 `.npmrc`，或用 `env \"pnpm_config_//registry.npmjs.org/:_authToken=$NPM_TOKEN\" pnpm install`。\n\n**实践建议（团队 / 本项目）**：\n\n- 项目 `.npmrc` 只保留非秘密配置（官方 `registry=https://registry.npmjs.org/`、`audit-level=high`）；不要提交真实 `_authToken`/`_password`/`_auth`，不要在项目 `.npmrc` 写 `tokenHelper`。\n- 若 npm 工作流必须在项目 `.npmrc` 保留 `${ENV}` 占位，pnpm 场景应迁移到用户级认证文件或 CI 注入；不要用 `PNPM_CONFIG_NPMRC_AUTH_FILE=.npmrc` 关闭保护，除非所有被构建仓库都受信任。\n\n## 正例\n\n```ini\n# 仓库 .npmrc：只写非秘密项\nregistry=https://registry.npmjs.org/\naudit-level=high\n```\n\n```ini\n# 用户级 ~/.npmrc 或 auth.ini（不入库）\n//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n```\n\n## 反例\n\n- `//registry.npmjs.org/:_authToken=npm_xxx` 写入并提交项目 `.npmrc`。\n- `strict-ssl=false` 或 `registry=http://mirror.example.com/`。\n- 在项目 `.npmrc` 写 `tokenHelper=`，或依赖 pnpm 展开项目级 `${NPM_TOKEN}`。\n\n## 判定方法\n\n`gitkb_check target=npmrc` 校验 NPMRC-001~007（明文凭据、`strict-ssl=false`、明文 HTTP、回环 HTTP 告警、`${ENV}` 占位与 pnpm 差异、未显式 registry、项目级 tokenHelper）；`gitkb_audit` 在仓库存在 `.npmrc` 时复用同一规则集；发布前确认 `npm config get registry` 与 `pnpm config get registry` 均为 HTTPS 官方/目标源。\n",
+      "sha256": "c3ab43167d5867f579e953282445b9f720571d8b262da443b3fd5bce954170b3"
     },
     {
       "id": "security/outbound-fetch-hardening",

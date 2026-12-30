@@ -30,15 +30,15 @@
 
 ## 7. 密钥与供应链风险
 - 核心：`builtin/security/secret-scanning.md`
-- 扩展：`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/security/dependency-updates.md`（lockfile、安装脚本与依赖更新）、`builtin/security/pnpm-supply-chain.md`（pnpm 构建脚本审批、`minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与锁文件扫描器多文档注意）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
+- 扩展：`builtin/security/git-ssh-credentials.md`（SSH 密钥/PAT/deploy key 作用域与轮换）、`builtin/security/npmrc-hardening.md`（.npmrc 凭据与 registry 加固）、`builtin/security/supply-chain.md`（attestation / SLSA / npm provenance / SBOM）、`builtin/security/dependency-updates.md`（lockfile、安装脚本与依赖更新）、`builtin/security/pnpm-supply-chain.md`（pnpm 构建脚本审批、`minimumReleaseAge`、`trustPolicy`、`blockExoticSubdeps` 与锁文件扫描器多文档注意）、`builtin/release/npm-trusted-publishing.md`（OIDC 免令牌发布与验证）、`builtin/ci/actions-permissions.md`
 
 ## 8. 发布、版本号与 npm 发包
 - 核心：`builtin/release/semver-changelog.md`（SemVer 映射、Keep a Changelog、next/latest 通道）
-- 扩展：`builtin/release/tags-releases.md`（附注/签名标签、Release 只追加资产）、`builtin/release/tag-driven-pipeline.md`（ci/release/publish 分离、门禁、幂等）、`builtin/release/npm-trusted-publishing.md`（Trusted Publishing、provenance、Staged Publishing 首次审批）、`builtin/commits/breaking-change.md`
+- 扩展：`builtin/release/npm-package-hygiene.md`（package.json 元数据、`files` 白名单与生命周期脚本）、`builtin/security/npmrc-hardening.md`（registry / `strict-ssl` / pnpm 凭据展开差异）、`builtin/release/tags-releases.md`（附注/签名标签、Release 只追加资产）、`builtin/release/tag-driven-pipeline.md`（ci/release/publish 分离、门禁、幂等与 registry 传播延迟轮询）、`builtin/release/npm-trusted-publishing.md`（Trusted Publishing、provenance、Staged Publishing 首次审批）、`builtin/commits/breaking-change.md`
 
 ## 9. 跨平台行尾与仓库卫生
 - 核心：`builtin/hygiene/gitattributes-eol.md`（LF 默认、批处理 CRLF、二进制）
-- 扩展：`builtin/hygiene/gitignore.md`（优先级与误用）、`builtin/hygiene/large-files.md`（LFS 与体积上限）
+- 扩展：`builtin/hygiene/git-config-scopes.md`（Git 配置范围优先级、`includeIf` 条件包含与 `safe.directory` 禁区）、`builtin/hygiene/gitignore.md`（优先级与误用）、`builtin/hygiene/large-files.md`（LFS 与体积上限）
 
 ## 10. 大文件与仓库瘦身
 - 核心：`builtin/hygiene/large-files.md`（50/100 MiB 限制、LFS、Release 分发）
@@ -75,5 +75,13 @@
 ## 18. GitHub 源码安装（SSH over 443 / pnpm Git 拉取）
 - 核心：`builtin/release/github-source-install.md`（混合：GitHub SSH over 443 + 主机指纹校验、Git `url.<base>.insteadOf` 最长前缀重写且仅用户级、`github:owner/repo` 解析与 Git 实际传输链路、pnpm `allowBuilds` 精确 Git 来源键、HTTPS 预检通过≠pnpm Git fetch 可用、固定 tag/commit 与 npm tarball 回退）
 - 扩展：`builtin/security/pnpm-supply-chain.md`（Git 托管包构建脚本审批）、`builtin/security/outbound-fetch-hardening.md`（失败分类与退避）、`builtin/release/dsh-plugin-marketplace.md`（市场收录与发布）
+
+## 19. Git/SSH 凭据与多身份配置
+- 核心：`builtin/security/git-ssh-credentials.md`（官方：ed25519/RSA 4096、passphrase+ssh-agent、Windows OpenSSH 与 Git for Windows 冲突、deploy key 单仓只读/无过期、fine-grained PAT、`credential.helper`）
+- 扩展：`builtin/hygiene/git-config-scopes.md`（`--show-origin --show-scope`、system/global/local/worktree、`includeIf` 条件包含、`safe.directory` 禁止 `*`）、`builtin/release/github-source-install.md`（SSH over 443 与本机重写）、`builtin/security/secret-scanning.md`
+
+## 20. npm 包发布卫生与 .npmrc 加固
+- 核心：`builtin/release/npm-package-hygiene.md`（官方：name/version、`files` 白名单、`npm pack --dry-run`、`prepublishOnly/prepack/prepare` 顺序与安装钩子、repository/license）、`builtin/security/npmrc-hardening.md`（混合：registry/`strict-ssl`/凭据注入、pnpm 不展开项目 `.npmrc` 变量、`tokenHelper` 仅用户级）
+- 扩展：`builtin/release/npm-trusted-publishing.md`、`builtin/release/tag-driven-pipeline.md`（发布后 registry 传播延迟轮询）、`builtin/security/pnpm-supply-chain.md`、`builtin/security/dependency-updates.md`
 
 团队特有约定放在 `kb/team/`，可覆盖 builtin 同 id 条目（冲突可追溯）。
