@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.19.0 (2026-12-30)
+
+GitHub 源码安装闭环与知识库增强：新增 `release/github-source-install`（`mixed`，5 个官方来源：GitHub SSH over HTTPS 443 与 SSH 指纹、Git `url.<base>.insteadOf`、pnpm package sources 与 build settings）知识条目（知识条目 36→37，规则保持 44 条不变），补齐受限网络下 GitHub 源码安装/SSH over 443/主机指纹/Git 重写/pnpm Git 拉取与 `allowBuilds` 精确来源键的最佳实践；新增只读诊断工具 `npm run install:github:check`（默认零外网，`--probe` 用真实 `git ls-remote` 验证与 pnpm 相同的 Git 传输链路），修复“HTTPS 预检通过但 pnpm 自身 Git fetch 仍因同一链路失败”的诊断缺口；README 中英与 doc 集同步安装排障指引与 0.19.0 基线。
+
+### Added
+
+- 知识条目 `kb/builtin/release/github-source-install.md`（`authority: mixed`，`rule_refs: []`）：GitHub SSH over HTTPS 端口 `ssh.github.com:443` 与官方主机指纹核验、禁止 `StrictHostKeyChecking=no`；Git `url.<base>.insteadOf` 最长前缀语义与用户级本仓库专用重写；`github:owner/repo` 的 pnpm 解析/Git 拉取链路与 HTTP HEAD 预检不一致；Git 托管包 `prepare` 的 `allowBuilds` 精确 Git 来源键（`git+https` 与 `git+ssh` 不同、Git URL 保留 `git@` 用户名）；固定 tag/commit、npm tarball 回退与隔离 profile 验证；记录 2026-12-30 真机：本机 `github.com:443` HTTPS 20–21s 超时/重置、SSH 443 正常；隔离宿主源码安装 PASS 63.3s（预检 + SSH 443 + pnpm 拉取 + prepare），本机配重写复测 8.8s 成功。
+- 诊断纯函数模块 `lib/github-source-install.js`：`extractRepoSlug`/`buildHttpsUrl`、`parseGitUrlRewrites`、`matchRewrite`（按 Git 官方最长前缀规则模拟重写）、`sanitizeUrl`/`sanitizeDetail`（隐藏凭证并去掉 query/hash）、`summarizeSshG`、`classifyGitError`（timeout/host_key/auth/dns/refused/network_reset/not_found/unknown），零依赖、无 IO。
+- 诊断 CLI `scripts/check-github-source-install.mjs`（`npm run install:github:check`）：默认只读零外网，读取 `git config` 的 `url.*.insteadOf` 与 `ssh -G` 生效 host/port/user；`-- --probe` 执行 `git ls-remote --heads`（Git 自动应用重写，`GIT_TERMINAL_PROMPT=0` + BatchMode + ConnectTimeout 限时）并输出脱敏 JSON/人类可读提示；`--json`、`--timeout`、`--repo` 可用。
+- 安装门禁 `scripts/check-install.mjs` 新增断言：`scripts.install:github:check`、诊断脚本与模块存在、README 含 `ssh.github.com` 与 `insteadOf` 排障指引。
+- 测试 `tests/unit/github-source-install.test.mjs`（6 条）：仓库 slug/URL 归一化、重写解析与最长前缀、URL 脱敏、`ssh -G` 摘要、Git 错误分类、CLI `--json` 只读输出结构。
+- `kb/meta/topics.md` 新增 §18 GitHub 源码安装（SSH over 443 / pnpm Git 拉取）；`kb/README.md` 同步 release 目录；`security/pnpm-supply-chain` 升 1.1.0 补充 Git 托管包 `allowBuilds` 精确来源键与交叉引用。
+
+### Changed
+
+- `kb/meta/source.json` 的 `kbVersion` 0.2.0→0.3.0（条目变更独立递增）；重建索引/搜索索引/覆盖报告/规则图：37 条（official 22 / practice 4 / mixed 11），规则 44 条、错误 0 条；客户端 bundle 重建为 0.19.0（103,924 bytes、10 模块、CSS 22,712 bytes，仅版本头变化）。
+- README/README.en 安装段新增「GitHub 源码安装网络排障（SSH over 443）」：用户级本仓库专用 `insteadOf` 示例、`install:github:check -- --probe`、主机指纹与禁止关闭校验、npm tarball/固定 tag 建议。
+- 文档基线同步为 0.19.0：需求分析、追溯矩阵、附录、总体设计、详细设计（新增 §27）、内部架构、测试与验收、发布流程、PROVENANCE、文档中心版本表；基线：37 条知识、351 条测试（349 通过 / 2 Windows 符号链接跳过）、155 个手写文件 + 1 个带标记豁免产物、EOL 257 文件、88 项离线冒烟、15 篇文档、SHA256SUMS 16 项。
+
+### Fixed
+
+- **GitHub 源码安装诊断缺口**：此前 README 仅给出 `github:owner/repo` 安装命令，受限网络下无只读诊断与 SSH over 443 重写指引，且 HTTPS 预检通过无法证明 pnpm 的 Git fetch 可用；现补齐知识条目、中英 README 排障段、`install:github:check` 与 `check-install` 文档断言，形成“诊断 → 修复 → 验证 → 发布”闭环。
+- **pnpm Git 托管包审批键模糊**：`security/pnpm-supply-chain` 补明确 `allowBuilds` 必须匹配精确 Git 来源，避免仅写包名或混用 `git+https`/`git+ssh` 导致 `prepare` 被阻止。
+
+### Security
+
+- 诊断脚本默认零网络、零写盘；`--probe` 只调用 `git ls-remote --heads`，显式禁用交互提示、SSH BatchMode 与 8s ConnectTimeout、受限超时；输出脱敏 URL（隐藏密码、去掉 query/hash）且不打印私钥路径/凭证。
+- 文档明确仅用户级 `~/.gitconfig`/`~/.ssh/config` 配置主机重写，禁止写入仓库或 CI；主机密钥必须对照 GitHub 官方指纹核验，禁止 `StrictHostKeyChecking=no`；`allowBuilds` 禁止 `dangerouslyAllowAllBuilds`。
+- 本轮不新增权限、不改变出站白名单/只读路由/写盘边界，`ui.github=false` 零出站行为不变。
+
+### 受影响规则（0.19.0）
+
+> 差异范围 `v0.18.0..HEAD`；新增 0 / 修改 0 / 删除 0；未改动 `rules/registry.yaml` 与 `lib/check/*` 检查器实现，规则总数保持 44、规则图 0 问题。新增知识条目 `release/github-source-install`（`rule_refs: []`）并补充 `security/pnpm-supply-chain`（既有 `WF-001`/`WF-004`/`SEC-002` 不变）；受影响面为知识库发布/安装导航、GitHub 源码安装体验与安装就绪门禁。
+
+### 迁移提示
+
+- 无配置键变化、无权限变化、无宿主兼容范围变化（`engines.dsh` 仍只设下限、无上界）。
+- 若本机 `github.com:443` HTTPS 超时/重置而 SSH 443 可用：先跑 `npm run install:github:check -- --probe`，再在用户级 `~/.gitconfig` 仅为本仓库添加 `ssh://git@ssh.github.com:443/...` 的 `insteadOf` 重写；不要提交到仓库或 CI，首次连接按官方指纹核验主机密钥。
+- pnpm 10.26+ 安装 Git 托管包且存在 `prepare` 时，`allowBuilds` 需按精确 `git+https`/`git+ssh` 来源授权；生产/CI 优先 npm tarball 或固定 tag/commit。
+
 ## 0.18.0 (2026-12-29)
 
 可访问性与出站请求加固：新增 Web 客户端可访问性（`engineering/web-accessibility`，`official`）与插件出站请求加固（`security/outbound-fetch-hardening`，`mixed`）两条知识条目（知识条目 34→36，规则保持 44 条不变），`engineering/dsh-client-panel` 升 1.2.0 并交叉引用；GitHub 客户端改为流式读取并在超过 256 KiB 时立即 `reader.cancel()`、`redirect: 'manual'` 显式拒绝 3xx 重定向、失败后 30 秒退避避免离线/限流时重复外呼；客户端知识库结果区使用常驻 `role="status"` + `aria-live="polite"` 播报，GitHub 归档/缓存旧数据/部分缺失与刷新失败横幅迁入中英 i18n 并在失败横幅提供重试；本版本同时包含 0.17.0 的 pnpm 知识库与面板交互改动，发布物为 `v0.18.0`。

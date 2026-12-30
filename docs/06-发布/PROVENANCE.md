@@ -2,8 +2,8 @@
 title: 内容溯源
 doc_id: prov
 status: current
-version: 0.18.0
-updated: 2026-12-29
+version: 0.19.0
+updated: 2026-12-30
 owner: devops-team
 source_of_truth:
   - kb/meta/source.json
@@ -29,6 +29,10 @@ derived_from: [req]
 ## 溯源字段
 
 每条 kb 条目 frontmatter 含 `owner` / `last_reviewed` / `version` / `authority` / `sources`：`authority=official` 与 `mixed` 必须提供至少一条 `https://` 官方来源；`practice` 为团队/工程经验且可省略来源。`kb/meta/source.json` 记录 `sourceRepo` / `sourceCommit` / `builtAt` / `entryCount`；构建期为每条目计算 `sha256` 存入索引。
+
+## 0.19.0 复核
+
+本轮新增 `kb/builtin/release/github-source-install.md`（`authority: mixed`，`rule_refs: []`；知识条目 36→37，规则与检查器保持 44 条不变，`kbVersion` 0.2.0→0.3.0），5 个官方来源均于 2026-12-30 复核：GitHub Docs「Using SSH over the HTTPS port」（`https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port`：`ssh.github.com:443`、`ssh -T -p 443 git@ssh.github.com`、`~/.ssh/config` 的 HostName/Port/User 与 GitHub Enterprise Server 不适用说明）、GitHub Docs「GitHub's SSH key fingerprints」（`https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints`：首次连接核对主机指纹）、Git SCM `git-config`（`https://git-scm.com/docs/git-config`：`url.<base>.insteadOf` 前缀替换且多命中取最长前缀）、pnpm「Package sources」（`https://pnpm.io/package-sources`：Git 托管依赖/构建脚本审批背景）与 pnpm「Settings: build」（`https://pnpm.io/settings/build`：10.26+ Git 托管包 `prepare` 的 `allowBuilds` 精确来源键、tarball 地址来自 codeload、禁止 `dangerouslyAllowAllBuilds`）。同时将 `kb/builtin/security/pnpm-supply-chain.md` 升 1.1.0 补充精确 Git 来源键并交叉引用新条目；`kb/meta/topics.md` 新增 §18、`kb/README.md` 同步目录。`lib/github-source-install.js` 与 `scripts/check-github-source-install.mjs`（`npm run install:github:check`）为本项目自有实现（只读诊断/最长前缀模拟/脱敏/错误分类/可选 `git ls-remote` 探测）。正文区分「官方规范」与「团队实践」；真实宿主验证记录（2026-12-30：本机 `github.com:443` HTTPS 20–21s 超时/重置、SSH 443 正常；隔离宿主源码安装 PASS 63.3s；本机配隔离 Git 重写复测 8.8s 成功）为实测事实，非官方文本引用；未复制任何官方或社区文档正文。详见[详细设计 §27](../03-详细设计/详细设计.md)。
 
 ## 0.18.0 复核
 

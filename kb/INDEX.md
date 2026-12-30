@@ -1,7 +1,7 @@
 # 知识条目索引
 
 > 由 `scripts/rebuild-index.mjs` 自动生成，请勿手工编辑；改条目请编辑 `kb/builtin/**` 后重跑 `npm run verify`。
-> 共 36 条（builtin 36 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
+> 共 37 条（builtin 37 / team 0），按 id 排序；依据列区分官方规范（official）、工程实践（practice）与两者结合（mixed）。
 
 | id | 标题 | 依据 | 优先级 | 版本 | 路径 |
 | --- | --- | --- | --- | --- | --- |
@@ -29,6 +29,7 @@
 | `pr/pr-template` | PR 标题与描述必填规范 | 官方+实践 | P0 | 1.0.0 | `builtin/pr/pr-template.md` |
 | `pr/review-checklist` | PR 评审清单：小步、可验证、可回滚 | 工程实践 | P1 | 1.0.0 | `builtin/pr/review-checklist.md` |
 | `release/dsh-plugin-marketplace` | DSH 插件市场收录：awesome-dsh-plugin 的 fork + PR 与上架核验 | 官方+实践 | P1 | 1.0.0 | `builtin/release/dsh-plugin-marketplace.md` |
+| `release/github-source-install` | GitHub 源码安装：SSH over 443、Git 重写与 pnpm 拉取链路 | 官方+实践 | P1 | 1.0.0 | `builtin/release/github-source-install.md` |
 | `release/npm-trusted-publishing` | npm Trusted Publishing：OIDC 免令牌发布与 provenance | 官方规范 | P1 | 1.0.0 | `builtin/release/npm-trusted-publishing.md` |
 | `release/semver-changelog` | 版本号与变更日志（SemVer + Keep a Changelog + 预发布通道） | 官方+实践 | P1 | 1.1.0 | `builtin/release/semver-changelog.md` |
 | `release/tag-driven-pipeline` | 标签驱动的发布流水线：职责分离、门禁、幂等与只追加 | 官方+实践 | P1 | 1.1.0 | `builtin/release/tag-driven-pipeline.md` |
@@ -38,6 +39,6 @@
 | `security/dependency-updates` | 依赖更新与可复现安装：lockfile、npm ci / pnpm、Dependabot 与安装脚本 | 官方规范 | P1 | 1.1.0 | `builtin/security/dependency-updates.md` |
 | `security/outbound-fetch-hardening` | 插件出站请求加固：白名单、超时、流式体积上限与失败退避 | 官方+实践 | P1 | 1.0.0 | `builtin/security/outbound-fetch-hardening.md` |
 | `security/pnpm-reproducible-install` | pnpm 可复现安装：lockfile、冻结安装、store 与 workspace/catalog | 官方规范 | P1 | 1.0.0 | `builtin/security/pnpm-reproducible-install.md` |
-| `security/pnpm-supply-chain` | pnpm 供应链安全：构建脚本审批、最低发布年龄与信任策略 | 官方+实践 | P1 | 1.0.0 | `builtin/security/pnpm-supply-chain.md` |
+| `security/pnpm-supply-chain` | pnpm 供应链安全：构建脚本审批、最低发布年龄与信任策略 | 官方+实践 | P1 | 1.1.0 | `builtin/security/pnpm-supply-chain.md` |
 | `security/secret-scanning` | 凭据防泄漏：推送保护、最小权限与轮换 | 官方规范 | P0 | 1.1.0 | `builtin/security/secret-scanning.md` |
 | `security/supply-chain` | 构建来源证明：artifact attestations、SLSA 与 npm provenance | 官方规范 | P1 | 1.2.0 | `builtin/security/supply-chain.md` |

@@ -162,6 +162,10 @@ const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8')
 ok(/##\s*安装/.test(readme), 'README 缺 ## 安装 段')
 ok(/dsh plugin/.test(readme), 'README 安装段缺 dsh plugin 命令')
 ok(/[Dd]esktop|桌面/.test(readme), 'README 缺桌面端安装路径说明')
+ok(typeof pkg.scripts?.['install:github:check'] === 'string', '缺 scripts.install:github:check（GitHub 源码安装诊断）')
+ok(existsSync(path.join(ROOT, 'scripts', 'check-github-source-install.mjs')), '缺 scripts/check-github-source-install.mjs')
+ok(existsSync(path.join(ROOT, 'lib', 'github-source-install.js')), '缺 lib/github-source-install.js')
+ok(readme.includes('ssh.github.com') && /insteadOf/i.test(readme), 'README 缺 GitHub 源码安装受限网络（SSH over 443 + insteadOf）排障指引')
 
 // ── 9. 可选：本机桌面真实宿主探测 ──────────────────────────────
 if (process.argv.includes('--detect-host')) {

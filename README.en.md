@@ -13,7 +13,7 @@ Team Git/GitHub engineering-convention knowledge base + read-only pre-checks + o
 - `gitkb_generate`: turn the current change set into a commit message (with runnable split commands when too mixed), a four-section PR description, or a workflow skeleton; output is **validated before it is returned** and blocked when an error-level rule fails.
 - `gitkb_feedback`: record recall misses / outdated content / wrong rules as durable session events.
 - Client panel (since 0.16.0, FR-DSH-12; interaction enhancements in 0.17.0, accessibility and error states in 0.18.0): a DSH left-sidebar entry plus a main panel with three tabs — **Project KB** (stats, 220 ms debounced search, authority filter, entry cards and raw Markdown detail, ARIA live result count), **Feedback & Observability** (local feedback summary + observability stats), **GitHub repo info** (anonymous read-only public metadata: stars/forks/issues/releases/recent commits, degrading to an offline state when unreachable, localized partial/archived/refresh-failure states with retry; outbound calls stream with a hard byte cap, reject 3xx redirects and back off for 30 s after failure). Uses `ctx.locale` zh/en, host-managed styles via `meta.stylesheets` (HMR/unmount safe), responsive light/dark UI, HTTPS-only whitelisted external links and React-node-only Markdown rendering; the host exposes read-only `GET /api/git-dev-kb/{overview,kb/search,kb/entry,github}` via `webServer` (loopback + same-origin + token-bucket rate limit + security headers); `ui.enabled` / `ui.github` / `ui.repo` are configurable and `ui.github=false` makes zero outbound calls.
-- 36 knowledge entries (commit, history, local hooks, branch naming, rulesets, PR, review, merge queue, CI, supply chain, dependency updates, pnpm reproducible installs, pnpm supply-chain security, release, npm trusted publishing, tag-driven release pipeline, DSH marketplace listing, line endings, ignore, large files, anti-patterns, code boundaries, DSH client panel, web accessibility, outbound fetch hardening); each entry marks its basis with `authority` (`official`, `practice`, or `mixed`), and official/mixed entries carry official `sources` URLs, plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`). `engineering/code-boundaries` is explicitly marked `practice`: a 400-line hard cap (300-line warning) enforced by `npm run boundaries:check` (wired into `verify`; only the generated `lib/client.js` with its builder marker is precisely exempt); `engineering/dsh-client-panel` is `official`, summarizing DSH official docs on client panels, slots, managed styles and read-only routes; `engineering/web-accessibility` (`official`) covers WAI-ARIA APG tabs, keyboard/focus and live-region announcements; `security/outbound-fetch-hardening` (`mixed`) covers allowlists, streamed byte caps and failure backoff for plugin outbound requests.
+- 37 knowledge entries (commit, history, local hooks, branch naming, rulesets, PR, review, merge queue, CI, supply chain, dependency updates, pnpm reproducible installs, pnpm supply-chain security, release, npm trusted publishing, tag-driven release pipeline, DSH marketplace listing, GitHub source install, line endings, ignore, large files, anti-patterns, code boundaries, DSH client panel, web accessibility, outbound fetch hardening); each entry marks its basis with `authority` (`official`, `practice`, or `mixed`), and official/mixed entries carry official `sources` URLs, plus scenario navigation (`kb/meta/topics.md`), a generated entry index (`kb/INDEX.md`), a coverage report (`kb/COVERAGE.md`) and a rule-to-facility consistency graph (`kb/RULE-GRAPH.md`). `engineering/code-boundaries` is explicitly marked `practice`: a 400-line hard cap (300-line warning) enforced by `npm run boundaries:check` (wired into `verify`; only the generated `lib/client.js` with its builder marker is precisely exempt); `engineering/dsh-client-panel` is `official`, summarizing DSH official docs on client panels, slots, managed styles and read-only routes; `engineering/web-accessibility` (`official`) covers WAI-ARIA APG tabs, keyboard/focus and live-region announcements; `security/outbound-fetch-hardening` (`mixed`) covers allowlists, streamed byte caps and failure backoff for plugin outbound requests; `release/github-source-install` (`mixed`) covers GitHub source installs over SSH port 443, Git `insteadOf` rewrites, host-key fingerprints and pnpm Git fetch/`allowBuilds`.
 - Skill `git-dev-kb` (narrowed description; minimal intent-based call path: direct search for pure Q&A, no duplicate `gitkb_check` after untouched `gitkb_generate` output), 10 `/gitkb-*` commands, hard-rules prompt section.
 - Repo config `.dsh/git-dev-kb.yml` resolves against the **session working directory** (the desktop process cwd is the app directory, not the user workspace).
 - Repo-level `.dsh/git-dev-kb.yml` overrides (flow / commit types / branch patterns / rule toggles / gate params).
@@ -47,11 +47,21 @@ dsh plugin --profile desktop add dsh-plugin-git-dev-kb
 # 2) local source checkout: link into the desktop profile (recommended for dev)
 dsh plugin --profile desktop add D:/Projects/TraeProjects/dsh-plugin-git-dev-kb
 
-# 3) install straight from GitHub (pnpm>=10 with allowBuilds approval for this package)
+# 3) install straight from GitHub (pnpm>=10; if the package runs build/prepare scripts, the profile needs an allowBuilds grant keyed by the exact Git source)
 dsh plugin --profile desktop add github:xuanyuanchumo/dsh-plugin-git-dev-kb
 ```
 
 A successful mount shows no `installation rejected: incompatible` and no `skipping profile bundle "dsh-plugin-git-dev-kb"` in the startup log. Dev-time overlay: `dsh web --patch ./cordis.patch.yml`.
+
+**GitHub source-install network troubleshooting (SSH over 443)**: if `github.com:443` HTTPS times out after 20–21 s or resets connections on your machine while SSH port 443 works, add a repository-scoped rewrite only in your user-level `~/.gitconfig` (never in repo config or CI; public SSH fetches still require an SSH key registered to your GitHub account):
+
+```ini
+[url "ssh://git@ssh.github.com:443/xuanyuanchumo/dsh-plugin-git-dev-kb.git"]
+    insteadOf = https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb.git
+    insteadOf = https://github.com/xuanyuanchumo/dsh-plugin-git-dev-kb
+```
+
+Run `npm run install:github:check` (read-only, no network) to inspect the effective transport, then add `--probe` to run a real `git ls-remote` (Git applies `insteadOf`) and verify the same Git fetch path pnpm uses; a passing HTTPS preflight does not prove pnpm's Git fetch will succeed. On first SSH connection, verify the host key against GitHub's published fingerprints and never use `StrictHostKeyChecking=no`. Prefer the npm tarball or a tag/commit-pinned source in production/CI; see `kb/builtin/release/github-source-install.md` for the full rationale and boundaries.
 
 ## Configuration
 
@@ -88,6 +98,7 @@ npm run feedback:report    # aggregate gitkb_feedback records across session log
 npm run obs:report         # inspect local observability stats (-- --json for dashboards)
 npm run obs:clear          # manually clear local observability logs and stats
 npm run install:check
+npm run install:github:check -- --probe  # read-only insteadOf/ssh -G diagnosis; --probe verifies the real git ls-remote path pnpm uses
 npm run repair:session-log -- <sessions-dir> [--dry-run]
 npm run check:release
 ```

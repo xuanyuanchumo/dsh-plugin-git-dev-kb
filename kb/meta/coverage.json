@@ -1,12 +1,12 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
-  "kbVersion": "0.2.0",
-  "entryCount": 36,
+  "kbVersion": "0.3.0",
+  "entryCount": 37,
   "layers": {
-    "builtin": 36,
+    "builtin": 37,
     "team": 0
   },
-  "effective": 36,
+  "effective": 37,
   "overrides": [],
   "teamOnly": [],
   "contentLayers": [
@@ -56,7 +56,7 @@
       "id": "L4",
       "name": "CI/CD 与工程设施",
       "teamOnly": false,
-      "count": 18,
+      "count": 19,
       "ok": true,
       "entries": [
         "ci/actions-permissions",
@@ -67,6 +67,7 @@
         "hygiene/gitignore",
         "hygiene/large-files",
         "release/dsh-plugin-marketplace",
+        "release/github-source-install",
         "release/npm-trusted-publishing",
         "release/semver-changelog",
         "release/tag-driven-pipeline",
