@@ -1,9 +1,9 @@
 {
   "builtAt": "2026-12-12T18:13:11.686Z",
-  "kbVersion": "0.3.0",
-  "ruleCount": 44,
-  "implCount": 44,
-  "entryCount": 37,
+  "kbVersion": "0.4.0",
+  "ruleCount": 59,
+  "implCount": 59,
+  "entryCount": 41,
   "byGroup": {
     "audit": {
       "total": 7,
@@ -34,6 +34,18 @@
       "implemented": 4,
       "documented": 3,
       "allowlisted": 1
+    },
+    "npmrc": {
+      "total": 7,
+      "implemented": 7,
+      "documented": 7,
+      "allowlisted": 0
+    },
+    "package": {
+      "total": 8,
+      "implemented": 8,
+      "documented": 8,
+      "allowlisted": 0
     },
     "pr": {
       "total": 5,
@@ -109,7 +121,9 @@
     "commits/message-format",
     "hygiene/gitattributes-eol",
     "pr/pr-template",
+    "release/npm-package-hygiene",
     "review/codeowners",
+    "security/npmrc-hardening",
     "security/secret-scanning"
   ],
   "templates": [],

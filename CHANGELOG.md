@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.20.0 (2026-12-30)
+
+官方规范知识库扩容与发布配置校验闭环：从 npm / pnpm / Git / GitHub 官方或权威文档新增 4 条知识条目（`release/npm-package-hygiene`、`security/npmrc-hardening`、`security/git-ssh-credentials`、`hygiene/git-config-scopes`，条目 37→41，`kbVersion` 0.3.0→0.4.0），`release/tag-driven-pipeline` 升 1.2.0 补 npm registry 传播延迟轮询实践；新增 `gitkb_check` 校验目标 `package`（PKG-001~008，`package.json` 打包卫生）与 `npmrc`（NPMRC-001~007，`.npmrc` 安全加固），并接入 `gitkb_audit` 与规则图（规则/实现 44→59）；加固发布门禁（锁定 publish 验证 `--prefer-online` + 60×10s 轮询、纳入已验证宿主 DSH 0.3.0-rc.3、host-smoke 扩至 8 工具 16 分支）。
+
+### Added
+
+- 知识条目 `kb/builtin/release/npm-package-hygiene.md`（`authority: official`，`rule_refs: PKG-001~008`，npm Docs v11 package-json / npm-publish / npm-pack / scripts，2026-12-30 复核）：name/SemVer/license/`files`/`repository.url` 字段规则、ignore 与白名单优先级、符号链接不打包、`npm pack --dry-run`、生命周期顺序与 `prepublish` 弃用、安装期钩子风险、provenance 建议。
+- 知识条目 `kb/builtin/security/npmrc-hardening.md`（`authority: mixed`，`rule_refs: NPMRC-001~007`，npm Docs config/publish + pnpm npmrc，含 `GHSA-3qhv-2rgh-x77r`）：明文凭据/`strict-ssl=false`/明文 HTTP registry 风险与 `tokenHelper` 仅在用户级认证文件读取；正文区分 npm 与 pnpm 对项目 `.npmrc` 环境变量展开差异，并给出非秘密仓库配置与 CI 认证实践。
+- 知识条目 `kb/builtin/security/git-ssh-credentials.md`（`authority: official`，`rule_refs: []`，GitHub Docs about-ssh / SSH key / deploy keys / PAT + Git SCM gitcredentials）：ed25519/`-sk` 与 RSA 4096、passphrase + ssh-agent、Windows `core.sshCommand`、deploy key 权限边界、fine-grained PAT 最小权限与轮换、`credential.helper` 明文风险。
+- 知识条目 `kb/builtin/hygiene/git-config-scopes.md`（`authority: official`，`rule_refs: []`，Git SCM git-config + Pro Git）：system/global/local/worktree 优先级、`--show-origin --show-scope`、`includeIf` 条件、`safe.directory` 禁止 `*`。
+- 校验目标 `package`：`lib/check/package.js` 实现 PKG-001~008（JSON 对象/合法 name/SemVer、`files` 白名单、安装期脚本告警、弃用 `prepublish`、缺 `repository.url`、缺 `license` info），`gitkb_check({target:"package"})` 可直接调用。
+- 校验目标 `npmrc`：`lib/check/npmrc.js` 实现 NPMRC-001~007（明文凭据 error、`strict-ssl=false`、非回环明文 HTTP registry、回环 HTTP warn、`${ENV}` 占位 info、未显式 registry info、项目级 `tokenHelper` warn）。
+- `tests/unit/package-npmrc.test.mjs`（7 条）覆盖本仓库 `package.json` 零违规、非法字段、安装脚本/`prepublish` 告警、统一入口空输入与占位符、明文凭据/SSL/registry、未显式 registry 与 `tokenHelper`、审计复用并带文件名。
+- `rules/registry.yaml` 新增 `package`（PKG-001~008）与 `npmrc`（NPMRC-001~007）规则组（规则 44→59）；`lib/audit/repo.js` 在仓库存在 `package.json`/`.npmrc` 时复用校验并带文件名。
+- `scripts/check-release.mjs` 增加 `.github/workflows/publish.yml` 的 `--prefer-online` 与 `seq 1 60` 断言；`scripts/smoke.mjs` 增加 package/npmrc 工具入口断言（88→90 项）；`scripts/host-smoke.mjs` 增加两个工具用例（安装副本 8 工具 16 分支）。
+
+### Changed
+
+- `kb/builtin/release/tag-driven-pipeline.md` 升 1.2.0：补 0.19.0 真实发布遇到的 npm registry 传播延迟现象，以及 `npm view <pkg>@<version> --prefer-online` 轮询 60 次×10s 的验证实践。
+- `kb/meta/topics.md` 新增 §19（Git/SSH 凭据与多身份配置）与 §20（npm 包发布卫生与 `.npmrc` 加固），更新 §7/§8/§9 交叉引用；`kb/README.md` 同步背景条目目录。
+- `kb/meta/source.json` 的 `kbVersion` 0.3.0→0.4.0；重建索引/搜索索引/覆盖/规则图：41 条（official 25 / practice 4 / mixed 12）、规则/实现 59、问题 0。
+- `scripts/check-install.mjs` 已验证宿主纳入 `0.3.0-rc.3`，并断言 package/npmrc 模块与 README 能力；`scripts/kb-rule-graph.mjs` 规则编号扫描支持 2~6 位前缀。
+- 版本统一 0.20.0（`sync-version`），`lib/client.js` 重建为 0.20.0（103,924 bytes、10 模块、CSS 22,712 bytes，仅版本头变化）。
+- README/README.en 能力段更新为 41 条知识、`gitkb_check`/`gitkb_audit` 支持 `package.json`/`.npmrc`、host-smoke 16 分支与已验证宿主 0.3.0-rc.3。
+- 文档基线同步为 0.20.0：需求分析（FR-CK-09/10）、追溯矩阵（103 条）、附录、总体设计、详细设计（新增 §28）、内部架构、测试与验收、发布流程（第 14 条）、PROVENANCE、文档中心版本表；基线：41 条知识、59 条规则、358 条测试（356 通过 / 2 Windows 符号链接跳过）、158 个手写文件 + 1 个带标记豁免产物、EOL 264 文件、90 项离线冒烟、16 分支 host-smoke、15 篇文档、SHA256SUMS 16 项、schema 1163/1200。
+
+### Fixed
+
+- **发布配置校验缺口**：此前只校验 commit/branch/PR/workflow/secret/gitattributes/codeowners，缺少对 `package.json` 与 `.npmrc` 的发布/安装配置检查；现补齐 PKG/NPMRC 规则、纯函数检查器、工具与审计接入、规则图与门禁，避免明文凭据、明文 HTTP registry、`strict-ssl=false`、缺 `files` 白名单、安装期钩子等配置漂移。
+- **规则图前缀识别**：`scripts/kb-rule-graph.mjs` 原正则只识别 2~4 位大写前缀，会漏掉 `NPMRC-*`；放宽为 2~6 位并纳入检查器清单。
+- **发布后验证回退风险**：`check-release.mjs` 现在锁定 `publish.yml` 的 `--prefer-online` 与 60 次轮询，防止 0.19.0 的 registry 传播延迟导致验证失败的问题回退。
+
+### Security
+
+- PKG 规则为静态只读校验，不执行 `npm install`/生命周期脚本、不读 `.git`、不联网、不写盘；`gitkb_check` 输入受 512 KiB 上限约束。
+- NPMRC 规则拦截明文 `_authToken`/`_auth`/`_password`、`strict-ssl=false` 与非回环明文 HTTP registry（仅放行 `${ENV}` 占位），对项目级 `tokenHelper` 与回环 HTTP 给出告警；不读取用户主目录文件，不打印凭据值。
+- 知识库明确凭据只放用户级/CI 密钥管理，仓库 `.npmrc` 不含秘密；deploy key 写权限等同 admin、无过期；PAT 最小权限与过期轮换；`safe.directory` 禁止 `*`、禁止 `StrictHostKeyChecking=no`。
+
+### 受影响规则（0.20.0）
+
+> 差异范围 `v0.19.0..HEAD`；新增 15 / 修改 0 / 删除 0：新增 `PKG-001`、`PKG-002`、`PKG-003`、`PKG-004`、`PKG-005`、`PKG-006`、`PKG-007`、`PKG-008`（8 条）与 `NPMRC-001`、`NPMRC-002`、`NPMRC-003`、`NPMRC-004`、`NPMRC-005`、`NPMRC-006`、`NPMRC-007`（7 条）；规则总数 44→59、规则图 0 问题。既有规则与 `commit/branch/pr/workflow/secret/gitattributes/codeowners` 检查器行为不变。
+
+### 迁移提示
+
+- 无配置键变化、无权限变化、无宿主兼容范围变化（`engines.dsh` 仍只设下限、无上界）。
+- 新校验仅新增可选 `gitkb_check` target（`package`、`npmrc`）并在 `gitkb_audit` 遇到对应文件时自动纳入；此前通过的仓库不会因既有规则新增违规而被阻断。
+- 仓库级 `.npmrc` 不得包含明文令牌、`strict-ssl=false` 或非回环 `http://` registry；认证信息放用户级认证文件/CI 密钥，必要时使用 `${ENV}` 占位并注意 pnpm 项目级不展开变量。
+- 发布配置建议显式维护 `files` 白名单、避免安装期脚本与已弃用 `prepublish`，补齐 `repository.url`/`license`。
+
 ## 0.19.0 (2026-12-30)
 
 GitHub 源码安装闭环与知识库增强：新增 `release/github-source-install`（`mixed`，5 个官方来源：GitHub SSH over HTTPS 443 与 SSH 指纹、Git `url.<base>.insteadOf`、pnpm package sources 与 build settings）知识条目（知识条目 36→37，规则保持 44 条不变），补齐受限网络下 GitHub 源码安装/SSH over 443/主机指纹/Git 重写/pnpm Git 拉取与 `allowBuilds` 精确来源键的最佳实践；新增只读诊断工具 `npm run install:github:check`（默认零外网，`--probe` 用真实 `git ls-remote` 验证与 pnpm 相同的 Git 传输链路），修复“HTTPS 预检通过但 pnpm 自身 Git fetch 仍因同一链路失败”的诊断缺口；README 中英与 doc 集同步安装排障指引与 0.19.0 基线。

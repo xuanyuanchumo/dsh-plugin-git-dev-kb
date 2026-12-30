@@ -131,6 +131,8 @@ const cases = [
   ['gitkb_search', { query: 'workflow 权限', filters: { stage: 'commits' } }],
   ['gitkb_read', { id: 'commits/message-format' }],
   ['gitkb_check', { target: 'commit', content: 'fix(auth): 修复刷新' }],
+  ['gitkb_check', { target: 'package', content: '{"name":"demo-pkg","version":"1.0.0","files":["lib"],"license":"MIT","repository":{"type":"git","url":"git+https://github.com/o/r.git"}}' }],
+  ['gitkb_check', { target: 'npmrc', content: 'registry=https://registry.npmjs.org/\\nstrict-ssl=false\\n' }],
   ['gitkb_repo_scan', { cwd: ${JSON.stringify(ROOT)} }],
   ['gitkb_audit', { cwd: ${JSON.stringify(ROOT)} }],
   ['gitkb_template', { kind: 'nope' }],
@@ -146,7 +148,7 @@ for (const [name, args] of cases) {
   if (typeof out.text !== 'string') throw new Error(name + ' 缺少 text')
   assertLossless(out, name + '(' + JSON.stringify(args) + ')')
 }
-if (cases.length !== 14) throw new Error('case 数不符')
+if (cases.length !== 16) throw new Error('case 数不符')
 console.log('INSTALLED_TOOLS_OK ' + cases.length)
 `, 'utf8')
 const verify = spawnSync(process.execPath, [verifyScript], {
@@ -157,10 +159,10 @@ const verify = spawnSync(process.execPath, [verifyScript], {
   env: { ...process.env, GITKB_HOME: tempHome },
 })
 rmSync(tempHome, { recursive: true, force: true })
-if (verify.status !== 0 || !String(verify.stdout).includes('INSTALLED_TOOLS_OK 14')) {
+if (verify.status !== 0 || !String(verify.stdout).includes('INSTALLED_TOOLS_OK 16')) {
   fail(`安装副本工具契约验证失败：${String(verify.stderr || verify.stdout).trim().slice(-800)}`)
 }
 
 console.log('[5/5] 清理')
 cleanup()
-console.log(`[PASS] 宿主挂载冒烟通过：1 个挂载层，版本 ${got}，安装副本 14 个工具输出分支均为无损 JSON（headless 模型激活段需凭据，未执行）`)
+console.log(`[PASS] 宿主挂载冒烟通过：1 个挂载层，版本 ${got}，安装副本 16 个工具输出分支均为无损 JSON（headless 模型激活段需凭据，未执行）`)
